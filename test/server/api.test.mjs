@@ -657,6 +657,11 @@ test('dự án: xoá hàng loạt (kèm người phụ trách), bỏ qua mã kh�
   assert.equal(await getProject('NEW-1'), undefined); assert.equal(await getProject('BW-7'), undefined);
   assert.ok(await getProject('BW-5'));
   assert.equal((await call('POST', '/api/admin/projects/delete', { email: 'boss@example.com', body: { wbs: [] } })).status, 400);
+  // dòng nhập nhầm từ Excel có khoảng trắng / xuống dòng thừa quanh mã vẫn xoá được
+  const odd = 'Week Day\n(Sunday: 1 Mon: 2 ... Sat: 7) ';
+  await env.DB.prepare("INSERT INTO projects (wbs, project_name, project_number, product_line, customer, supervisor, extra, updated_at) VALUES (?, 'From', 'Date / Ngày', 'To', '', '', '{}', '2026-01-01')").bind(odd).run();
+  const r2 = await call('POST', '/api/admin/projects/delete', { email: 'boss@example.com', body: { wbs: [odd.trim()] } });
+  assert.equal(r2.data.deleted, 1); assert.equal(await env.DB.prepare('SELECT wbs FROM projects WHERE wbs = ?').bind(odd).first(), null);
 });
 
 // ---------- Timesheet cá nhân trên máy chủ (bảng công theo kỳ lương) ----------
