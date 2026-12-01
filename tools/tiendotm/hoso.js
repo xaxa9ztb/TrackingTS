@@ -304,6 +304,7 @@
   function onScreen(name) {
     const hb = $('hsBar'); if (hb) document.documentElement.style.setProperty('--hs-bar-h', (hb.offsetHeight + 8) + 'px');
     if (name === 'screenChoose') renderOverview();
+    if (name === 'screenHome') renderFeat();
     if (name === 'screenInfo') renderMeter();
     if (name === 'quality' || name === 'screenLegal') buildToc(name);
   }
@@ -351,6 +352,35 @@
     box.onclick = (e) => { const c = e.target.closest('[data-focus]'); if (c) { const el = $(c.dataset.focus); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => el.focus({ preventScroll: true }), 300); } } };
   }
   const dShort = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
+  // Lộ trình hồ sơ ở Tổng quan: 5 giai đoạn, mỗi giai đoạn gồm chức năng (go), văn bản (id) và biên bản riêng (bb + jump)
+  const OVPHASES = [
+    { name: 'Khởi động hợp đồng', note: 'thông tin, tiến độ, pháp lý, trình duyệt', c: '#7c3aed', items: [
+      { go: 'info', t: 'Thông tin dự án' }, { go: 'schedule', t: 'Tiến độ thi công' }, { go: 'legal', t: 'Hồ sơ pháp lý' },
+      { id: 'rfa', ic: 'stamp', t: 'RFA — trình duyệt' }, { id: 'rfi', ic: 'help', t: 'RFI — hỏi thông tin' }, { go: 'drawing', dw: 'shop', t: 'Bìa & ký shop drawing' }] },
+    { name: 'Đặt hàng & hàng về', note: 'đặt hàng, giao hàng, mặt bằng', c: '#2563eb', items: [
+      { id: 'dat_hang', ic: 'stamp', t: 'Thông báo đặt hàng' }, { id: 'xn_hangve', ic: 'pkgok', t: 'Xác nhận ngày giao hàng' }, { id: 'hangve1', ic: 'cal', t: 'Thông báo hàng về lần 1' },
+      { id: 'hangve2', ic: 'truck', t: 'Thông báo hàng về lần 2' }, { id: 'defect_mos', ic: 'shaft', t: 'Tồn tại giếng thang' }, { bb: 'bbxn', jump: 'hsBBPanel', ic: 'clip', t: 'BB hàng về công trường' }] },
+    { name: 'Thi công lắp đặt', note: 'nhật ký, điều kiện, phát sinh', c: '#0891b2', items: [
+      { go: 'nhatky', t: 'Nhật ký thi công' }, { id: 'defect_ld', ic: 'cone', t: 'Điều kiện trước lắp đặt' }, { id: 'tam_dung', ic: 'pause', t: 'Tạm dừng thi công' },
+      { id: 'bao_quan', ic: 'lock', t: 'Bảo quản tài sản' }, { id: 'bao_gia_ps', ic: 'calc', t: 'Báo giá phát sinh' }] },
+    { name: 'Kiểm định & nghiệm thu', note: 'hồ sơ chất lượng, kiểm định', c: '#d97706', items: [
+      { go: 'quality', t: 'Hồ sơ chất lượng' }, { id: 'defect_kd', ic: 'warn', t: 'Tồn tại trước kiểm định' }, { id: 'moi_kd', ic: 'mail', t: 'Mời kiểm định' },
+      { id: 'bb_cote', ic: 'ruler', t: 'BB cote cửa tầng' }, { id: 'kq_nt', ic: 'award', t: 'Kết quả nghiệm thu' }] },
+    { name: 'Bàn giao & bảo hành', note: 'đưa vào sử dụng', c: '#059669', items: [
+      { id: 'ban_giao', ic: 'key', t: 'Thông báo bàn giao' }, { bb: 'bangiao', jump: 'hsBanGiaoH', ic: 'hand', t: 'BB bàn giao thang máy' }, { id: 'bb_huanluyen', ic: 'teach', t: 'BB huấn luyện, chìa khoá' },
+      { id: 'han_bh', ic: 'shield', t: 'Thời hạn bảo hành' }, { id: 'tinh_bh', ic: 'clock', t: 'Cách tính bảo hành' }, { go: 'drawing', dw: 'asbuilt', t: 'Bìa & ký bản vẽ hoàn công' }] },
+  ];
+  // màn hình danh sách: giới thiệu nhanh 7 chức năng (vào là biết bộ hồ sơ làm được gì)
+  const FEATS = [['info', 'Thông tin dự án', 'Quét hợp đồng, nhập 1 lần dùng cho mọi văn bản'], ['schedule', 'Tiến độ thi công', 'Gantt kéo thả, Excel / PDF A3'],
+    ['quality', 'Hồ sơ chất lượng', 'Bộ hồ sơ nghiệm thu Word'], ['nhatky', 'Nhật ký thi công', 'Sổ nhật ký điền sẵn ngày'],
+    ['letters', 'Công văn, biên bản', '20+ mẫu theo giai đoạn, xem trước & sửa tay'], ['legal', 'Hồ sơ pháp lý', 'Quyết định, sơ đồ tổ chức, chữ ký mẫu…'],
+    ['drawing', 'Bìa & ký bản vẽ', 'Shop drawing / hoàn công PDF A3']];
+  function renderFeat() {
+    const box = $('hsFeat'); if (!box || box.dataset.done) return;
+    box.dataset.done = '1';
+    box.innerHTML = `<div class="hs-feat-h"><b>Bộ hồ sơ dự án gồm 7 chức năng</b><span>Tạo hồ sơ (quét hợp đồng hoặc nhập tay) → mở dự án → làm theo <b>Lộ trình hồ sơ</b> ở trang Tổng quan.</span></div>
+      <div class="hs-feat-g">${FEATS.map(([k, t, d]) => `<div class="hs-feat-i"><span class="hs-fi">${tabIcon(k)}</span><span><b>${t}</b><small>${d}</small></span></div>`).join('')}</div>`;
+  }
   function renderOverview() {
     const box = $('hsOverview'); if (!box) return;
     const I = info(), done = S.hsDone || {}, f = infoFill();
@@ -369,16 +399,41 @@
       ['drawing', 'Bìa & trang ký bản vẽ', 'Shop drawing / As-built: ghép A3, trang ngăn cách, danh mục, bìa và trang ký.', done.drawing_shop || done.drawing_asbuilt ? { t: 'Đã tạo ' + [done.drawing_shop && 'shop', done.drawing_asbuilt && 'as-built'].filter(Boolean).join(' + '), ok: true } : { t: 'Chưa tạo', ok: false }],
     ];
     const chip = (lb, v) => v ? `<span class="hs-kv"><small>${lb}</small>${esc(v)}</span>` : '';
+    // Lộ trình hồ sơ theo giai đoạn: mỗi giai đoạn liệt kê chức năng + văn bản cần làm, trạng thái từng mục, bấm mở thẳng
+    const ltDone = (id) => LT[id] && LT[id]._last;
+    const items = OVPHASES.map((ph) => {
+      const rows = ph.items.map((it) => {
+        let ok = false, sub = '';
+        if (it.go) { const c = cards.find((x) => x[0] === it.go); if (it.go === 'info') { ok = !f.miss.length; sub = ok ? 'đủ thông tin' : `${f.n}/${f.total}`; } else if (it.go === 'drawing') { ok = !!done['drawing_' + it.dw]; sub = ok ? dShort(done['drawing_' + it.dw]) : ''; } else if (c) { ok = c[3].ok; sub = c[3].ok ? c[3].t.replace(/^Đã xuất /, '') : ''; } }
+        else if (it.bb) { ok = !!done[it.bb]; sub = ok ? dShort(done[it.bb]) : ''; }
+        else { const d = ltDone(it.id); ok = !!d; sub = d ? dShort(d) : ''; if (!HsLetters.LETTERS.find((x) => x.id === it.id)) return null; }
+        const ic = it.go ? tabIcon(it.go) : lic(it.ic || 'mail');
+        const attr = it.dw ? `data-ovdw="${it.dw}"` : it.go ? `data-go="${it.go}"` : it.bb ? `data-ovjump="${it.jump}"` : `data-ovletter="${it.id}"`;
+        return { ok, html: `<button type="button" class="hs-ovi${ok ? ' ok' : ''}" ${attr}><span class="hs-ovic">${ic}</span><span class="hs-ovt">${esc(it.t)}</span><span class="hs-ovs">${ok ? '✓ ' + esc(sub || 'xong') : (it.go && sub ? esc(sub) : 'chưa')}</span></button>` };
+      }).filter(Boolean);
+      return { ph, rows, n: rows.filter((r) => r.ok).length };
+    });
+    const tot = items.reduce((a, x) => a + x.rows.length, 0), okN = items.reduce((a, x) => a + x.n, 0);
     box.innerHTML = `<div class="panel hs-sum">
         <div class="hs-sum-t"><div><div class="hs-lbl">Công trình</div><h2 class="hs-sum-n">${esc(I.congTrinh || 'Chưa đặt tên công trình')}</h2>${I.diaDiem ? `<div class="hs-mini">${esc(I.diaDiem)}</div>` : ''}</div>
-          <button type="button" class="btn sm gho" data-go="info">✎ Sửa thông tin dự án</button></div>
+          <div class="hs-sum-r"><div class="hs-ring" style="--v:${Math.round(okN / Math.max(1, tot) * 100)}" title="Số mục hồ sơ đã làm / tổng số mục"><b>${okN}/${tot}</b><small>mục hồ sơ</small></div>
+          <button type="button" class="btn sm gho" data-go="info">✎ Sửa thông tin dự án</button></div></div>
         <div class="hs-kvs">${chip('Chủ đầu tư', I.chuDauTu)}${chip('Hợp đồng', I.soHD ? I.soHD + (I.ngayHD ? ' · ' + dShort(I.ngayHD) : '') : '')}${chip('WBS', I.wbs)}${chip('Thiết bị', I.thietBi)}${chip('Số thang', I.soThang)}</div>
         ${meterHtml(f, f.miss.length ? '<button type="button" class="btn sm sec" data-go="info">Bổ sung →</button>' : '')}
       </div>
-      <div class="hs-ovh"><h2>Chức năng</h2><span class="hs-mini">Bấm để mở — hoặc dùng thanh tab phía trên. Mọi thứ nhập vào được lưu theo dự án.</span></div>
-      <div class="hs-fgrid">${cards.map(([k, t, d, s2]) => `<button type="button" class="hs-fc" data-go="${k}">
-          <span class="hs-fi">${tabIcon(k)}</span><span class="hs-ft"><b>${t}</b><span>${d}</span></span>
-          <span class="hs-fs2 ${s2.ok ? 'ok' : ''}">${s2.ok ? '✓ ' : ''}${esc(s2.t)}</span><span class="hs-go" aria-hidden="true">Mở →</span></button>`).join('')}</div>`;
+      <div class="hs-ovh"><h2>Chức năng</h2><span class="hs-mini">7 nhóm việc của bộ hồ sơ — bấm để mở.</span></div>
+      <div class="hs-fq">${[['info', 'Thông tin dự án', f.miss.length ? { t: `${f.n}/${f.total} thông tin`, ok: false } : { t: 'Đủ thông tin', ok: true }], ...cards.map((c) => [c[0], c[1], c[3]])].map(([k, t, s2]) => `<button type="button" class="hs-fqb${s2.ok ? ' ok' : ''}" data-go="${k}"><span class="hs-fi">${tabIcon(k)}</span><b>${t}</b><span class="hs-fs2 ${s2.ok ? 'ok' : ''}">${s2.ok ? '✓ ' : ''}${esc(s2.t)}</span></button>`).join('')}</div>
+      <div class="hs-ovh"><h2>Lộ trình hồ sơ</h2><span class="hs-mini">Việc cần làm theo từng giai đoạn dự án — <b>✓</b> đã xuất; bấm một mục để mở đúng chỗ.</span></div>
+      <div class="hs-board">${items.map(({ ph, rows, n }, i) => `<section class="hs-col" style="--pc:${ph.c}">
+          <div class="hs-colh"><span class="pn">${i + 1}</span><div><b>${esc(ph.name)}</b><small>${esc(ph.note)}</small></div><span class="hs-colc">${n}/${rows.length}</span></div>
+          <div class="hs-colbar"><i style="width:${Math.round(n / Math.max(1, rows.length) * 100)}%"></i></div>
+          <div class="hs-colb">${rows.map((r) => r.html).join('')}</div></section>`).join('')}</div>`;
+    box.onclick = (e) => {
+      const l = e.target.closest('[data-ovletter]'); if (l) { openLetter(l.dataset.ovletter); return; }
+      const j = e.target.closest('[data-ovjump]');
+      if (j) { go('letters'); setTimeout(() => { const el = $(j.dataset.ovjump); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); const bx = el.closest('.panel') || el; bx.classList.remove('hs-flash'); void bx.offsetWidth; bx.classList.add('hs-flash'); } }, 120); return; }
+      const d = e.target.closest('[data-ovdw]'); if (d) { go('drawing'); setDwKind(d.dataset.ovdw); }
+    };
     box.querySelector('.hs-mt').onclick = (e) => { const c = e.target.closest('[data-focus]'); if (c) { go('info'); setTimeout(() => { const el = $(c.dataset.focus); if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } }, 350); } };
   }
   // mục lục nhảy nhanh cho màn hình dài (Hồ sơ chất lượng, Hồ sơ pháp lý)
@@ -818,6 +873,7 @@
       if (/export|Excel|PDF|downloadLetter|exportLetter|print/i.test(oc)) {
         const k = /exportExcel|print/.test(oc) ? 'schedule' : /exportQuality/.test(oc) ? 'quality' : /exportNhatKy/.test(oc) ? 'nhatky' : /exportBBXN|exportBanGiao|exportLetter/.test(oc) ? 'letters' : '';
         if (k) markDone(k);
+        if (/exportBBXN/.test(oc)) markDone('bbxn'); if (/exportBanGiao/.test(oc)) markDone('bangiao');
         saveSoon();
       }
     }, true);
