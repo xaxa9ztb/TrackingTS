@@ -89,7 +89,7 @@
       // mẫu bắt đầu bằng chỗ trống (VD "{*} ngày {*}", "{{SO_HD}} ngày {{NGAY_HD}}") chỉ áp cho đoạn ngắn — không "nuốt" một câu dài
       // mẫu ngắn (VD "Thang máy {*}", "PHẦN {*}") chỉ nhận phần thay đổi ngắn (tên thang, số hiệu)
       if (p.lead) { const cap = m.slice(1).reduce((a, x) => a + (x || '').length, 0); if (cap > Math.max(40, p.score * 1.5)) continue; }
-      else if (p.score < 20 && m.slice(1).some((x) => (x || '').length > Math.max(30, p.score))) continue;
+      else if (p.score < 20 && m.slice(1).some((x) => (x || '').length > Math.max(30, p.score) && !/^[.…\s]+$/.test(x))) continue;   // chỗ trống "……" dài vẫn nhận
       return fillEn(p, m);
     }
     // chữ IN HOA không có trong bộ nhớ dịch: thử dạng thường rồi in hoa bản dịch
@@ -427,15 +427,17 @@
       const edited = el.classList.contains('ed'), mine = user[vi] != null;
       const en = tr(vi, user);
       const box = document.createElement('div'); box.className = 'pv-en'; box.contentEditable = 'false';
-      if (en != null && (!edited || mine || tr(vi) != null)) {
+      // đoạn sửa tay mà bản dịch tự động còn lẫn tiếng Việt (VD chỉ dịch được nhãn "Đánh giá:") → ô gợi ý để người dùng chốt
+      const partial = edited && !mine && en != null && HAS_VI.test(en);
+      if (en != null && !partial && (!edited || mine || tr(vi) != null)) {
         if (!en || norm(en) === vi) return;
         box.textContent = dropNum(vi, en);
         if (mine && !o.readOnly) { box.classList.add('own'); box.title = 'Bản dịch bạn đã chốt — bấm để sửa'; box.dataset.envi = vi; }
       } else if (HAS_VI.test(vi) || edited) {
-        if (o.readOnly) return;
-        const s = suggest(vi, { orig: el.dataset.o, user });
+        if (o.readOnly || (!edited && isData(vi))) return;   // tên người / công ty / địa chỉ: không cần tiếng Anh
+        const s = partial ? { en, how: 'label' } : suggest(vi, { orig: el.dataset.o, user });
         box.classList.add(edited ? 'need' : 'add'); box.dataset.envi = vi; box.dataset.ensug = s.en;
-        const why = s.how === 'near' ? 'gợi ý theo câu mẫu gần nhất — sửa cho khớp' : 'dịch thô theo thuật ngữ — cần kiểm tra';
+        const why = s.how === 'near' ? 'gợi ý theo câu mẫu gần nhất — sửa cho khớp' : s.how === 'label' ? 'mới dịch được một phần — dịch nốt phần tiếng Việt' : 'dịch thô theo thuật ngữ — cần kiểm tra';
         box.innerHTML = edited
           ? `<span class="pv-en-l">EN cho đoạn sửa tay (${why}):</span><textarea rows="2" aria-label="Bản dịch tiếng Anh"></textarea><span class="pv-en-a"><button type="button" data-enok>✓ Dùng bản dịch</button></span>`
           : `<button type="button" class="pv-en-add" data-enopen>＋ Thêm tiếng Anh cho đoạn này</button>`;
