@@ -1,0 +1,97 @@
+// Song ngữ Việt – Anh cho Hồ sơ Dự án (tools/tiendotm/hsbi.js): bộ nhớ dịch, nhãn – giá trị, dữ liệu riêng,
+// số tiền bằng chữ, trường số trang, thứ tự phần tử settings.xml và độ phủ dịch của mọi công văn với dữ liệu mẫu.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const B = require('../../tools/tiendotm/hsbi.js');
+const L = require('../../tools/tiendotm/hsletters.js');
+const HAS_VI = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
+
+test('bộ nhớ dịch: câu y hệt, chữ dạng dấu tổ hợp (NFD) trong file Word mẫu vẫn khớp', () => {
+  const vi = '1. Thời gian, địa điểm tiến hành kiểm tra:';
+  assert.equal(B.tr(vi), '1. Time and place of inspection:');
+  assert.equal(B.tr(vi.normalize('NFD')), '1. Time and place of inspection:');
+});
+
+test('nhãn: giá trị — dịch nhãn, giữ tên / địa chỉ, dịch giá trị khi có trong bộ nhớ dịch', () => {
+  assert.equal(B.tr('Địa chỉ: Số 1 Đường Mẫu'), 'Address: Số 1 Đường Mẫu');
+  assert.equal(B.tr('a. Đại diện Chủ đầu tư: Công ty Cổ phần Mẫu'), "a. Owner's representative: Công ty Cổ phần Mẫu");
+  assert.equal(B.tr('Bên giao: CHI NHÁNH CÔNG TY TNHH SCHINDLER VIỆT NAM TẠI HÀ NỘI'), 'Handed over by: SCHINDLER VIETNAM LTD. – HANOI BRANCH');
+  assert.match(B.tr('HẠNG MỤC: CUNG CẤP VÀ THI CÔNG LẮP ĐẶT THANG MÁY'), /^WORK ITEM: SUPPLY AND INSTALLATION OF LIFTS$/);
+  // chức vụ trong câu mẫu được dịch theo
+  assert.equal(B.tr('- Ông/Bà: Trần Văn B Chức vụ: Phó Giám đốc'), '- Mr./Ms.: Trần Văn B Position: Deputy Director');
+});
+
+test('mẫu ngắn không "nuốt" câu dài; mẫu có 2 chỗ trống liền nhau bị loại khỏi bộ nhớ dịch', () => {
+  assert.equal(B.tr('Thang máy P1'), 'Lift P1');
+  assert.equal(B.tr('Thang máy chở khách tải trọng lớn đặt tại khối đế của toà nhà phía đông'), null);
+  const TM = require('../../tools/tiendotm/hsbi-tm.js').TM;
+  assert.ok(!TM.some(([v]) => /\{\*\}\s*\{\*\}/.test(v)));
+});
+
+test('dữ liệu riêng (tên người, công ty, mã hồ sơ, số hợp đồng) không cần dòng tiếng Anh', () => {
+  for (const t of ['Trần Văn B', 'Công ty Cổ phần Đầu tư Mẫu', 'SCH/YCNT/VLĐV/01', 'HĐ-123/2026/SCH', 'Toà nhà Văn phòng Mẫu A', 'Ban Quản lý dự án Mẫu; Công ty Tư vấn Giám sát Mẫu'])
+    assert.ok(B.isData(t), t);
+  for (const t of ['Phó Giám đốc', 'Lắp đặt thiết bị', 'Đồng ý nghiệm thu']) assert.ok(!B.isData(t), t);
+});
+
+test('số tiền bằng chữ → tiếng Anh: khớp số của hàm đọc số tiền trong công văn', () => {
+  const vals = [1, 5, 10, 11, 15, 21, 24, 25, 101, 105, 1015, 1000004, 45000000, 57240000, 1205015000, 2000000001];
+  for (let i = 0; i < 300; i++) vals.push(Math.floor(Math.random() * 5e11));
+  for (const v of vals) assert.equal(B._viNum(L.docSo(v).replace(/\s*đồng.*$/, '')), v, String(v));
+  assert.equal(B.tr('Bằng chữ: Năm mươi bảy triệu hai trăm bốn mươi nghìn đồng.'), 'In words: Fifty-seven million two hundred and forty thousand Vietnam dong.');
+});
+
+test('đoạn nhiều dòng: dịch từng dòng (số công văn dưới tên công ty)', () => {
+  const xml = '<w:body><w:p><w:r><w:t>CÔNG TY TNHH SCHINDLER VIỆT NAM</w:t></w:r><w:r><w:br/><w:t>Số: 120/2026/SCH-HN</w:t></w:r></w:p></w:body>';
+  const out = B.apply(xml);
+  assert.match(out, /SCHINDLER VIETNAM LTD\./); assert.match(out, /No\.: 120\/2026\/SCH-HN/);
+});
+
+test('chân trang có trường số trang: dòng tiếng Anh dùng lại PAGE / SECTIONPAGES, không chép cứng số', () => {
+  const fld = (code, v) => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> ${code} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>${v}</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+  const xml = `<w:ftr><w:p><w:r><w:t xml:space="preserve">Phiếu đề nghị nghiệm thu số SCH/YCNT/VLĐV/01 – Trang </w:t></w:r>${fld('PAGE', 1)}<w:r><w:t>/</w:t></w:r>${fld('SECTIONPAGES', 1)}</w:p></w:ftr>`;
+  const out = B.apply(xml);
+  assert.equal((out.match(/SECTIONPAGES/g) || []).length, 2, 'dòng tiếng Anh có trường SECTIONPAGES riêng');
+  assert.equal((out.match(/> PAGE </g) || []).length, 2);
+  assert.match(out, /Request for acceptance No\. SCH\/YCNT\/VLĐV\/01 – Page /);
+});
+
+test('settings.xml: doNotExpandShiftReturn chèn đúng thứ tự lược đồ trong w:compat', () => {
+  assert.equal(B._compat('<w:settings><w:compat><w:noLeading/><w:useFELayout/></w:compat></w:settings>'),
+    '<w:settings><w:compat><w:noLeading/><w:doNotExpandShiftReturn/><w:useFELayout/></w:compat></w:settings>');
+  assert.equal(B._compat('<w:settings><w:zoom/></w:settings>'), '<w:settings><w:zoom/></w:settings>', 'không có w:compat thì để nguyên');
+});
+
+test('thu gọn: dòng cao cố định (exact) thu theo cỡ chữ, dòng auto không thấp hơn 1 dòng đơn', () => {
+  const x = B.shrink('<w:spacing w:line="259" w:lineRule="exact"/><w:spacing w:before="120" w:line="276" w:lineRule="auto"/><w:sz w:val="26"/>', 0.9, 0.87);
+  assert.match(x, /w:line="233" w:lineRule="exact"/); assert.match(x, /w:before="108" w:line="240"/); assert.match(x, /w:sz w:val="23"/);
+});
+
+test('mọi công văn / biên bản với dữ liệu mẫu: không còn đoạn tiếng Việt thiếu bản dịch, dòng tiếng Anh không lẫn câu tiếng Việt', () => {
+  const I = { congTrinh: 'Toà nhà Văn phòng Mẫu A', diaDiem: 'Số 1 Đường Mẫu, Hà Nội', chuDauTu: 'Công ty Cổ phần Đầu tư Mẫu', cdtDiaChi: 'Tầng 5, Toà nhà Mẫu B', soHD: 'HĐ-123/2026/SCH', ngayHD: '2026-03-01',
+    soThang: '02', nguoiKy: 'NGUYỄN VĂN A', chucVuKy: 'Quản lý dự án', pmTen: 'Nguyễn Văn A', pmDT: '0900000000', tvgs: 'Công ty Tư vấn Giám sát Mẫu', banQLDA: 'Ban Quản lý dự án Mẫu' };
+  const miss = new Map();
+  for (const d of L.LETTERS) {
+    const f = { ngay: '2026-11-12', so: '12/2026/SCH' };
+    (d.fields || []).forEach((x) => { f[x.k] = x.type === 'date' ? '2026-12-01' : (x.def || (x.options ? (x.options[0].v || x.options[0]) : '')); });
+    B.apply(L.compose(d, I, f), { report: (r) => r.missing.forEach((m) => miss.set(m, d.id)) });
+    const en = (B.apply(L.compose(d, I, f)).match(/<w:color w:val="404040"\/>[\s\S]*?<\/w:r>/g) || []).map((r) => r.replace(/<[^>]+>/g, ''));
+    en.forEach((t) => { const left = t.replace(/Toà nhà Văn phòng Mẫu A|Công ty Cổ phần Đầu tư Mẫu|Công ty Tư vấn Giám sát Mẫu|Ban Quản lý dự án Mẫu|Số 1 Đường Mẫu, Hà Nội|Số 1 Đường Mẫu|Tầng 5, Toà nhà Mẫu B|NGUYỄN VĂN A|Nguyễn Văn A|HĐ-123\/2026\/SCH|Hà Nội/g, '');
+      assert.ok(!HAS_VI.test(left), d.id + ': ' + t); });
+  }
+  assert.deepEqual([...miss.keys()], [], 'đoạn chưa dịch: ' + JSON.stringify([...miss]));
+});
+
+test('mục có số thứ tự: dòng tiếng Anh không lặp lại số (1., a., II., 3.1, (2)), số đo đầu câu giữ nguyên', () => {
+  assert.equal(B.dropNum('1. Thời gian, địa điểm:', '1. Time and place:'), 'Time and place:');
+  assert.equal(B.dropNum('a. Đại diện Chủ đầu tư: X', "a. Owner's representative: X"), "Owner's representative: X");
+  assert.equal(B.dropNum('II. Căn cứ pháp lý', 'II. Legal basis'), 'Legal basis');
+  assert.equal(B.dropNum('3.1 CÔNG TÁC VỆ SINH', '3.1 SITE CLEANLINESS'), 'SITE CLEANLINESS');
+  assert.equal(B.dropNum('(2) Bên Mua', '(2) Buyer'), 'Buyer');
+  assert.equal(B.dropNum('1.5 tấn', '1.5 tonnes'), '1.5 tonnes');
+  assert.equal(B.dropNum('- Chủ đầu tư: X', '- Owner: X'), '- Owner: X');
+  const out = B.apply('<w:body><w:p><w:r><w:t>1. Thời gian, địa điểm tiến hành kiểm tra:</w:t></w:r></w:p></w:body>');
+  assert.match(out, />Time and place of inspection:</); assert.doesNotMatch(out, />1\. Time/);
+});

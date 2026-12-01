@@ -9,7 +9,7 @@
 (function (root) {
   'use strict';
   const TMSRC = (typeof module !== 'undefined' && module.exports) ? require('./hsbi-tm.js') : (root.HsBiTM || { TM: [], TERMS: [] });
-  const norm = (s) => String(s == null ? '' : s).replace(/[ \s]+/g, ' ').trim();
+  const norm = (s) => String(s == null ? '' : s).normalize('NFC').replace(/[ \s]+/g, ' ').trim();   // NFC: chữ trong file Word mẫu có thể ở dạng dấu tổ hợp (NFD)
   const fold = (s) => norm(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const xesc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -19,11 +19,13 @@
   // ---------- biên dịch bộ nhớ dịch ----------
   let COMPILED = null;
   function compile(list) {
-    const exact = new Map(), pats = [];
+    const exact = new Map(), pats = [], labels = new Map();   // labels: "Nhãn:" → nhãn tiếng Anh (từ mẫu "Nhãn: {*}")
     (list || []).forEach(([vi, en]) => {
       const k = norm(vi);
       if (!k || en == null) return;
       if (!/\{\{[A-Z0-9_]+\}\}|\{\*\}/.test(k)) { if (!exact.has(k)) exact.set(k, en); return; }
+      const lm = /^([^{}:]{2,45}?)\s*:\s*(\{\*\}|\{\{[A-Z0-9_]+\}\})$/.exec(k), le = lm && /^(.*?)\s*:?\s*(\{1\}|\{\{[A-Z0-9_]+\}\})$/.exec(String(en));
+      if (lm && le && !labels.has(norm(lm[1]) + ':')) labels.set(norm(lm[1]) + ':', le[1]);
       const names = []; let src = '';
       k.split(/(\{\{[A-Z0-9_]+\}\}|\{\*\})/).forEach((part) => {
         if (!part) return;
@@ -35,28 +37,116 @@
       pats.push({ re: new RegExp('^' + src + '$'), names, en, score: lit.replace(/\u0001/g, '').length, lead: /^(\{\*\}|\{\{)/.test(k) });
     });
     pats.sort((a, b) => b.score - a.score);     // mẫu cụ thể (nhiều chữ cố định) ưu tiên trước
-    return { exact, pats };
+    return { exact, pats, labels };
   }
   function tm() { return COMPILED || (COMPILED = compile(TMSRC.TM)); }
+  // phần thay đổi trong câu mẫu (chức vụ, tên công ty, địa danh, "ngày … tháng … năm") — dịch luôn nếu bộ nhớ dịch có câu y hệt
+  // cụm hay gặp trong giá trị điền vào (điều khoản, ngày tháng, tên Schindler…)
+  const FRAG = [
+    [/(^|[\s(“"])Điều\s+(\d[\w.()]*)/g, '$1Article $2'], [/(^|[\s(“"])điều\s+(\d[\w.()]*)/g, '$1article $2'], [/Schindler Việt Nam/g, 'Schindler Vietnam'],
+    [/(^|\s)ngày\s+(\d{1,2}\/\d{1,2}\/\d{2,4})/g, '$1dated $2'], [/^(\d+)\s+thang\s+/i, '$1 lifts '], [/^(\d+)\s+Bộ\s+(?=\S)/, '$1 set(s) of '], [/^(\d+)\s+Bộ$/, '$1 set(s)'], [/^Tối đa\s+/i, 'Max. '], [/(^|\s)số\s+(?=\S*\d)/g, '$1No. '],
+    [/\bngày\s+(\S+)\s+tháng\s+(\S+)\s+năm\s+(\S+)/gi, '$1/$2/$3'], [/^Đợt\s+(\d+)$/i, 'Instalment $1'], [/^Lần\s+(\d+)/i, 'Submission $1'],
+  ];
+  function exactCi(k) {
+    const T = tm(); let e = T.exact.get(k); if (e) return e;
+    if (k === k.toUpperCase()) { e = T.exact.get(k.charAt(0) + k.slice(1).toLowerCase()); if (e) return e.toUpperCase(); }
+    const c0 = k.charAt(0), alt = c0 === c0.toLowerCase() ? c0.toUpperCase() + k.slice(1) : c0.toLowerCase() + k.slice(1);
+    e = T.exact.get(alt); if (e) return c0 === c0.toLowerCase() ? e.charAt(0).toLowerCase() + e.slice(1) : e.charAt(0).toUpperCase() + e.slice(1);
+    return '';
+  }
+  let capDepth = 0;
+  function capEn(v) {
+    if (!v || !HAS_VI.test(v)) return v;
+    const k = norm(v); let e = exactCi(k); if (e) return e;
+    if (capDepth < 3) { capDepth++; try { e = tr(k); } finally { capDepth--; } if (e && !HAS_VI.test(e)) return e; }
+    let x = k; FRAG.forEach(([re, to]) => { x = x.replace(re, to); }); if (!HAS_VI.test(x)) return x;
+    // "Tên – Chức vụ", "A, B": dịch từng phần
+    const parts = x.split(/(\s[–-]\s|;\s*)/); if (parts.length > 1) x = parts.map((s2, i) => (i % 2 ? s2 : (exactCi(norm(s2)) || s2))).join('');
+    if (!HAS_VI.test(x)) return x;
+    // cụm đầu / cuối có trong bộ nhớ dịch (VD "Quản lý dự án NGUYỄN VĂN A", "ĐẠI DIỆN NHÀ THẦU (Ký và ghi rõ họ tên)")
+    const w = x.split(' ');
+    const ok = (r) => !HAS_VI.test(r) || isData(r);
+    for (let i = w.length - 1; i >= 2; i--) { const e2 = exactCi(w.slice(0, i).join(' ')); if (e2) { const rest = w.slice(i).join(' '), re2 = isData(rest) ? rest : capEn(rest); if (ok(re2)) return e2 + ' ' + re2; } }
+    for (let i = 1; i <= w.length - 2; i++) { const e2 = exactCi(w.slice(i).join(' ')); if (e2) { const head = w.slice(0, i).join(' '), he = isData(head) ? head : capEn(head); if (ok(he)) return he + ' ' + e2; } }
+    const t = byTerms(x); if (!HAS_VI.test(t)) return t;
+    return x;
+  }
   function fillEn(p, m) {
     let star = 0; const byTok = {}, stars = [];
-    p.names.forEach((n, i) => { if (n === '*') stars.push(m[i + 1]); else byTok[n] = m[i + 1]; });
+    p.names.forEach((n, i) => { const v = capEn(m[i + 1]); if (n === '*') stars.push(v); else byTok[n] = v; });
     return p.en.replace(/\{\{[A-Z0-9_]+\}\}/g, (t) => (byTok[t] != null ? byTok[t] : t)).replace(/\{(\d+)\}/g, (t, n) => (stars[+n - 1] != null ? stars[+n - 1] : t)).replace(/\{\*\}/g, () => stars[star++] || '');
   }
   // dịch một câu tiếng Việt theo bộ nhớ dịch; không có → null
   function tr(vi, user) {
     const k = norm(vi); if (!k) return null;
     if (user && user[k] != null) return user[k];
+    const mw = moneyWords(k); if (mw) return mw;
     const T = tm();
     if (T.exact.has(k)) return T.exact.get(k);
     for (const p of T.pats) {
       const m = p.re.exec(k); if (!m) continue;
       // mẫu ít chữ cố định (VD "{*} ngày {*}") không được "nuốt" cả một câu dài: phần thay đổi phải ngắn so với phần cố định
       // mẫu bắt đầu bằng chỗ trống (VD "{*} ngày {*}", "{{SO_HD}} ngày {{NGAY_HD}}") chỉ áp cho đoạn ngắn — không "nuốt" một câu dài
+      // mẫu ngắn (VD "Thang máy {*}", "PHẦN {*}") chỉ nhận phần thay đổi ngắn (tên thang, số hiệu)
       if (p.lead) { const cap = m.slice(1).reduce((a, x) => a + (x || '').length, 0); if (cap > Math.max(40, p.score * 1.5)) continue; }
+      else if (p.score < 20 && m.slice(1).some((x) => (x || '').length > Math.max(30, p.score))) continue;
       return fillEn(p, m);
     }
-    return null;
+    // chữ IN HOA không có trong bộ nhớ dịch: thử dạng thường rồi in hoa bản dịch
+    if (k === k.toUpperCase() && HAS_VI.test(k) && !/:/.test(k)) { const c = k.charAt(0) + k.slice(1).toLowerCase(); const e = c !== k ? tr(c, user) : null; if (e) return e.toUpperCase(); }
+    return listEn(k, user) || labelValue(k, user);
+  }
+  // danh sách ngăn cách "; " (VD "(Thang máy P1 – …; Thang máy P2 – …)", "04 thang …; 2 Bộ đà thép …"): dịch từng mục, đủ hết mới nhận
+  function listEn(k, user) {
+    if (!/;\s/.test(k) || k.length > 600) return null;
+    const m = /^(\(?)([\s\S]*?)(\)?)([.;]?)$/.exec(k), inner = m[1] && m[3] ? m[2] : k.replace(/[.;]$/, ''), tail = m[1] && m[3] ? m[4] : (/[.;]$/.exec(k) || [''])[0];
+    const parts = inner.split(/;\s+/), out = parts.map((x) => { x = norm(x); if (!HAS_VI.test(x) || isData(x)) return x; const e = capDepth < 3 ? capEn(x) : null; return e && e !== x && (!HAS_VI.test(e) || isData(e)) ? e : null; });
+    if (out.some((x) => x == null)) return null;
+    return (m[1] && m[3] ? '(' + out.join('; ') + ')' : out.join('; ')) + tail;
+  }
+  // số tiền bằng chữ tiếng Việt → số → chữ tiếng Anh ("Bằng chữ: Năm mươi bảy triệu … đồng." → "In words: Fifty-seven million … Vietnam dong.")
+  const VD = { 'không': 0, 'một': 1, 'mốt': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'tư': 4, 'năm': 5, 'lăm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9, 'mười': 10 };
+  const VS = { 'nghìn': 1e3, 'ngàn': 1e3, 'triệu': 1e6, 'tỷ': 1e9, 'tỉ': 1e9 };
+  function viWordsToNum(t) {
+    const w = norm(t).toLowerCase().replace(/[.,;]/g, ' ').split(/\s+/).filter(Boolean);
+    let total = 0, group = 0, cur = null, any = false;
+    for (let i = 0; i < w.length; i++) {
+      const x = w[i];
+      if (x === 'linh' || x === 'lẻ' || x === 'và') continue;
+      if (x === 'mươi') { cur = (cur == null ? 1 : cur) * 10; any = true; continue; }
+      if (x === 'trăm') { group += (cur == null ? 1 : cur) * 100; cur = null; any = true; continue; }
+      if (VS[x]) { const g = group + (cur || 0); if (VS[x] === 1e9) { total = (total + g) * 1e9; } else total += g * VS[x]; group = 0; cur = null; any = true; continue; }
+      if (x in VD) { cur = x === 'mười' ? (cur || 0) + 10 : cur != null && cur >= 10 && cur % 10 === 0 ? cur + VD[x] : VD[x]; any = true; continue; }
+      return null;
+    }
+    return any ? total + group + (cur || 0) : null;
+  }
+  const EN1 = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  const EN10 = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  function en3(n) { const h = Math.floor(n / 100), r = n % 100; const t = r < 20 ? EN1[r] : EN10[Math.floor(r / 10)] + (r % 10 ? '-' + EN1[r % 10] : ''); return [h ? EN1[h] + ' hundred' : '', t].filter(Boolean).join(' and '); }
+  function numToEn(n) {
+    if (!n) return 'zero'; const parts = []; const sc = [[1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand'], [1, '']];
+    for (const [v, nm] of sc) { const q = Math.floor(n / v) % 1000; if (q) parts.push(en3(q) + (nm ? ' ' + nm : '')); }
+    return parts.join(' ');
+  }
+  function moneyWords(k) {
+    const m = /^(.*?)(Bằng chữ|Viết bằng chữ|Số tiền bằng chữ)\s*:\s*(.+?)\s*(đồng|VNĐ|VND)?\s*(chẵn)?\s*\.?\s*([)\]]?)$/i.exec(k); if (!m) return null;
+    const n = viWordsToNum(m[3]); if (n == null) return null;
+    const w = numToEn(n); return (m[1] ? m[1] : '') + 'In words: ' + w.charAt(0).toUpperCase() + w.slice(1) + ' Vietnam dong' + '.' + m[6];
+  }
+  // "Nhãn: giá trị" (VD "Địa chỉ: Số 1…", "- Chủ đầu tư: Công ty…") — dịch nhãn theo bộ nhớ dịch, giữ nguyên giá trị (tên, số, địa chỉ)
+  // hoặc dịch cả giá trị nếu bộ nhớ dịch có; tiền tố gạch đầu dòng / "a." / "1." giữ nguyên
+  function labelValue(k, user) {
+    const m = /^((?:[-–•+□]\s*|[a-zđ]\.\s+|\d{1,2}\.\s+)?)([^:]{2,45}?)\s*:\s*(.*)$/i.exec(k);
+    if (!m || !HAS_VI.test(m[2])) return null;
+    const T = tm(), lab = norm(m[2]);
+    const up = lab === lab.toUpperCase(), cap = up ? lab.charAt(0) + lab.slice(1).toLowerCase() : lab;
+    let le = [lab + ':', lab, m[1] + lab + ':', norm(m[1] + lab), cap + ':', cap].map((x) => T.exact.get(x) || T.labels.get(x)).find((x) => x);
+    if (!le) return null;
+    if (up) le = le.toUpperCase();
+    le = le.replace(/^[-–•+□]\s*/, '').replace(/\s*:\s*$/, '');
+    const v = m[3], ve = v ? (HAS_VI.test(v) && !/:/.test(v) ? (tr(v, user) || v) : v) : '';
+    return m[1] + le + ':' + (ve ? ' ' + ve : '');
   }
 
   // ---------- đề xuất dịch cho đoạn sửa tay ----------
@@ -97,6 +187,19 @@
     return s;
   }
   // dòng tiếng Anh sẵn có (không dấu tiếng Việt, có ≥ 2 từ tiếng Anh) — mẫu vốn đã song ngữ
+  // số thứ tự đầu đoạn ("1.", "1.2.", "a.", "b)", "I.", "(1)", "(i)"): đã có ở dòng tiếng Việt — dòng tiếng Anh chỉ dịch nội dung
+  const NUM_RE = /^\s*((?:\d{1,2}(?:\.\d{1,2})*|[a-zđ]|[IVXLC]{1,5})[.)]|\d{1,2}(?:\.\d{1,2})+|\((?:\d{1,2}|[a-z]|[ivx]{1,4})\))\s+/i;
+  function dropNum(vi, en) {
+    const v = norm(vi), m = NUM_RE.exec(v); if (!m || !en) return en;
+    // "3.1 CÔNG TÁC…" là số mục; "1.5 tấn…" là số đo — số không có dấu chấm cuối chỉ tính khi chữ sau viết hoa
+    if (!/[.)]$/.test(m[1]) && !/^\(/.test(m[1])) { const c = v.charAt(m[0].length); if (!c || c === c.toLowerCase()) return en; }
+    const e = String(en), n = NUM_RE.exec(e);
+    return n && n[1].toLowerCase() === m[1].toLowerCase() ? e.slice(n[0].length).replace(/^./, (c) => c.toUpperCase()) : e;
+  }
+  // dữ liệu thuần (tên người / công ty / công trình, địa chỉ, số hiệu) — giữ nguyên, không cần dòng tiếng Anh
+  const DATA_RE = /^(?:(?:ông|bà|anh|chị)\s+)?[A-ZĐÀ-Ỹ][\wÀ-ỹ.'’-]*(?:\s+[A-ZĐÀ-Ỹ0-9][\wÀ-ỹ.'’-]*){0,9}$/u;
+  const ORG_RE = /^(chi nhánh\s+)?(công ty|tổng công ty|ban quản lý|toà nhà|tòa nhà|trung tâm|tập đoàn)(?=\s|$)[^.;:]{0,90}$/i;
+  const isData = (t) => { t = norm(t); if (/;/.test(t)) return t.split(';').every((x) => !norm(x) || isData(x)); return !!t && (/^[A-Z0-9ĐƯ\/\-.: ]+$/.test(t) && /\d/.test(t) || /^(số|sđt|tel)?\s*[\d\s().,+\/-]{3,}$/i.test(t) || ORG_RE.test(t) || (t.split(' ').length <= 6 && DATA_RE.test(t) && t === t.replace(/(^|\s)\p{Ll}/gu, '') ) || /^số \d+.*(hà nội|tp|quận|phường|đường)/i.test(t)); };
   const isEnLine = (t) => { t = norm(t); return !!t && !HAS_VI.test(t) && /[A-Za-z]{2,}\W+[A-Za-z]{2,}/.test(t) && !/\{\{|\{\*\}/.test(t); };
   function runProps(px) {
     const r = /<w:r(?=[\s>])[^>]*>\s*(<w:rPr>[\s\S]*?<\/w:rPr>)?\s*<w:t/.exec(px);
@@ -130,39 +233,184 @@
       if (next && isEnLine(next) && HAS_VI.test(raw)) return px;
       const vi = norm(raw);
       if (!vi || !/[A-Za-zÀ-ỹ]/.test(vi)) return px;
-      const en = tr(vi, o.user);
+      let en = tr(vi, o.user);
+      // đoạn nhiều dòng (xuống dòng mềm): dịch từng dòng — dòng chỉ là dữ liệu (tên công ty, số hiệu) không cần tiếng Anh
+      if (en == null && /\n/.test(raw)) {
+        const ls = raw.split('\n').map(norm).filter(Boolean), es = ls.map((l) => tr(l, o.user));
+        if (es.some((e) => e)) { en = es.filter((e) => e).join('\n'); ls.forEach((l, i) => { if (es[i] == null && HAS_VI.test(l) && !isData(l)) miss.push(l); }); }
+      }
+      if (en == null && isData(vi)) return px;
+      // câu ngắn người dùng nhập (VD ô bảng "Lắp ray, cửa tầng"): dịch theo thuật ngữ khi phủ được toàn bộ chữ
+      if (en == null && vi.length <= 80) { const t = byTerms(vi); if (!HAS_VI.test(t) && norm(t) !== vi) en = t; }
       if (en == null) { if (HAS_VI.test(vi)) miss.push(vi); return px; }
       if (!en || norm(en) === vi) return px;
-      const pr = runProps(px), inline = vi.length + en.length <= (o.inlineMax || 46) && !/\n/.test(en);
+      en = /\n/.test(raw) && /\n/.test(en) ? en.split('\n').map((l, i) => dropNum(raw.split('\n').map(norm).filter(Boolean)[i] || '', l)).join('\n') : dropNum(vi, en);
+      if (!en) return px;
+      const pr = runProps(px);
       n++;
+      // đoạn có trường tự động (số trang PAGE / SECTIONPAGES…): dòng tiếng Anh dùng lại chính các trường đó, không chép cứng số
+      const fb = px.search(/<w:r(?=[\s>])(?:(?!<\/w:r>)[\s\S])*?<w:fldChar w:fldCharType="begin"|<w:fldSimple\b/);
+      if (fb > 0) {
+        const seg = px.slice(fb, px.lastIndexOf('</w:p>')).replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, '');
+        const segTxt = norm(paraText(seg.replace(/<w:instrText[^>]*>[\s\S]*?<\/w:instrText>/g, '')));
+        const e2 = norm(en);
+        if (segTxt && e2.endsWith(segTxt)) {
+          const rp = enRuns('x', pr, false).match(/<w:rPr>[\s\S]*?<\/w:rPr>/)[0];
+          const segEn = seg.replace(/<w:rPr>[\s\S]*?<\/w:rPr>/g, '').replace(/<w:r(?=[\s>])([^>]*)>/g, '<w:r$1>' + rp);
+          return px.replace(/<\/w:p>$/, enRuns(e2.slice(0, e2.length - segTxt.length).replace(/\s+$/, ' '), pr, false) + segEn + '</w:p>');
+        }
+      }
+      const inline = vi.length + en.length <= (o.inlineMax || 46) && !/\n/.test(en);
       return px.replace(/<\/w:p>$/, enRuns(en, pr, inline) + '</w:p>');
     });
     if (o.report) o.report({ translated: n, missing: [...new Set(miss)] });
     return out;
   }
-  // thu nhỏ cỡ chữ cả văn bản (song ngữ dài hơn ~40%): w:sz / w:szCs × f, khoảng cách đoạn × f
-  function shrink(xml, f) {
-    const k = f || 0.9;
+  // thu nhỏ cả văn bản: cỡ chữ w:sz / w:szCs × f, khoảng cách đoạn × f, giãn dòng (auto) × lf
+  function shrink(xml, f, lf) {
+    const k = f || 0.9, L = lf || 1;
     return String(xml)
       .replace(/<w:(sz|szCs) w:val="(\d+)"\/>/g, (m, t, v) => `<w:${t} w:val="${Math.max(14, Math.round(+v * k))}"/>`)
-      .replace(/<w:spacing\b[^>]*\/>/g, (tag) => tag.replace(/w:(before|after)="(\d+)"/g, (m, t, v) => `w:${t}="${Math.round(+v * k)}"`));
+      .replace(/<w:spacing\b[^>]*\/>/g, (tag) => {
+        let t = tag.replace(/w:(before|after)="(\d+)"/g, (m, a, v) => `w:${a}="${Math.round(+v * k)}"`);
+        if (/w:lineRule="(exact|atLeast)"/.test(t)) t = t.replace(/w:line="(\d+)"/, (m, v) => `w:line="${Math.max(160, Math.round(+v * k))}"`);   // dòng cao cố định: theo cỡ chữ
+        else if (L < 1) t = t.replace(/w:line="(\d+)"/, (m, v) => `w:line="${Math.max(240, Math.round(+v * L))}"`);
+        return t;
+      });
   }
   // văn bản thuần (email, tiến độ): dòng tiếng Anh ngay sau từng dòng tiếng Việt
   function text(vi, user) { const en = tr(vi, user); return en == null ? null : en; }
   const both = (vi, sep, user) => { const en = tr(vi, user); return en && norm(en) !== norm(vi) ? vi + (sep || ' / ') + en : vi; };
 
-  // cả file Word: chèn tiếng Anh (document + header/footer) và thu nhỏ cỡ chữ (document + styles) để không tràn trang
-  async function zip(z, opts) {
-    const o = opts || {}, k = o.shrink || 0.92;
-    const parts = Object.keys(z.files).filter((n) => /^word\/(document|header\d*|footer\d*)\.xml$/.test(n));
-    for (const n of parts) {
-      let x = await z.file(n).async('string');
-      x = apply(x, o);
-      if (n === 'word/document.xml' && k < 1) x = shrink(x, k);
-      z.file(n, x);
+  // ---------- ước lượng chiều cao nội dung (để chọn cỡ chữ cho bản song ngữ không thêm trang) ----------
+  // đơn vị twip (1/20 pt). Mô hình thô: số ký tự / số ký tự mỗi dòng × chiều cao dòng + khoảng cách đoạn; bảng: hàng = ô cao nhất.
+  const attr = (x, n) => { const m = new RegExp('w:' + n + '="(-?\\d+)"').exec(x || ''); return m ? +m[1] : null; };
+  const szOf = (x) => { const m = /<w:sz w:val="(\d+)"/.exec(x || ''); return m ? +m[1] : 0; };
+  function paraH(px, width, dsz, cw) {
+    const ppr = (/<w:pPr>([\s\S]*?)<\/w:pPr>/.exec(px) || [])[1] || '';
+    const sp = (/<w:spacing\b[^>]*\/>/.exec(ppr) || [''])[0];
+    const before = attr(sp, 'before') || 0, after = attr(sp, 'after') != null ? attr(sp, 'after') : 0;
+    const line = attr(sp, 'line') || 240, rule = (/w:lineRule="(\w+)"/.exec(sp) || [])[1] || 'auto';
+    const ind = (/<w:ind\b[^>]*\/>/.exec(ppr) || [''])[0];
+    let w = width - (attr(ind, 'left') || attr(ind, 'start') || 0) - (attr(ind, 'right') || attr(ind, 'end') || 0);
+    if (/<w:numPr>/.test(ppr) && !attr(ind, 'left')) w -= 720;
+    w = Math.max(1200, w);
+    // các đoạn chữ (tách theo w:br) với cỡ chữ của run
+    let h = 0, lineLen = 0, lineSz = 0, any = false;
+    const flush = () => { if (!any && !lineLen) return; const sz = lineSz || dsz, lh = rule === 'auto' ? sz * 10 * 1.17 * line / 240 : rule === 'exact' ? line : Math.max(line, sz * 11.7); h += Math.max(1, Math.ceil(lineLen * sz * 10 * cw / w)) * lh; lineLen = 0; lineSz = 0; any = false; };
+    const RR = /<w:r(?=[\s>])[^>]*>([\s\S]*?)<\/w:r>/g; let r;
+    while ((r = RR.exec(px))) {
+      const sz = szOf((/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(r[1]) || [''])[0]) || dsz;
+      const TT = /<w:t(?=[\s>])[^>]*>([\s\S]*?)<\/w:t>|<w:br\/>|<w:tab\/>/g; let t;
+      while ((t = TT.exec(r[1]))) {
+        if (t[0] === '<w:br/>') { any = true; if (!lineSz) lineSz = sz; flush(); any = true; continue; }
+        const n = t[1] != null ? unx(t[1]).length : 4; lineLen += n; lineSz = Math.max(lineSz, sz); any = true;
+      }
     }
-    const st = z.file('word/styles.xml');
-    if (st && k < 1) z.file('word/styles.xml', shrink(await st.async('string'), k));
+    if (lineLen || any) flush(); else { const lh = rule === 'auto' ? dsz * 10 * 1.17 * line / 240 : line; h += lh; }
+    return h + before + after;
+  }
+  // chunks (chỉ ở thân văn bản): chiều cao từng phần giữa các ngắt trang (ngắt trang cứng / ngắt section)
+  function blockH(xml, width, dsz, cw, chunks) {
+    // bảng: lấy bảng ngoài cùng theo cặp thẻ (bảng lồng tính trong ô)
+    let h = 0, i = 0, c0 = 0; const s = xml;
+    const cut = () => { if (chunks) { chunks.push(h - c0); c0 = h; } };
+    while (i < s.length) {
+      const pt = s.indexOf('<w:tbl>', i), pp = s.slice(i).search(/<w:p[\s>]/); const ppAbs = pp < 0 ? -1 : i + pp;
+      if (pt < 0 && ppAbs < 0) break;
+      if (pt >= 0 && (ppAbs < 0 || pt < ppAbs)) {
+        let depth = 0, j = pt; const TB = /<w:tbl>|<\/w:tbl>/g; TB.lastIndex = pt; let t;
+        while ((t = TB.exec(s))) { depth += t[0] === '<w:tbl>' ? 1 : -1; if (!depth) { j = TB.lastIndex; break; } }
+        h += tableH(s.slice(pt, j), width, dsz, cw); i = j;
+      } else {
+        const e = s.indexOf('</w:p>', ppAbs); if (e < 0) break;
+        const px = s.slice(ppAbs, e + 6);
+        if (/<w:pageBreakBefore\/>/.test(px) && h > c0) cut();
+        h += paraH(px, width, dsz, cw); i = e + 6;
+        if (/<w:br w:type="page"\/>|<w:pPr>[\s\S]*<w:sectPr\b/.test(px)) cut();
+      }
+    }
+    if (chunks && h > c0) chunks.push(h - c0);
+    return h;
+  }
+  function tableH(tbl, width, dsz, cw) {
+    const grid = []; const G = /<w:gridCol w:w="(\d+)"/g; let g; while ((g = G.exec(tbl))) grid.push(+g[1]);
+    const cm = (/<w:tblCellMar>([\s\S]*?)<\/w:tblCellMar>/.exec(tbl) || [])[1] || '';
+    const vpad = (attr((/<w:top [^>]*\/>/.exec(cm) || [''])[0], 'w') || 0) + (attr((/<w:bottom [^>]*\/>/.exec(cm) || [''])[0], 'w') || 0);
+    let h = 0; const TR = /<w:tr(?=[\s>])[^>]*>([\s\S]*?)<\/w:tr>/g; let r;
+    while ((r = TR.exec(tbl))) {
+      let rh = 0, col = 0; const TC = /<w:tc>([\s\S]*?)<\/w:tc>/g; let c;
+      while ((c = TC.exec(r[1]))) {
+        const span = attr((/<w:gridSpan [^>]*\/>/.exec(c[1]) || [''])[0], 'val') || 1;
+        let w = attr((/<w:tcW [^>]*\/>/.exec(c[1]) || [''])[0], 'w') || grid.slice(col, col + span).reduce((a, b) => a + b, 0) || width / 2;
+        col += span;
+        rh = Math.max(rh, blockH(c[1], Math.max(600, w - 216), dsz, cw));
+      }
+      const fix = attr((/<w:trHeight [^>]*\/>/.exec(r[1]) || [''])[0], 'val') || 0;
+      h += Math.max(rh + vpad, fix);
+    }
+    return h;
+  }
+  // { h: chiều cao nội dung, page: chiều cao vùng chữ một trang, pages: số trang ước lượng }
+  function estimate(docXml, stylesXml, opts) {
+    const o = opts || {}, cw = o.cw || 0.5;
+    const sect = (/<w:sectPr[\s\S]*?<\/w:sectPr>(?![\s\S]*<w:sectPr)/.exec(docXml) || [''])[0];
+    const pg = (/<w:pgSz [^>]*\/>/.exec(sect) || [''])[0], mar = (/<w:pgMar [^>]*\/>/.exec(sect) || [''])[0];
+    const W = (attr(pg, 'w') || 11906) - (attr(mar, 'left') || 1440) - (attr(mar, 'right') || 1440);
+    const H = (attr(pg, 'h') || 16838) - Math.max(attr(mar, 'top') || 1440, o.headerH || 0) - (attr(mar, 'bottom') || 1440);
+    const dsz = szOf((/<w:rPrDefault>[\s\S]*?<\/w:rPrDefault>/.exec(stylesXml || '') || [''])[0]) || 22;
+    const body = (/<w:body>([\s\S]*)<\/w:body>/.exec(docXml) || [, docXml])[1];
+    const chunks = [], h = blockH(body, W, dsz, cw, chunks);
+    return { h, page: H, pages: h / H, chunks: chunks.map((c) => c / H) };
+  }
+
+  // thêm <w:doNotExpandShiftReturn/> vào <w:compat> đúng thứ tự lược đồ Word (sau các phần tử đứng trước nó); không có <w:compat> thì để nguyên
+  const COMPAT_BEFORE = ['useSingleBorderforContiguousCells', 'wpJustification', 'noTabHangInd', 'noLeading', 'spaceForUL', 'noColumnBalance', 'balanceSingleByteDoubleByteWidth', 'noExtraLineSpacing', 'doNotLeaveBackslashAlone', 'ulTrailSpace'];
+  function compatFix(x) {
+    if (/doNotExpandShiftReturn/.test(x)) return x;
+    const m = /<w:compat>([\s\S]*?)<\/w:compat>/.exec(x); if (!m) return x;
+    let body = m[1], at = 0;
+    COMPAT_BEFORE.forEach((t) => { const r = new RegExp('<w:' + t + '\\b[^>]*\\/>').exec(body); if (r) at = Math.max(at, r.index + r[0].length); });
+    body = body.slice(0, at) + '<w:doNotExpandShiftReturn/>' + body.slice(at);
+    return x.slice(0, m.index) + '<w:compat>' + body + '</w:compat>' + x.slice(m.index + m[0].length);
+  }
+  // mức thu gọn cho bản song ngữ: [cỡ chữ, giãn dòng] — chọn mức nhẹ nhất mà không thêm trang so với bản tiếng Việt
+  const LEVELS = [[1, 1], [0.96, 1], [0.94, 0.94], [0.92, 0.9], [0.9, 0.87], [0.88, 0.87], [0.86, 0.87], [0.84, 0.87], [0.82, 0.87]];
+  // Mỗi phần giữa hai ngắt trang: bản song ngữ được cao bằng bản tiếng Việt, hoặc lấp phần trống còn lại của trang cuối.
+  // calib: hệ số quy đổi ước lượng → trang thực (< 1: mẫu đã đo, chỉ xét trang thực; mặc định 1.3: mẫu chưa đo, coi như trang có thể đầy hơn ước tính)
+  function caps(e, calib) { return e.chunks.map((c) => Math.max(calib < 1 ? 0 : c * 1.02, Math.max(1, Math.ceil(c * calib - 0.02)) / calib * 0.92)); }
+  function fitLevel(vnDoc, biDoc, styles, o) {
+    const cap = caps(estimate(vnDoc, styles, o), o.calib || 1.3);
+    const tries = LEVELS.map(([k, lf]) => {
+      const e = estimate(shrink(biDoc, k, lf), shrink(styles, k, lf), o);
+      const cal = o.calib || 1.3;
+      return { k, lf, over: e.chunks.reduce((a, c, i) => a + (c > (cap[i] || cap[cap.length - 1]) ? 1 : 0), 0), pages: e.chunks.reduce((a, c) => a + Math.max(1, Math.ceil(c * cal - 0.02)), 0) };
+    });
+    const ok = tries.find((t) => !t.over);
+    if (ok) return ok;
+    // không vừa hết: mức có tổng số trang ít nhất; cùng số trang thì lấy mức chữ lớn nhất (dễ đọc)
+    const best = Math.min(...tries.map((t) => t.pages));
+    return tries.find((t) => t.pages === best);
+  }
+  // cả file Word: chèn tiếng Anh (document + header/footer), tự chọn cỡ chữ / giãn dòng để không thêm trang so với bản tiếng Việt
+  // o.shrink: cố định hệ số cỡ chữ (bỏ qua tự chọn); o.fit === false: không thu gọn; o.headerH: chiều cao đầu trang (twip); o.calib: xem caps()
+  async function zip(z, opts) {
+    const o = opts || {};
+    const parts = Object.keys(z.files).filter((n) => /^word\/(document|header\d*|footer\d*)\.xml$/.test(n));
+    const st = z.file('word/styles.xml'), styles = st ? await st.async('string') : '';
+    let vnDoc = '', biDoc = '';
+    for (const n of parts) {
+      const x = await z.file(n).async('string'), y = apply(x, o);
+      if (n === 'word/document.xml') { vnDoc = x; biDoc = y; } else z.file(n, y);
+    }
+    let lv = { k: 1, lf: 1 };
+    if (o.fit !== false && vnDoc) lv = o.shrink ? { k: o.shrink, lf: 0.94 } : fitLevel(vnDoc, biDoc, styles, { headerH: o.headerH || 0, calib: o.calib });
+    if (vnDoc) z.file('word/document.xml', lv.k < 1 || lv.lf < 1 ? shrink(biDoc, lv.k, lv.lf) : biDoc);
+    if (st && (lv.k < 1 || lv.lf < 1)) z.file('word/styles.xml', shrink(styles, lv.k, lv.lf));
+    // dòng kết thúc bằng xuống dòng mềm trong đoạn căn đều: không giãn chữ (Word / LibreOffice)
+    const se = z.file('word/settings.xml');
+    if (se) { const x = await se.async('string'), y = compatFix(x); if (y !== x) z.file('word/settings.xml', y); }
+    z._biLevel = lv;
     return z;
   }
 
@@ -181,7 +429,7 @@
       const box = document.createElement('div'); box.className = 'pv-en'; box.contentEditable = 'false';
       if (en != null && (!edited || mine || tr(vi) != null)) {
         if (!en || norm(en) === vi) return;
-        box.textContent = en;
+        box.textContent = dropNum(vi, en);
         if (mine && !o.readOnly) { box.classList.add('own'); box.title = 'Bản dịch bạn đã chốt — bấm để sửa'; box.dataset.envi = vi; }
       } else if (HAS_VI.test(vi) || edited) {
         if (o.readOnly) return;
@@ -213,7 +461,7 @@
     page._enSet = (vi, en) => { if (o.onSet) o.onSet(vi, en); };
   }
 
-  const api = { tr, suggest, apply, shrink, zip, decorate, text, both, norm, byTerms, _compile: compile, _reset: () => { COMPILED = null; } };
+  const api = { dropNum, _compat: compatFix, _viNum: viWordsToNum, _enNum: numToEn, isData, estimate, tr, suggest, apply, shrink, zip, decorate, text, both, norm, byTerms, _compile: compile, _reset: () => { COMPILED = null; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HsBi = api;
 })(typeof self !== 'undefined' ? self : this);
