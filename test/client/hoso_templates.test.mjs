@@ -83,7 +83,7 @@ test('BB hàng về + BB bàn giao: đầu / chân trang giống mẫu công vă
   const doc = execFileSync('unzip', ['-p', path.join(dir, 'thu_hangve_template.docx'), 'word/document.xml']).toString('utf8');
   const sect = doc.slice(doc.lastIndexOf('<w:sectPr'));
   assert.ok(/<w:headerReference w:type="default"/.test(sect) && /<w:footerReference w:type="default"/.test(sect));
-  assert.ok(html.includes('frame:LH_FRAME,afterRender:LH_AFTER'), 'xem trước có đầu / chân trang');
+  assert.ok((html.includes('frame:LH_FRAME,afterRender:LH_AFTER') || html.includes('frame:LH_FRAME,afterRender:page=>{LH_AFTER(page);')), 'xem trước có đầu / chân trang');
 });
 
 test('Tiến độ: ngày lễ lấy từ LaborVN (có Ngày Văn hóa VN 24/11, nghỉ bù); hồ sơ cũ tự điền lại', async () => {
