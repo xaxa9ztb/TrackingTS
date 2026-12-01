@@ -87,7 +87,7 @@
   }
   function restore(d) {
     if (!d || typeof d !== 'object') return;
-    S.gplan = null; S.hsDone = {}; S.bbEd = {};   // bảng Gantt đã chỉnh thuộc từng dự án — không mang sang dự án khác
+    S.gplan = null; S.hsDone = {}; S.bbEd = {}; S.lang = 'vi'; S.bbEn = {}; S.qEn = {}; S.qEd = {};   // bảng Gantt đã chỉnh thuộc từng dự án — không mang sang dự án khác
     if (d.S) Object.keys(d.S).forEach(k => { S[k] = d.S[k]; });
     const R = (fn) => { try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn(fn, e); } };
     ['renderSigners', 'renderSteps', 'renderFactors', 'renderQElevs', 'renderQParties', 'renderQExtras', 'renderQPhases', 'pushForm'].forEach(R);
@@ -98,6 +98,7 @@
     });
     ['renderQElevs', 'renderQPhases', 'upgradeHolidays'].forEach(R);
     if (typeof qTogglePL === 'function') { try { qTogglePL(); } catch (e) { /* bỏ qua */ } }
+    renderLang();
     Object.keys(LT).forEach(k => delete LT[k]); Object.assign(LT, d.lt || {});
     Object.assign(LG, { ngay: '', people: [], machines: [], docs: {}, khOld: '', khNew: '', ed: {} }, d.lg || {});
     Object.keys(DWS).forEach(k => { const src = (d.dws && d.dws[k]) || (k === 'shop' ? d.dw : null); DWS[k] = Object.assign(blankDW(k), src || {}, { kind: k }); });
@@ -305,8 +306,25 @@
     const hb = $('hsBar'); if (hb) document.documentElement.style.setProperty('--hs-bar-h', (hb.offsetHeight + 8) + 'px');
     if (name === 'screenChoose') renderOverview();
     if (name === 'screenHome') renderFeat();
+    renderLang();
     if (name === 'screenInfo') renderMeter();
     if (name === 'quality' || name === 'screenLegal') buildToc(name);
+  }
+  // ===== Ngôn ngữ văn bản: Tiếng Việt / Song ngữ Việt – Anh (theo từng dự án, S.lang) =====
+  const isBi = () => S.lang === 'bi';
+  const biName = (n) => (isBi() ? String(n).replace(/\.(docx|xlsx|pdf|zip)$/i, ' - VN-EN.$1') : n);
+  function renderLang() {
+    document.querySelectorAll('#hsLang [data-lang]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.lang === 'bi') === isBi())));
+    document.documentElement.classList.toggle('hs-bi', isBi());
+  }
+  function setLang(v) {
+    if ((v === 'bi') === isBi()) return;
+    S.lang = v === 'bi' ? 'bi' : 'vi'; renderLang(); saveSoon();
+    if (curLetter) renderLetterPreview();
+    if (window.BBPV) Object.values(window.BBPV).forEach(p => { try { p.render(); } catch (e) { /* chưa mở */ } });
+    if (typeof window.buildEmail === 'function') { try { window.buildEmail(); } catch (e) { /* chưa lập tiến độ */ } }
+    if (typeof window.renderPreview === 'function') { try { window.renderPreview(); } catch (e) { /* chưa lập tiến độ */ } }
+    bar(isBi() ? 'Đã chuyển sang song ngữ Việt – Anh: mọi văn bản xuất ra có dòng tiếng Anh dưới từng đoạn' : 'Đã chuyển về văn bản tiếng Việt', 'ok');
   }
   // ghi lại lần xuất gần nhất của từng chức năng (hiện ở Tổng quan)
   function markDone(k) { S.hsDone = Object.assign({}, S.hsDone, { [k]: new Date().toISOString() }); }
@@ -611,6 +629,8 @@
     box.innerHTML = `<div class="pv-hd"><img data-logo="a" alt=""><img data-logo="b" alt=""></div><div class="pv-body">${out.html}</div>
       <div class="pv-ft">Schindler Vietnam Ltd.- Hanoi Branch · Suite 03, Level 12A Indochina Plaza Hanoi · 241 Xuan Thuy, Cau Giay, Hanoi, Vietnam · Tel (84-24) 3974 2677 · www.schindler.vn</div>`;
     pvLogos().then(L => box.querySelectorAll('[data-logo]').forEach(im => { if (L[im.dataset.logo]) im.src = L[im.dataset.logo]; else im.remove(); }));
+    if (isBi() && window.HsBi) HsBi.decorate(box.querySelector('.pv-body'), { user: v._en, readOnly: readOnly(), onSet: (vi, en) => {   // song ngữ: dòng tiếng Anh + gợi ý dịch đoạn sửa tay
+      const m = v._en || (v._en = {}); if (en == null || en === '') delete m[vi]; else m[vi] = en; if (!Object.keys(m).length) delete v._en; saveSoon(); renderLetterPreview(); } });
     const n = out.count, miss = out.miss.length;
     const ra = host().querySelector('[data-pvresetall]'); if (ra) { ra.hidden = !(n || miss); ra.textContent = `↺ Bỏ mọi sửa tay (${n + miss})`; }
     const mi = $('hsPvMiss'); mi.hidden = !miss;
@@ -658,8 +678,8 @@
     const d = HsLetters.LETTERS.find(x => x.id === curLetter); if (!d) return;
     const stEl = $('hsLetterSt'); stEl.textContent = 'Đang tạo…';
     try {
-      const zip = await HsLetters.build(JSZip, await letterTpl(), d, info(), LT[d.id] || {});
-      saveAs(await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), HsLetters.fileName(d, info(), LT[d.id] || {}));
+      const zip = await HsLetters.build(JSZip, await letterTpl(), d, info(), Object.assign({}, LT[d.id] || {}, { _bi: isBi() }));
+      saveAs(await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), biName(HsLetters.fileName(d, info(), LT[d.id] || {})));
       LT[d.id]._last = new Date().toISOString();
       renderLetters(); saveSoon(); const st2 = $('hsLetterSt'); if (st2) st2.textContent = '✓ Đã xuất ' + fmtTime(LT[d.id]._last);
     } catch (e) { console.error(e); stEl.textContent = '⚠ ' + e.message; }
@@ -863,6 +883,7 @@
     });
     $('hsNew').onclick = () => { location.search = '?p=new'; };
     $('hsSave').onclick = () => save('manual');
+    $('hsLang').addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b && !readOnly()) setLang(b.dataset.lang); });
     $('hsToList').onclick = toList;
     // ghi nhận sửa → nháp trên máy; xuất tài liệu ở các chức năng cũ → lưu sau khi xuất
     document.querySelector('.wrap').addEventListener('input', onEdit);
@@ -993,5 +1014,5 @@
     } catch (e) { bar('⚠ ' + e.message, 'err'); showScreen('screenHome'); loadList(); }
     st.booted = true;
   }
-  window.HS = { boot, save, toList, enter, go, openLetter, onScreen, renderOverview, syncInfo, info, snapshot, restore, prefillCommon, _st: st, _LT: LT, _LG: LG, get _DW() { return DW; }, _DWS: DWS };
+  window.HS = { isBi, biName, renderLang, boot, save, toList, enter, go, openLetter, onScreen, renderOverview, syncInfo, info, snapshot, restore, prefillCommon, _st: st, _LT: LT, _LG: LG, get _DW() { return DW; }, _DWS: DWS };
 })();

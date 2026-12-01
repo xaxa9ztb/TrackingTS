@@ -31,6 +31,8 @@
 <script src="gantt.js?v=7"></script>
 <script src="docread.js?v=1"></script>
 <script src="parties.js?v=1"></script>
+<script src="hsbi-tm.js?v=1"></script>
+<script src="hsbi.js?v=1"></script>
 <script src="hspreview.js?v=3"></script>
 <script src="hsletters.js?v=9"></script>
 <script src="hslegal.js?v=2"></script>
@@ -406,6 +408,18 @@ h2.hs-sum-n{font-size:21px;margin:2px 0 2px;line-height:1.25}
 .hs-kv{display:inline-flex;flex-direction:column;background:var(--ni-sunk,#eef1f5);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600;color:var(--ni-ink);max-width:100%}
 .hs-kv small{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .hs-ovh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 2px 10px}.hs-ovh h2{font-size:16px;margin:0}
+.hs-lang{display:inline-flex;align-items:center;gap:2px;padding:3px;background:#f1f5f9;border-radius:9px;font-size:12.5px}
+.hs-lang span{padding:0 6px;color:var(--muted);font-weight:600}
+.hs-lang button{font:inherit;font-weight:600;border:0;background:transparent;padding:5px 10px;border-radius:7px;cursor:pointer;color:var(--ni-ink)}
+.hs-lang button[aria-pressed=true]{background:#fff;color:var(--ni-app);box-shadow:0 1px 3px rgba(15,23,42,.15)}
+.pv-en{font-style:italic;color:#475569;font-size:.9em;line-height:1.3;margin:0 0 3px;white-space:pre-wrap}
+.pv-en.own{color:#1d4ed8;cursor:pointer}.pv-en.own::after{content:" ✎";font-style:normal}
+.pv-en.need,.pv-en.add{font-style:normal;font-size:12px;font-family:var(--ni-font,system-ui,sans-serif);color:var(--ni-ink)}
+.pv-en.need{background:#fffbeb;border:1px dashed #f59e0b;border-radius:6px;padding:5px 6px;margin:2px 0 6px}
+.pv-en.need textarea{display:block;width:100%;box-sizing:border-box;font:italic 12.5px/1.35 system-ui,sans-serif;border:1px solid #e5e7eb;border-radius:5px;padding:4px 6px;margin:3px 0;resize:vertical}
+.pv-en-l{display:block;font-size:11px;font-weight:700;color:#92400e}.pv-en-a{display:flex;gap:6px}
+.pv-en-a button,.pv-en-add{font:600 11.5px system-ui,sans-serif;border:1px solid #c7d2fe;background:#fff;color:#1d4ed8;border-radius:6px;padding:3px 8px;cursor:pointer}
+.pv-en-add{border-style:dashed;opacity:.75}.pv-en-add:hover{opacity:1}
 .hs-sum-r{display:flex;align-items:center;gap:14px}
 .hs-ring{--v:0;width:64px;height:64px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,#fff 76%,transparent 77% 100%),conic-gradient(var(--ni-ok,#059669) calc(var(--v)*1%),#e5e9f0 0);line-height:1.1}
 .hs-ring b{font-size:14px}.hs-ring small{font-size:9.5px;color:var(--muted)}
@@ -547,6 +561,7 @@ table.edit td.c{text-align:center}
 
 <div class="hsbar" id="hsBar" hidden>
   <div class="hs-bi"><span class="hs-lbl">Hồ sơ</span> <b id="hsBarName"></b> <span id="hsBarMeta" class="hs-meta"></span></div>
+  <div class="hs-lang" id="hsLang" role="group" aria-label="Ngôn ngữ văn bản xuất ra" title="Ngôn ngữ của mọi văn bản xuất ra (công văn, biên bản, hồ sơ chất lượng, nhật ký, email, tiến độ)"><span>Văn bản:</span><button type="button" data-lang="vi" aria-pressed="true">Tiếng Việt</button><button type="button" data-lang="bi" aria-pressed="false">Song ngữ Việt – Anh</button></div>
   <span id="hsBarStatus" class="hs-st"></span>
   <div class="hs-ba"><button class="btn sm pri" id="hsSave" title="Lưu toàn bộ thông tin đã nhập của dự án">💾 Lưu</button><button class="btn sm gho" id="hsToList">☰ Danh sách dự án</button></div>
 
@@ -3252,9 +3267,10 @@ async function exportQuality(){
       if(/^word\/footer.*\.xml$/.test(f)&&footerParts[f]===undefined)
         zip.file(f,duplexFooter(await zip.file(f).async("string")));
     }
+    if(window.HS&&HS.isBi()&&window.HsBi)await HsBi.zip(zip,{user:S.qEn,shrink:0.9});   // song ngữ Việt – Anh
     const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",compression:"DEFLATE"});
     const tag=(qv("q_sohd")||congTrinh||"ho_so").replace(/[^\w-]/g,"_").slice(0,40);
-    saveAs(blob,"Ho_so_chat_luong_"+tag+".docx");
+    saveAs(blob,biFile("Ho_so_chat_luong_"+tag+".docx"));
     st.textContent="✓ Đã xuất bộ hồ sơ chất lượng ("+(names.length||1)+" thang). Mở bằng Word để in.";
   }catch(e){st.textContent="Lỗi: "+e.message+". Lưu ý: chức năng này cần mở app qua GitHub Pages (không chạy khi mở file cục bộ).";}
 }
@@ -3298,7 +3314,8 @@ const blankTokens=str=>str.replace(/\{\{[A-Z0-9_]+\}\}/g,"………");
 const MIMEDOCX="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const fileTag=()=>(qv("q_sohd")||qv("q_congtrinh")||"ho_so").replace(/[^\w-]/g,"_").slice(0,40);
 const ngayVN=iso=>iso?vnDateLong(iso):"";
-async function zipToDocx(zip,mapFn,ed,lh){
+const biFile=n=>(window.HS&&HS.biName)?HS.biName(n):n;
+async function zipToDocx(zip,mapFn,ed,lh,bi){
   // thay token ở thân tài liệu + mọi header/footer; ed = sửa tay trên bản xem trước (chỉ thân tài liệu)
   for(const f of Object.keys(zip.files)){
     if(/^word\/(document|header\d*|footer\d*)\.xml$/.test(f)){
@@ -3308,6 +3325,8 @@ async function zipToDocx(zip,mapFn,ed,lh){
       zip.file(f,t);
     }
   }
+  // song ngữ Việt – Anh (hsbi.js): dòng tiếng Anh + thu nhỏ chữ — bi = { user: bản dịch người dùng chốt } (bỏ qua với mẫu vốn song ngữ)
+  if(bi&&window.HS&&HS.isBi()&&window.HsBi)await HsBi.zip(zip,{user:bi.user,shrink:bi.shrink||0.92});
   if(lh)await applyLetterhead(zip);
   return zip.generateAsync({type:"blob",mimeType:MIMEDOCX,compression:"DEFLATE"});
 }
@@ -3389,8 +3408,8 @@ async function exportBBXN(){
   const st=document.getElementById("bx_status");st.textContent="Đang tạo biên bản…";
   try{
     const zip=await loadTplDoc("bbxn_hangve_template.docx");
-    const blob=await zipToDocx(zip,bbxnFill(),bbEd("bbxn"),true);
-    saveAs(blob,"BB_hang_ve_cong_truong_"+fileTag()+".docx");
+    const blob=await zipToDocx(zip,bbxnFill(),bbEd("bbxn"),true,{user:(S.bbEn||{}).bbxn});
+    saveAs(blob,biFile("BB_hang_ve_cong_truong_"+fileTag()+".docx"));
     st.textContent="✓ Đã xuất biên bản hàng về công trường"+(bbEd("bbxn")?" (gồm các sửa tay)":"")+".";
   }catch(e){st.textContent="Lỗi: "+e.message;}
 }
@@ -3448,7 +3467,8 @@ function bbPreview(kind){
     const host=wrap.querySelector(".bb-pvhost");
     const tpl=kind==="bbxn"?"bbxn_hangve_template.docx":"bangiao_template.docx";
     BBPV[kind]=HsPreview.mount(host,{
-      pageClass:"pv-bb",frame:LH_FRAME,afterRender:LH_AFTER,
+      pageClass:"pv-bb",frame:LH_FRAME,afterRender:page=>{LH_AFTER(page);
+        if(kind==="bbxn"&&window.HS&&HS.isBi()&&window.HsBi)HsBi.decorate(page.querySelector(".pv-body")||page,{user:(S.bbEn||{}).bbxn,onSet:(vi,en)=>{S.bbEn=S.bbEn||{};const m=S.bbEn.bbxn||(S.bbEn.bbxn={});if(en==null||en==="")delete m[vi];else m[vi]=en;BBPV.bbxn.render();}});},
       build:async()=>{
         const raw=await tplDocXml(tpl);
         if(kind==="bbxn")return bodyOf(blankTokens(bbxnFill()(raw)));
@@ -3528,8 +3548,8 @@ async function exportNhatKy(){
     }
     doc=doc.slice(0,pa)+days+doc.slice(qb);
     zip.file("word/document.xml",doc);
-    const blob=await zipToDocx(zip,t=>fillMap(applyOptional(t,OPT),M));
-    saveAs(blob,"Nhat_ky_thi_cong_"+fileTag()+".docx");
+    const blob=await zipToDocx(zip,t=>fillMap(applyOptional(t,OPT),M),null,false,{shrink:0.95});
+    saveAs(blob,biFile("Nhat_ky_thi_cong_"+fileTag()+".docx"));
     st.textContent="✓ Đã xuất nhật ký thi công ("+n+" trang ngày).";
   }catch(e){st.textContent="Lỗi: "+e.message;}
 }

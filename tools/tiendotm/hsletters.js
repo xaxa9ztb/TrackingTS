@@ -597,6 +597,9 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
     const zip = await JSZip.loadAsync(templateBuf);
     const xml = PV && f && f._ed ? PV.applyEdits(compose(def, I, f), f._ed).xml : compose(def, I, f);   // sửa tay trên bản xem trước
     await K.letterheadDocx(zip, xml);
+    // song ngữ Việt – Anh (hsbi.js): dòng tiếng Anh dưới từng đoạn + thu nhỏ chữ cho vừa trang; f._en = bản dịch người dùng chốt
+    const BI = (typeof module !== 'undefined' && module.exports) ? require('./hsbi.js') : root.HsBi;
+    if (f && f._bi && BI) await BI.zip(zip, { user: f._en, shrink: 0.93 });
     return zip;
   }
   // tên file thống nhất: <CV|BB|RFA|RFI> <số> - <tên văn bản> - <công trình>.docx

@@ -75,7 +75,7 @@ test('nhật ký: bìa ghi nhãn và giá trị theo dữ liệu nhập, trang n
 });
 
 test('BB hàng về + BB bàn giao: đầu / chân trang giống mẫu công văn; số BB bàn giao in dưới tiêu đề', () => {
-  assert.ok(html.includes('zipToDocx(zip,bbxnFill(),bbEd("bbxn"),true)'), 'BB hàng về dùng letterhead');
+  assert.ok(html.includes('zipToDocx(zip,bbxnFill(),bbEd("bbxn"),true'), 'BB hàng về dùng letterhead');
   assert.ok(html.includes('zipToDocx(zip,bgFill(e,k),bbEd("bangiao"),true)'), 'BB bàn giao dùng letterhead');
   assert.ok(/async function applyLetterhead\(zip\)/.test(html) && html.includes('rIdLhH') && html.includes('fetch("thu_hangve_template.docx")'));
   assert.ok(html.includes('Số / No.: {{SO_BB}}') && html.includes('LIFT HANDOVER CERTIFICATE'));
