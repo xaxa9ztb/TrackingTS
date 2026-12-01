@@ -43,6 +43,31 @@
         { key: 'inspect', label: 'Kiểm định (trước khi bàn giao khách hàng)', short: 'Kiểm định' },
         { key: 'handover', label: 'Kế hoạch bàn giao (nếu có)', short: 'Bàn giao' },
     ];
+    // Lọc dự án theo mốc: key = mốc cần xét ('' = bất kỳ mốc nào), cond = tình trạng của mốc đó so với hôm nay t
+    //   next7 / next30: đến hạn trong 7 / 30 ngày tới (chưa xong) · month: rơi vào tháng này · overdue: đã qua chưa xác nhận
+    //   done: đã xác nhận xong · pending: có ngày, chưa xong · nodate: chưa có ngày · '' : chỉ cần mốc có ngày hoặc đã xong
+    const MS_CONDS = [['', 'Có ngày'], ['next7', 'Đến hạn 7 ngày tới'], ['next30', 'Đến hạn 30 ngày tới'], ['month', 'Trong tháng này'],
+        ['overdue', 'Đã qua, chưa xác nhận'], ['pending', 'Có ngày, chưa xong'], ['done', 'Đã xong'], ['nodate', 'Chưa có ngày']];
+    function msMatch(p, key, cond, t) {
+        if (!key && !cond) return true;
+        const plus = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+        const ok = (v) => {
+            v = v || {};
+            const d = v.date || '';
+            switch (cond) {
+                case 'next7': return !!d && !v.done && d >= t && d <= plus(t, 7);
+                case 'next30': return !!d && !v.done && d >= t && d <= plus(t, 30);
+                case 'month': return !!d && d.slice(0, 7) === t.slice(0, 7);
+                case 'overdue': return !!d && !v.done && d < t;
+                case 'pending': return !!d && !v.done;
+                case 'done': return !!v.done;
+                case 'nodate': return !d && !v.done;
+                default: return !!d || !!v.done;
+            }
+        };
+        const keys = key ? [key] : MILESTONES.map(m => m.key);
+        return cond === 'nodate' && !key ? keys.every(k => ok(p[k])) : keys.some(k => ok(p[k]));
+    }
     // Cột sheet "Plan" theo đúng thứ tự file gốc (khớp theo tên cột khi nhập, nên đổi thứ tự cột vẫn đọc được)
     const PLAN_COLUMNS = [
         { h: 'STT', w: 6 },
@@ -90,6 +115,9 @@
         if (!d) return d;
         ['fitters', 'projects', 'baselines', 'subcons'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
         if (!d.alloc || typeof d.alloc !== 'object') d.alloc = {};
+        // Điều phối nhân sự tách khỏi Lịch trình: tên chỉ có trong lưới nhân sự (fromGrid, bản cũ) = CÔNG VIỆC RIÊNG của điều phối
+        // (task: true) — không hiện ở Lịch trình dự án / Phân tích / sheet Plan; vẫn phân công, tô màu, xuất sheet Nhân sự như cũ
+        d.projects.forEach(p => { if (p.fromGrid) { p.task = true; delete p.fromGrid; } });
         d.projects.forEach(p => { MILESTONES.forEach(m => { if (!p[m.key] || typeof p[m.key] !== 'object') p[m.key] = emptyMs(); }); if (p.mode == null) p.mode = ''; if (p.subcon == null) p.subcon = ''; if (!Array.isArray(p.bl)) p.bl = []; ['log', 'cm'].forEach(k => { if (!Array.isArray(p[k])) p[k] = []; }); ['prog', 'pre'].forEach(k => { if (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k])) p[k] = {}; }); });
         // baseline CHUNG (bản đầu) → chuyển thành baseline của TỪNG dự án rồi bỏ danh sách chung
         if (d.baselines.length) {
@@ -395,7 +423,7 @@
             x.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' }; x.border = border;
         });
         hrow.height = 42;
-        data.projects.forEach((p, pi) => {
+        data.projects.filter(p => !p.task).forEach((p, pi) => {
             const row = wp.getRow(2 + pi);
             PLAN_COLUMNS.forEach((c, i) => {
                 const x = row.getCell(i + 1);
@@ -530,6 +558,7 @@
                     ex[k] = cp(v); ch = true;
                 });
                 if (ex.fromGrid) delete ex.fromGrid;   // đã có trong Plan của file — không tính là cập nhật
+                if (ex.task) { delete ex.task; ch = true; }   // công việc riêng của điều phối nay có trong Plan → thành dự án của Lịch trình
                 if (ch) S.pUpd++;
             });
         }
@@ -565,7 +594,7 @@
         if (o.plan && o.mode === 'replace') {
             const used = new Set(); Object.values(out.alloc).forEach(m => Object.values(m).forEach(v => used.add(v.p)));
             out.projects = out.projects.filter(p => {
-                if (seen.has(p.id)) return true;
+                if (seen.has(p.id) || p.task) return true;   // công việc riêng của điều phối không thuộc Plan
                 if (used.has(p.id)) { S.pKept++; return true; }
                 S.pDel++; return false;
             });
@@ -624,7 +653,7 @@
         return out.sort((a, b) => a.localeCompare(b, 'vi'));
     }
 
-    const api = { merge, same, applyImport, fix, MODES, parseMode, snapshotProject, baselineOf, variance, allocByProject, subconNames, dayDiff, assignColors, MILESTONES, PLAN_COLUMNS, TENTATIVE_FILL, PALETTE, newProject, emptyData, emptyMs, parseWorkbook, buildWorkbook, matchProject,
+    const api = { merge, same, applyImport, fix, MODES, MS_CONDS, msMatch, parseMode, snapshotProject, baselineOf, variance, allocByProject, subconNames, dayDiff, assignColors, MILESTONES, PLAN_COLUMNS, TENTATIVE_FILL, PALETTE, newProject, emptyData, emptyMs, parseWorkbook, buildWorkbook, matchProject,
         parseMilestone, plain, uid, iso, isISO, addDays, daysBetween, fmtVN, serialToISO, isoToUTCDate, allocRange, isGray };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.PMIO = api;

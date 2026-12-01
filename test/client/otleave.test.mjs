@@ -69,3 +69,21 @@ test('tên file bảng chấm công: tên in hoa không dấu', () => {
   assert.equal(X.fileName("Nguyễn  Văn-Tùng (A)"), 'NGUYEN VAN TUNG A.xlsx');
   assert.equal(X.fileName(''), 'NHAN VIEN.xlsx');
 });
+
+test('Timesheet: tự chấm ngày lễ — mã 6010 (Holiday), WBS PAID LEAVE, giờ theo ca; ngày lễ trùng CN thì chấm ngày nghỉ bù', () => {
+  const L = require('../../tools/timesheet/labor.js');
+  const rows = L.holidayEntries('2027-01-16', '2027-02-15', 'mon-sat-am');
+  assert.deepEqual(rows.map(r => r.date), ['2027-02-05', '2027-02-06', '2027-02-08', '2027-02-09', '2027-02-10']);
+  const sat = rows.find(r => r.date === '2027-02-06');
+  assert.deepEqual([sat.startTime, sat.endTime, sat.breakTime], ['08:00', '12:00', '0'], 'sáng T7');
+  const r0 = rows[0];
+  assert.deepEqual([r0.activityCode, r0.workNumber, r0.startTime, r0.endTime, r0.breakTime, r0.holidayAuto], ['6010', 'PAID LEAVE', '08:00', '17:00', '1', true]);
+  assert.match(rows.find(r => r.date === '2027-02-10').name, /Nghỉ bù/);
+  // lịch T2–T6: mùng 1 Tết rơi T7 → không chấm ngày đó (đã có nghỉ bù)
+  assert.ok(!L.holidayEntries('2027-01-16', '2027-02-15', 'mon-fri').some(r => r.date === '2027-02-06'));
+  assert.deepEqual(L.holidayEntries('2026-11-16', '2026-12-15', 'mon-sat-am').map(r => r.date), ['2026-11-24'], 'Ngày Văn hóa VN 24/11');
+  const bd = L.breakdown({ ...r0, id: 1 }, 'mon-sat-am', [], () => 8);
+  assert.equal(bd.NORMAL, 8, 'nghỉ lễ hưởng lương: giờ thường, không tính OT');
+  const app = require('node:fs').readFileSync(new URL('../../tools/timesheet/src/app.jsx', import.meta.url), 'utf8');
+  assert.ok(app.includes("LaborVN.holidayEntries(period.start, period.end, sch)") && app.includes("ts_holauto_v1:"));
+});

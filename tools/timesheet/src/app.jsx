@@ -501,6 +501,29 @@
             const sinceMsg = () => showToast(`Đang điều chỉnh: chỉ sửa được các ngày từ ${fmtDM(amendSince)} (ngày nộp bảng công) đến ${fmtDM(period.end)}. Ngày trước đó đã chấm theo thực tế lúc nộp — cần sửa thì liên hệ giám sát / Admin.`);
             const lockedMsg = () => showToast('Kỳ lương này đã nộp / đã duyệt nên đang khoá. Thực tế khác so với đã chấm thì bấm "Điều chỉnh bảng công" (ở thanh trạng thái kỳ) để sửa lại rồi nộp duyệt lại.',
                 SERVER && TsSync.AMENDABLE.includes(periodStatus) ? { label: 'Điều chỉnh', run: () => openAmend() } : undefined);
+
+            // Ngày lễ theo quy định VN (labor.js): tự chấm dòng "Nghỉ lễ" (mã 6010 — cột Holiday, WBS PAID LEAVE) cho ngày lễ / nghỉ bù
+            // rơi vào ngày làm việc mà chưa có dòng chấm công nào. Mỗi ngày chỉ tự điền MỘT lần trên máy này: người dùng sửa / xoá được
+            // (đi làm ngày lễ thì sửa dòng đó thành công việc thực tế — giờ tự tính OT3). Chỉ kỳ hiện tại trở đi, hoặc kỳ cũ đang có chấm công.
+            const holKey = 'ts_holauto_v1:' + String(profile.empId || '').trim().toLowerCase();
+            useEffect(() => {
+                if (IS_LEAD || locked || amendNow) return;
+                if (SERVER && syncInfo.state !== 'ok') return;          // đợi bảng công trên máy chủ gộp xong
+                const ent = entriesRef.current;
+                if (currentMonth < periodMonthOf(getTodayLocal()) && !ent.some(e => e.date >= period.start && e.date <= period.end)) return;
+                let done; try { done = new Set(JSON.parse(localStorage.getItem(holKey) || '[]')); } catch (e) { done = new Set(); }
+                const have = new Set(ent.map(e => e.date));
+                const cand = LaborVN.holidayEntries(period.start, period.end, sch).filter(h => !done.has(h.date));
+                if (!cand.length) return;
+                const add = cand.filter(h => !have.has(h.date));
+                cand.forEach(h => done.add(h.date));
+                try { localStorage.setItem(holKey, JSON.stringify([...done].sort().slice(-300))); } catch (e) { /* bộ nhớ bị chặn */ }
+                if (!add.length) return;
+                const u = Date.now(), base = u * 100 + 50;
+                setEntries(prev => [...prev, ...add.map(({ name, ...h }, i) => ({ ...h, id: base + i, u }))]);
+                if (SERVER) { TsSync.markDirty(add.map(h => h.date)); scheduleSync(); }
+                showToast(`Đã tự chấm ${add.length} ngày nghỉ lễ (${add.map(h => fmtDM(h.date)).join(', ')}) — mã 6010 / PAID LEAVE. Đi làm ngày lễ thì sửa dòng đó.`);
+            }, [currentMonth, syncInfo.state, locked, !!amendNow, sch, holKey]);
             const openNewEntry = (date) => {
                 if (locked) return lockedMsg();
                 if (beforeSince(date)) return sinceMsg();

@@ -34,6 +34,7 @@ Tết Dương lịch 1/1 · Tết Âm lịch 5 ngày (mặc định: ngày cuố
 30/4 · 1/5 · Quốc khánh 2/9 + 1 ngày liền kề (các năm đã công bố ghi trong `NATIONAL_DAY_EXTRA`) · 24/11 (từ 2026).
 Ngày lễ trùng **ngày nghỉ hằng tuần** → **nghỉ bù** ngày làm việc kế tiếp (cũng tính như ngày lễ).
 Lịch hiện các ngày lễ của kỳ lương.
+**Tự chấm ngày lễ**: ngày lễ / nghỉ bù rơi vào ngày làm việc mà chưa có dòng nào → app tự thêm dòng *Nghỉ lễ* (mã **6010** — cột Holiday, WBS **PAID LEAVE**, giờ theo ca: 08:00–17:00, sáng T7 08:00–12:00). Mỗi ngày chỉ tự thêm một lần trên máy (`ts_holauto_v1:<mã NV>`); đi làm ngày lễ thì sửa / xoá dòng đó. Chỉ áp dụng kỳ hiện tại trở đi (hoặc kỳ cũ đang có chấm công), không đụng kỳ đã nộp / đang điều chỉnh, không áp dụng chế độ giám sát.
 
 **Chia giờ công** (dòng mới mặc định *Tự tính theo Luật Lao động*):
 

@@ -183,6 +183,22 @@
         return out;
     }
 
+    // Dòng chấm công NGHỈ LỄ tự điền cho các ngày lễ / nghỉ bù rơi vào ngày làm việc trong [start, end]:
+    // mã 6010 (cột Holiday / nghỉ hưởng lương), WBS "PAID LEAVE", giờ theo ca bình thường của ngày đó
+    // (T7 lịch "sáng T7": 08:00–12:00). Ngày lễ trùng ngày nghỉ hằng tuần thì đã có ngày nghỉ bù — không điền.
+    const HOLIDAY_WBS = 'PAID LEAVE';
+    function holidayEntries(start, end, scheduleId) {
+        return holidaysBetween(start, end, scheduleId).filter(h => {
+            const n = sched(scheduleId).normal[weekday(h.date)];
+            return n && n.length;
+        }).map(h => {
+            const n = sched(scheduleId).normal[weekday(h.date)];
+            const hm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+            return { date: h.date, name: h.name, startTime: hm(n[0][0]), endTime: hm(n[n.length - 1][1]), breakTime: n.length > 1 ? String((n[1][0] - n[0][1]) / 60) : '0',
+                activityCode: '6010', workNumber: HOLIDAY_WBS, projectName: 'Nghỉ lễ — ' + h.name, remarks: h.name, otMode: 'auto', otType: 'NORMAL', dutyHour: '0', report: '', holidayAuto: true };
+        });
+    }
+
     // ------------------------------------------------------------------
     //  Phân loại giờ công (Điều 98, Điều 105, Điều 106 BLLĐ 2019; Điều 57 NĐ 145/2020)
     // ------------------------------------------------------------------
@@ -310,7 +326,7 @@
 
     const api = {
         SCHEDULES, DEFAULT_SCHEDULE, OT_RATES, CATS, LEAVE_CODES,
-        lunarToSolar, statutoryHolidays, holidayInfo, isHoliday, holidaysBetween, isRestDay,
+        lunarToSolar, statutoryHolidays, holidayInfo, isHoliday, holidaysBetween, isRestDay, holidayEntries, HOLIDAY_WBS,
         breakdownAll, breakdown, dominant, coversLunch, isAuto,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

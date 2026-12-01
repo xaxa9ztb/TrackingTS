@@ -28,7 +28,7 @@ trong repo này. Người dùng **đăng nhập một lần ở trang chủ rồ
 | `tools/timesheet/` | Timesheet cá nhân | Mọi nhân viên | `xaxa9ztb/Timesheet` (`git subtree`, giữ lịch sử) — **ngừng phát triển** |
 | `tools/tiendotm/` | Hồ sơ Dự án (tiến độ & nghiệm thu, công văn – biên bản, hồ sơ pháp lý, bìa & trang ký bản vẽ; lưu theo dự án) | **Quản lý dự án, Site Sup** | `xaxa9ztb/TiendoTM` (`git subtree`, giữ lịch sử) — **ngừng phát triển** |
 | `tools/accounts/` | Tài khoản & phân quyền — chỉ chạy trên **máy chủ Cloudflare** (xem mục *Máy chủ mới*) | **Admin**, Quản lý dự án (phân công) | — |
-| `tools/projectplan/` | Quản lý dự án — **bản demo**: điều phối fitter + lịch trình dự án; lưu chung trên Drive qua Apps Script (`PM_SYNC_URL`), Excel nhập / xuất dự phòng | **Quản lý dự án, Site Sup** | — (xem `tools/projectplan/README.md`, `apps-script/HUONG-DAN.md`) |
+| `tools/projectplan/` | Quản lý dự án (chính thức): điều phối fitter + lịch trình dự án; bản Cloudflare lưu chung trên máy chủ (D1), bản cũ lưu Drive qua Apps Script (`PM_SYNC_URL`), Excel nhập / xuất dự phòng | **Quản lý dự án, Site Sup** | — (xem `tools/projectplan/README.md`, `apps-script/HUONG-DAN.md`) |
 
 **Đang phát triển** — đã có chỗ ở trang chủ (nhóm *Quản lý dự án & Giám sát dự án*, dành cho
 Quản lý dự án và Site Sup); bấm vào chỉ hiện thông báo "đang phát triển" và phạm vi dự kiến:
@@ -259,7 +259,7 @@ Dữ liệu nền của hệ thống không còn nằm trong “Thống kê gi�
 | Tab | Nội dung |
 |---|---|
 | Nhân viên | EE Data: thêm / sửa / xoá nhân viên |
-| Dự án | Danh sách dự án, thông số thang, Swat Target Hour |
+| Dự án | Danh sách dự án, thông số thang, Swat Target Hour — các dòng (thang) cùng **Project Number** gom thành 1 dòng dự án, bấm **＋** xem từng thang (`js/projgroup.js`) |
 | Bảng công | Bảng “Theo dõi giờ công” — **nạp Excel hàng tháng** (nút *Cập nhật Data*, rồi *Lưu lên máy chủ* / *Lưu lên Drive*) |
 | Tài khoản & phân quyền | (bản Cloudflare) gắn email, vai trò, phân công Site Sup / Quản lý dự án — trang `tools/accounts/` nhúng vào |
 | Sao lưu & khôi phục | (bản Cloudflare, chỉ Admin) sao lưu **toàn bộ dữ liệu** D1 ra file `.json.gz` (tải về máy / lên Google Drive), khôi phục từ Drive hoặc file — trang `tools/backup/`, API `server/backup.mjs`. Tự động lên Drive 2 lần / tuần bằng workflow `.github/workflows/backup.yml` (`scripts/backup-d1.mjs`); Drive giữ tối đa 10 bản. Cài đặt: [`tools/backup/apps-script/HUONG-DAN.md`](tools/backup/apps-script/HUONG-DAN.md) (Apps Script + 2 secret `BACKUP_DRIVE_URL`, `BACKUP_DRIVE_TOKEN`) |

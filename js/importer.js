@@ -81,7 +81,9 @@ const Importer = (() => {
       } catch (e) { /* ignore */ }
     }
 
-    return rows.slice(1).filter(r => r[3] !== undefined && r[3] !== '').map(r => {
+    // bỏ dòng không phải dự án (dòng tiêu đề / chú giải lẫn vào, VD "Week Day (Sunday: 1 Mon: 2 … Sat: 7)"): mã WBS thật không có khoảng trắng dài
+    const isWbs = (v) => { const t = String(v).trim(); return !!t && t.length <= 40 && !/\s\S+\s/.test(t) && !/^(week ?day|date|ngày|wbs)/i.test(t); };
+    return rows.slice(1).filter(r => r[3] !== undefined && r[3] !== '' && isWbs(r[3])).map(r => {
       const wbs = String(r[3]).trim();
       const existing = existingByWbs && existingByWbs[wbs];
       const defaultTarget = toNum(r[42]) || toNum(r[41]) || 0;

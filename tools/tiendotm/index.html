@@ -19,7 +19,7 @@
 <script src="../../js/config.js?v=37"></script>
 <script src="../../js/db.js?v=37"></script>
 <script src="../../js/cloud.js?v=43"></script>
-<script src="../timesheet/labor.js?v=40"></script>
+<script src="../timesheet/labor.js?v=41"></script>
 <link rel="stylesheet" href="../../css/ni.css?v=4">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
@@ -31,11 +31,13 @@
 <script src="gantt.js?v=7"></script>
 <script src="docread.js?v=1"></script>
 <script src="parties.js?v=1"></script>
+<script src="hsbi-tm.js?v=2"></script>
+<script src="hsbi.js?v=3"></script>
 <script src="hspreview.js?v=3"></script>
-<script src="hsletters.js?v=9"></script>
+<script src="hsletters.js?v=10"></script>
 <script src="hslegal.js?v=2"></script>
 <script src="hsdrawing.js?v=3"></script>
-<script src="hoso.js?v=22"></script>
+<script src="hoso.js?v=24"></script>
 <style>
 :root{
   --navy:#1F3864; --navy-2:#2E74B5; --red:#DC0000; --green:#00B050;
@@ -194,6 +196,7 @@ table.edit td.x{width:36px;text-align:center}
 .notes{font-size:10.8px;margin-top:12px}
 .notes b{font-size:11px}
 .notes p{margin:3px 0}
+#sheet .en{font-style:italic;color:#444;font-weight:400;font-size:.9em}
 .sigs{display:grid;margin-top:26px;gap:10px;text-align:center;font-size:11.5px}
 .sigs .st{font-weight:700}
 .sigs .s2{font-weight:700;font-size:10.5px}
@@ -406,6 +409,44 @@ h2.hs-sum-n{font-size:21px;margin:2px 0 2px;line-height:1.25}
 .hs-kv{display:inline-flex;flex-direction:column;background:var(--ni-sunk,#eef1f5);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600;color:var(--ni-ink);max-width:100%}
 .hs-kv small{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .hs-ovh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 2px 10px}.hs-ovh h2{font-size:16px;margin:0}
+.hs-lang{display:inline-flex;align-items:center;gap:2px;padding:3px;background:#f1f5f9;border-radius:9px;font-size:12.5px}
+.hs-lang span{padding:0 6px;color:var(--muted);font-weight:600}
+.hs-lang button{font:inherit;font-weight:600;border:0;background:transparent;padding:5px 10px;border-radius:7px;cursor:pointer;color:var(--ni-ink)}
+.hs-lang button[aria-pressed=true]{background:#fff;color:var(--ni-app);box-shadow:0 1px 3px rgba(15,23,42,.15)}
+.pv-en{font-style:italic;color:#475569;font-size:.9em;line-height:1.3;margin:0 0 3px;white-space:pre-wrap}
+.pv-en.own{color:#1d4ed8;cursor:pointer}.pv-en.own::after{content:" ✎";font-style:normal}
+.pv-en.need,.pv-en.add{font-style:normal;font-size:12px;font-family:var(--ni-font,system-ui,sans-serif);color:var(--ni-ink)}
+.pv-en.need{background:#fffbeb;border:1px dashed #f59e0b;border-radius:6px;padding:5px 6px;margin:2px 0 6px}
+.pv-en.need textarea{display:block;width:100%;box-sizing:border-box;font:italic 12.5px/1.35 system-ui,sans-serif;border:1px solid #e5e7eb;border-radius:5px;padding:4px 6px;margin:3px 0;resize:vertical}
+.pv-en-l{display:block;font-size:11px;font-weight:700;color:#92400e}.pv-en-a{display:flex;gap:6px}
+.pv-en-a button,.pv-en-add{font:600 11.5px system-ui,sans-serif;border:1px solid #c7d2fe;background:#fff;color:#1d4ed8;border-radius:6px;padding:3px 8px;cursor:pointer}
+.pv-en-add{border-style:dashed;opacity:.75}.pv-en-add:hover{opacity:1}
+.hs-sum-r{display:flex;align-items:center;gap:14px}
+.hs-ring{--v:0;width:64px;height:64px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,#fff 76%,transparent 77% 100%),conic-gradient(var(--ni-ok,#059669) calc(var(--v)*1%),#e5e9f0 0);line-height:1.1}
+.hs-ring b{font-size:14px}.hs-ring small{font-size:9.5px;color:var(--muted)}
+.hs-fq{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.hs-fqb{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;font:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;color:var(--ni-ink);transition:box-shadow .15s,border-color .15s,transform .15s}
+.hs-fqb:hover{border-color:var(--ni-app);box-shadow:0 6px 18px rgba(15,23,42,.08);transform:translateY(-1px)}.hs-fqb:focus-visible{outline:0;box-shadow:0 0 0 3px var(--ni-focus)}
+.hs-fqb b{font-size:13.5px;line-height:1.25}.hs-fqb .hs-fi{width:36px;height:36px;border-radius:10px}
+.hs-board{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:12px;margin-bottom:18px;overflow-x:auto;padding-bottom:4px}
+.hs-col{background:#fff;border:1px solid var(--line);border-top:4px solid var(--pc);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.hs-colh{display:flex;align-items:flex-start;gap:8px}.hs-colh .pn{flex:none;width:22px;height:22px;border-radius:50%;background:var(--pc);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.hs-colh b{display:block;font-size:13.5px;line-height:1.25}.hs-colh small{display:block;font-size:11.5px;color:var(--muted)}
+.hs-colc{margin-left:auto;font-size:12px;font-weight:700;color:var(--pc);white-space:nowrap}
+.hs-colbar{height:4px;border-radius:999px;background:#eef1f5;overflow:hidden}.hs-colbar i{display:block;height:100%;background:var(--pc)}
+.hs-colb{display:flex;flex-direction:column;gap:4px}
+.hs-ovi{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;text-align:left;font:inherit;font-size:12.5px;background:#f8fafc;border:1px solid transparent;border-radius:8px;padding:6px 8px;cursor:pointer;color:var(--ni-ink)}
+.hs-ovi:hover{border-color:var(--pc);background:#fff}.hs-ovi:focus-visible{outline:0;box-shadow:0 0 0 2px var(--ni-focus)}
+.hs-ovic{width:22px;height:22px;color:var(--pc);display:grid;place-items:center}.hs-ovic svg{width:18px;height:18px}
+.hs-ovt{line-height:1.25}.hs-ovs{font-size:11px;color:var(--muted);white-space:nowrap}.hs-ovi.ok .hs-ovs{color:var(--ni-ok,#059669);font-weight:700}
+@media (max-width:1100px){.hs-board{grid-template-columns:repeat(5,minmax(220px,1fr))}}
+@media (max-width:700px){.hs-board{grid-template-columns:1fr;overflow:visible}.hs-fq{grid-template-columns:repeat(2,1fr)}}
+.hs-fqb .hs-fs2{margin:0;align-self:flex-start;position:static}
+.hs-feat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.hs-feat-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}.hs-feat-h b{font-size:15px}.hs-feat-h span{font-size:12.5px;color:var(--muted)}
+.hs-feat-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.hs-feat-i{display:flex;gap:9px;align-items:flex-start;padding:8px;border-radius:10px;background:#f8fafc}
+.hs-feat-i .hs-fi{flex:none;width:32px;height:32px;border-radius:9px}.hs-feat-i b{display:block;font-size:13px;line-height:1.25}.hs-feat-i small{display:block;font-size:11.5px;color:var(--muted);line-height:1.35;margin-top:2px}
 .hs-fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:18px}
 .hs-fc{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;gap:8px 12px;text-align:left;font:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;color:var(--ni-ink);transition:box-shadow .15s,transform .15s,border-color .15s}
 .hs-fc:hover{border-color:var(--ni-app);box-shadow:0 6px 18px rgba(15,23,42,.09);transform:translateY(-1px)}
@@ -521,6 +562,7 @@ table.edit td.c{text-align:center}
 
 <div class="hsbar" id="hsBar" hidden>
   <div class="hs-bi"><span class="hs-lbl">Hồ sơ</span> <b id="hsBarName"></b> <span id="hsBarMeta" class="hs-meta"></span></div>
+  <div class="hs-lang" id="hsLang" role="group" aria-label="Ngôn ngữ văn bản xuất ra" title="Ngôn ngữ của mọi văn bản xuất ra (công văn, biên bản, hồ sơ chất lượng, nhật ký, email, tiến độ)"><span>Văn bản:</span><button type="button" data-lang="vi" aria-pressed="true">Tiếng Việt</button><button type="button" data-lang="bi" aria-pressed="false">Song ngữ Việt – Anh</button></div>
   <span id="hsBarStatus" class="hs-st"></span>
   <div class="hs-ba"><button class="btn sm pri" id="hsSave" title="Lưu toàn bộ thông tin đã nhập của dự án">💾 Lưu</button><button class="btn sm gho" id="hsToList">☰ Danh sách dự án</button></div>
 
@@ -529,6 +571,7 @@ table.edit td.c{text-align:center}
 
 <!-- ===== MÀN HÌNH ĐẦU: DANH SÁCH HỒ SƠ DỰ ÁN ĐÃ LƯU ===== -->
 <section id="screenHome" class="hide">
+  <div class="hs-feat" id="hsFeat" aria-label="Các chức năng của Hồ sơ Dự án"></div>
   <div class="panel">
     <h2><span class="no">☰</span>Hồ sơ dự án đã nhập</h2>
     <p class="hint">Mỗi dự án lưu lại toàn bộ thông tin đã nhập (hợp đồng, tiến độ, hồ sơ chất lượng, công văn, hồ sơ pháp lý, danh mục bản vẽ) — lần sau mở lại không phải nhập lại. Gõ để tìm theo tên, WBS, chủ đầu tư, số hợp đồng hoặc người cập nhật.</p>
@@ -924,7 +967,18 @@ table.edit td.c{text-align:center}
     </div>
     <div class="row" style="justify-content:flex-end;gap:12px;margin-top:18px">
       <span id="q_status" style="font-size:12.5px;color:var(--muted);margin-right:auto"></span>
+      <button class="btn gho" id="qPvBtn" onclick="qPreview()" aria-expanded="false" aria-controls="qPvWrap">👁 Xem trước &amp; sửa tay từng phần</button>
       <button class="btn pri" onclick="exportQuality()">⬇ Xuất bộ hồ sơ chất lượng (.docx)</button>
+    </div>
+    <div class="hs-bbpv" id="qPvWrap" data-hs-nosave hidden>
+      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+        <label for="qPvSec" style="font-weight:600;font-size:13px">Phần hồ sơ</label>
+        <select id="qPvSec" style="flex:1;min-width:240px;max-width:100%"></select>
+        <button type="button" class="btn gho sm" onclick="qPvReload()" title="Dựng lại hồ sơ theo dữ liệu mới nhất">↻ Dựng lại</button>
+        <span id="qPvSt" class="hs-mini"></span>
+      </div>
+      <p class="hs-mini" style="margin:0 0 8px">Mỗi phiếu, biên bản, trang bìa là <b>một phần</b>; sửa tay của phần nào chỉ áp cho phần đó khi xuất Word. Ở chế độ song ngữ, đoạn sửa tay có ô <b>gợi ý bản dịch tiếng Anh</b> để chốt.</p>
+      <div class="q-pvhost"></div>
     </div>
   </div>
 </section>
@@ -1825,6 +1879,11 @@ function planSchedule(pl){
   return {rows:R.rows,total:R.total,base:c.base,start:R.start,end:R.end,mode:c.mode,H:c.H,plan:pl};
 }
 const planScope=(pl)=>pl&&!pl.main?`${pl.name}${pl.scope?" — "+pl.scope:""}`:"";
+// song ngữ cho bảng tiến độ: câu tiếng Anh theo bộ nhớ dịch (hsbi) — en() rỗng khi đang ở chế độ tiếng Việt
+const BIV=()=>!!(window.HS&&HS.isBi()&&window.HsBi);
+function enOf(vi,en){if(!BIV())return "";const e=en!=null?en:HsBi.tr(vi);return e&&HsBi.norm(e)!==HsBi.norm(vi)?e:"";}
+const enH=(vi,en,tag)=>{const e=enOf(vi,en);return e?`<${tag||"br"}${tag?' class="en"':""}>${tag?"":`<i class="en">`}${esc(e)}${tag?`</${tag}>`:"</i>"}`:"";};
+const biT=(vi,en,sep)=>{const e=enOf(vi,en);return e?vi+(sep||" / ")+e:vi;};
 function renderPreview(){
   const {rows,total,base,start,end,mode,H,plan}=planSchedule();
   const G=dayGrid(start<base?start:base,end,mode,H);
@@ -1837,17 +1896,17 @@ function renderPreview(){
     <div class="co">${esc(P.seller||"NHÀ THẦU THANG MÁY")}</div>
     <h1 style="clear:both">BẢNG TIẾN ĐỘ THỰC HIỆN DỰ ÁN / PROJECT MASTER SCHEDULE</h1>
     <div class="meta"><b>Dự án / Project:</b><span>${esc(P.name)}${P.addr?" – "+esc(P.addr):""}</span></div>
-    <div class="meta"><b>Hợp đồng số / Contract No.:</b><span>${esc(P.no)}${P.cdate?"&nbsp;&nbsp;|&nbsp;&nbsp;Ngày ký: "+esc(P.cdate):""}${P.equip?"&nbsp;&nbsp;|&nbsp;&nbsp;Thiết bị: "+esc(P.equip):""}</span></div>
-    <div class="meta"><b>Bên Mua / Chủ đầu tư:</b><span>${esc(P.buyer)}${P.rep?"&nbsp;&nbsp;|&nbsp;&nbsp;Đại diện: "+esc(P.rep):""}${P.baddr?"&nbsp;&nbsp;|&nbsp;&nbsp;Địa chỉ: "+esc(P.baddr):""}</span></div>
-    <div class="meta"><b>Căn cứ / Basis:</b><span>${esc(basisText(P,mode))}</span></div>
-    <div class="meta"><b>Mốc khởi tính / Baseline:</b><span>${fmt(base)} – Ngày bản vẽ thi công được phê duyệt</span></div>${planScope(plan)?`
+    <div class="meta"><b>Hợp đồng số / Contract No.:</b><span>${esc(P.no)}${P.cdate?"&nbsp;&nbsp;|&nbsp;&nbsp;"+biT("Ngày ký","Signed on")+": "+esc(P.cdate):""}${P.equip?"&nbsp;&nbsp;|&nbsp;&nbsp;"+biT("Thiết bị","Equipment")+": "+esc(P.equip):""}</span></div>
+    <div class="meta"><b>${biT("Bên Mua / Chủ đầu tư","Buyer / Employer")}:</b><span>${esc(P.buyer)}${P.rep?"&nbsp;&nbsp;|&nbsp;&nbsp;"+biT("Đại diện","Represented by")+": "+esc(P.rep):""}${P.baddr?"&nbsp;&nbsp;|&nbsp;&nbsp;"+biT("Địa chỉ","Address")+": "+esc(P.baddr):""}</span></div>
+    <div class="meta"><b>Căn cứ / Basis:</b><span>${esc(basisText(P,mode))}${enH(basisText(P,mode))}</span></div>
+    <div class="meta"><b>Mốc khởi tính / Baseline:</b><span>${fmt(base)} – ${biT("Ngày bản vẽ thi công được phê duyệt","Shop drawing approval date")}</span></div>${planScope(plan)?`
     <div class="meta"><b>Phạm vi / Scope:</b><span>${esc(planScope(plan))}</span></div>`:""}`;
 
   // bảng kiểu MS Project: cột ID | Tên công việc | Thời lượng | Bắt đầu | Kết thúc | thang thời gian theo ngày (tháng → tuần → thứ)
   h+=`<table class="gt"><thead><tr>
-    <th rowspan="2" style="width:34px">STT</th><th rowspan="2" style="min-width:340px">NỘI DUNG CÔNG VIỆC</th>
-    <th rowspan="2" style="width:92px">THỜI LƯỢNG<br><small>(${mode==="work"?"ngày làm việc":"ngày"})</small></th>
-    <th rowspan="2" style="width:84px">BẮT ĐẦU</th><th rowspan="2" style="width:84px">KẾT THÚC</th>`;
+    <th rowspan="2" style="width:34px">STT${enH("STT","No.")}</th><th rowspan="2" style="min-width:340px">NỘI DUNG CÔNG VIỆC${enH("NỘI DUNG CÔNG VIỆC","TASK")}</th>
+    <th rowspan="2" style="width:92px">THỜI LƯỢNG${enH("THỜI LƯỢNG","DURATION")}<br><small>(${mode==="work"?biT("ngày làm việc","working days"):biT("ngày","days")})</small></th>
+    <th rowspan="2" style="width:84px">BẮT ĐẦU${enH("BẮT ĐẦU","START")}</th><th rowspan="2" style="width:84px">KẾT THÚC${enH("KẾT THÚC","FINISH")}</th>`;
   G.months.forEach(m=>h+=`<th colspan="4" class="tm">Tháng ${m.m}/${m.y}</th>`);
   h+=`</tr><tr>`;
   G.days.forEach(x=>h+=`<th class="td${x.off?" hol":""}" title="${fmt(x.s,true)} – ${fmt(x.e,true)}">T${x.w}</th>`);
@@ -1855,37 +1914,37 @@ function renderPreview(){
 
   rows.forEach(r=>{
     const sub=!r.sec&&r.id.length>0&&/^\d|I\./.test(r.id);
-    h+=`<tr class="${r.sec?"sec":""}"><td class="c">${r.id}</td><td class="nm${r.sec?"":" ind"}">${esc(r.name)}</td>
-        <td class="c">${r.days==="–"?"–":r.days+" ngày"}</td><td class="c">${r.ph==="M"?fmtDow(r.s):fmtDow(r.s)}</td><td class="c">${fmtDow(r.e)}</td>`;
+    h+=`<tr class="${r.sec?"sec":""}"><td class="c">${r.id}</td><td class="nm${r.sec?"":" ind"}">${esc(r.name)}${enH(r.name)}</td>
+        <td class="c">${r.days==="–"?"–":r.days+" "+biT("ngày","days")}</td><td class="c">${r.ph==="M"?fmtDow(r.s):fmtDow(r.s)}</td><td class="c">${fmtDow(r.e)}</td>`;
     G.days.forEach(x=>{
       const k=barAt(r,x,mode,H);
       h+=`<td class="g${k==="bar"?" b-"+r.ph+(r.sec?" s":"")+(x.off?" hol":""):k==="ms"?" b-M":x.off?" hol":""}"${k==="bar"&&r.color?` style="background:linear-gradient(transparent ${r.sec?14:26}%,${r.color} ${r.sec?14:26}% ${r.sec?86:74}%,transparent ${r.sec?86:74}%)"`:""}>${k==="ms"?"◆":""}</td>`;
     });
     h+=`</tr>`;
   });
-  h+=`<tr class="tot"><td colspan="2" style="text-align:right">TỔNG THỜI GIAN HOÀN THÀNH CÔNG VIỆC</td>
-      <td class="c">${total} ngày</td><td class="c">${fmtDow(base)}</td><td class="c">${fmtDow(end)}</td>
+  h+=`<tr class="tot"><td colspan="2" style="text-align:right">TỔNG THỜI GIAN HOÀN THÀNH CÔNG VIỆC${enH("TỔNG THỜI GIAN HOÀN THÀNH CÔNG VIỆC","TOTAL COMPLETION TIME")}</td>
+      <td class="c">${total} ${biT("ngày","days")}</td><td class="c">${fmtDow(base)}</td><td class="c">${fmtDow(end)}</td>
       <td class="g" colspan="${G.days.length}"></td></tr></tbody></table>`;
 
   const lg=[];rows.forEach(r=>{if(r.kind==="base"||r.ph==="M")return;const n=r.ownColor?r.name:(Gantt.TYPE[r.type]||Gantt.TYPE.khac).n;if(!lg.some(x=>x[0]===n&&x[1]===r.color))lg.push([n,r.color]);});
-  h+=`<div class="legend"><b>CHÚ GIẢI / LEGEND:</b>${lg.map(x=>`<span><i style="background:${x[1]}"></i>${esc(x[0])}</span>`).join("")}
-      <span><i style="background:#000"></i>Mốc tiến độ</span>
-      <span><i style="background:#f6dede;border:1px solid #8b1a1a"></i>Tuần nghỉ (không có ngày làm việc — nền đỏ nhạt ở hàng tiêu đề)</span>
-      <span style="color:#555">Mỗi tháng 4 cột: T1 = ngày 1–7 · T2 = 8–14 · T3 = 15–21 · T4 = 22–hết tháng</span></div>`;
+  h+=`<div class="legend"><b>CHÚ GIẢI / LEGEND:</b>${lg.map(x=>`<span><i style="background:${x[1]}"></i>${esc(biT(x[0]))}</span>`).join("")}
+      <span><i style="background:#000"></i>${biT("Mốc tiến độ","Milestone")}</span>
+      <span><i style="background:#f6dede;border:1px solid #8b1a1a"></i>${biT("Tuần nghỉ (không có ngày làm việc — nền đỏ nhạt ở hàng tiêu đề)","Non-working week (light red in the header row)")}</span>
+      <span style="color:#555">${biT("Mỗi tháng 4 cột: T1 = ngày 1–7 · T2 = 8–14 · T3 = 15–21 · T4 = 22–hết tháng","4 columns per month: T1 = days 1–7 · T2 = 8–14 · T3 = 15–21 · T4 = 22–end")}</span></div>`;
 
-  h+=`<div class="notes"><b>GHI CHÚ &amp; ĐIỀU KIỆN THỰC HIỆN:</b>`;
-  S.conds.forEach((c,i)=>h+=`<p>${i+1}. ${esc(condText(i,mode))}</p>`);
+  h+=`<div class="notes"><b>GHI CHÚ &amp; ĐIỀU KIỆN THỰC HIỆN:</b>${enH("GHI CHÚ & ĐIỀU KIỆN THỰC HIỆN:","NOTES & CONDITIONS:")}`;
+  S.conds.forEach((c,i)=>h+=`<p>${i+1}. ${esc(condText(i,mode))}${enH(condText(i,mode))}</p>`);
   if(S.obligs&&S.obligs.length){
-    h+=`<p style="margin-top:6px"><b>Nghĩa vụ Bên Mua ảnh hưởng tiến độ:</b></p>`;
-    S.obligs.forEach((c,i)=>h+=`<p>&nbsp;&nbsp;(${i+1}) ${esc(c)}</p>`);
+    h+=`<p style="margin-top:6px"><b>Nghĩa vụ Bên Mua ảnh hưởng tiến độ:</b>${enH("Nghĩa vụ Bên Mua ảnh hưởng tiến độ:","Buyer's obligations affecting the schedule:")}</p>`;
+    S.obligs.forEach((c,i)=>h+=`<p>&nbsp;&nbsp;(${i+1}) ${esc(c)}${enH(c)}</p>`);
   }
   h+=`</div>`;
 
   const act=S.signers.filter(s=>s.on&&s.t.trim());
-  h+=`<div class="sigdate">………………, ngày ……… tháng ……… năm ${base.getUTCFullYear()}</div>`;
+  h+=`<div class="sigdate">………………, ngày ……… tháng ……… năm ${base.getUTCFullYear()}${BIV()?`<br><i class="en">………………, date ……… / ……… / ${base.getUTCFullYear()}</i>`:""}</div>`;
   h+=`<div class="sigs" style="grid-template-columns:repeat(${Math.max(act.length,1)},1fr)">`;
-  act.forEach(s=>h+=`<div><div class="st">${esc(s.t)}</div><div class="s2">${esc(s.o)}</div>
-      <div class="s3">(Ký, ghi rõ họ tên, đóng dấu)</div><div class="sp"></div></div>`);
+  act.forEach(s=>h+=`<div><div class="st">${esc(s.t)}${enH(s.t)}</div><div class="s2">${esc(biT(s.o))}</div>
+      <div class="s3">${esc(biT("(Ký, ghi rõ họ tên, đóng dấu)","(Signature, full name, seal)"))}</div><div class="sp"></div></div>`);
   h+=`</div>`;
   document.getElementById("sheet").innerHTML=h;
 }
@@ -1907,7 +1966,7 @@ async function exportExcel(all){
   const suf=list.length>1?"_tat_ca":(cur&&!cur.main?"_"+fold(cur.name).replace(/[^\w-]+/g,"_"):"");
   const buf=await wb.xlsx.writeBuffer();
   saveAs(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),
-    `Bang_tien_do_${(P.no||"du_an").replace(/[^\w-]/g,"_")}${suf}.xlsx`);
+    biFile(`Bang_tien_do_${(P.no||"du_an").replace(/[^\w-]/g,"_")}${suf}.xlsx`));
 }
 function excelSheet(wb,sheetName,pl){
   const {rows,total,base,start,end,mode,H}=planSchedule(pl);
@@ -1935,18 +1994,18 @@ function excelSheet(wb,sheetName,pl){
   ws.getRow(r).height=26;
   const unit=mode==="work"?"ngày làm việc":"ngày lịch";
   const info=[["Dự án / Project:",`${P.name}${P.addr?" – "+P.addr:""}`],
-    ["Hợp đồng số / Contract No.:",`${P.no}${P.cdate?"   |   Ngày ký: "+P.cdate:""}${P.equip?"   |   Thiết bị: "+P.equip:""}`],
-    ["Bên Mua / Chủ đầu tư:",`${P.buyer}${P.rep?"   |   Đại diện: "+P.rep:""}${P.baddr?"   |   Địa chỉ: "+P.baddr:""}`],
-    ["Căn cứ / Basis:",basisText(P,mode)],
-    ["Mốc khởi tính / Baseline date:",`${fmt(base)} – Ngày bản vẽ thi công được phê duyệt`]];
+    ["Hợp đồng số / Contract No.:",`${P.no}${P.cdate?"   |   "+biT("Ngày ký","Signed on")+": "+P.cdate:""}${P.equip?"   |   "+biT("Thiết bị","Equipment")+": "+P.equip:""}`],
+    [biT("Bên Mua / Chủ đầu tư","Buyer / Employer")+":",`${P.buyer}${P.rep?"   |   "+biT("Đại diện","Represented by")+": "+P.rep:""}${P.baddr?"   |   "+biT("Địa chỉ","Address")+": "+P.baddr:""}`],
+    ["Căn cứ / Basis:",biT(basisText(P,mode),null,"\n")],
+    ["Mốc khởi tính / Baseline date:",`${fmt(base)} – ${biT("Ngày bản vẽ thi công được phê duyệt","Shop drawing approval date")}`]];
   if(planScope(pl))info.push(["Phạm vi / Scope:",planScope(pl)]);
   r=3;
   info.forEach(([a,b])=>{M(r,1,r,2);M(r,3,r,LASTC);
-    Object.assign(cell(r,1,a),{font:F(10,1)});Object.assign(cell(r,3,b),{font:F(10),alignment:{vertical:"top",wrapText:true}});if(String(b).length>170)ws.getRow(r).height=28;r++;});
+    Object.assign(cell(r,1,a),{font:F(10,1)});Object.assign(cell(r,3,b),{font:F(10),alignment:{vertical:"top",wrapText:true}});const nl=String(b).split("\n").length;if(String(b).length>170||nl>1)ws.getRow(r).height=Math.max(28,nl*15);r++;});
   r++;
   const H1=r,H2=r+1;
   const HDRF=F(10,1,BLK);
-  [["STT",1],["NỘI DUNG CÔNG VIỆC",2],[mode==="work"?"THỜI LƯỢNG (ngày làm việc)":"THỜI LƯỢNG (ngày)",3],["BẮT ĐẦU",4],["KẾT THÚC",5]].forEach(([t,c])=>{
+  [[biT("STT","No.","\n"),1],[biT("NỘI DUNG CÔNG VIỆC","TASK","\n"),2],[mode==="work"?biT("THỜI LƯỢNG (ngày làm việc)","DURATION (working days)","\n"):biT("THỜI LƯỢNG (ngày)","DURATION (days)","\n"),3],[biT("BẮT ĐẦU","START","\n"),4],[biT("KẾT THÚC","FINISH","\n"),5]].forEach(([t,c])=>{
     M(H1,c,H2,c);
     Object.assign(cell(H1,c,t),{font:HDRF,fill:fill(NAVY),alignment:{horizontal:"center",vertical:"middle",wrapText:true},border:bAll});
     cell(H2,c).fill=fill(NAVY);cell(H2,c).border=bAll;
@@ -1968,8 +2027,9 @@ function excelSheet(wb,sheetName,pl){
   rows.forEach(t=>{
     const fB=t.sec?F(10,1):F(10);
     Object.assign(cell(r,1,t.id),{font:fB,alignment:{horizontal:"center",vertical:"middle"},border:bAll});
-    Object.assign(cell(r,2,t.name),{font:fB,alignment:{horizontal:"left",vertical:"middle",wrapText:true,indent:t.sec?0:1},border:bAll});
-    Object.assign(cell(r,3,t.days==="–"?"–":t.days+" ngày"),{font:fB,alignment:{horizontal:"center",vertical:"middle"},border:bAll});
+    const tEn=enOf(t.name);
+    Object.assign(cell(r,2,tEn?{richText:[{text:t.name,font:fB},{text:"\n"+tEn,font:{name:"Arial",size:9,italic:true,color:{argb:"FF404040"}}}]}:t.name),{font:fB,alignment:{horizontal:"left",vertical:"middle",wrapText:true,indent:t.sec?0:1},border:bAll});
+    Object.assign(cell(r,3,t.days==="–"?"–":t.days+" "+biT("ngày","days")),{font:fB,alignment:{horizontal:"center",vertical:"middle"},border:bAll});
     Object.assign(cell(r,4,fmtDow(t.s)),{font:fB,alignment:{horizontal:"center",vertical:"middle"},border:bAll});
     Object.assign(cell(r,5,fmtDow(t.e)),{font:fB,alignment:{horizontal:"center",vertical:"middle"},border:bAll});
     if(t.sec)for(let c=1;c<=5;c++)cell(r,c).fill=fill(SEC);
@@ -1981,11 +2041,11 @@ function excelSheet(wb,sheetName,pl){
       else if(k==="ms"){x.fill=fill(BLK);}
       else if(dx.off)x.fill=fill(HOLB);
     });
-    ws.getRow(r).height=t.sec?20:18;r++;
+    ws.getRow(r).height=(t.sec?20:18)+(tEn?13:0);r++;
   });
   M(r,1,r,2);
-  Object.assign(cell(r,1,"TỔNG THỜI GIAN HOÀN THÀNH CÔNG VIỆC"),{font:F(10,1),alignment:{horizontal:"right",vertical:"middle"},border:bAll});
-  Object.assign(cell(r,3,total+" ngày"),{font:F(10,1),alignment:{horizontal:"center"},border:bAll});
+  Object.assign(cell(r,1,biT("TỔNG THỜI GIAN HOÀN THÀNH CÔNG VIỆC","TOTAL COMPLETION TIME")),{font:F(10,1),alignment:{horizontal:"right",vertical:"middle"},border:bAll});
+  Object.assign(cell(r,3,total+" "+biT("ngày","days")),{font:F(10,1),alignment:{horizontal:"center"},border:bAll});
   Object.assign(cell(r,4,fmtDow(base)),{font:F(10,1),alignment:{horizontal:"center"},border:bAll});
   Object.assign(cell(r,5,fmtDow(end)),{font:F(10,1),alignment:{horizontal:"center"},border:bAll});
   for(let c=1;c<=LASTC;c++){cell(r,c).fill=fill(TOT);if(c>=C_G0)cell(r,c).border=bG;}
@@ -1993,32 +2053,33 @@ function excelSheet(wb,sheetName,pl){
   // legend
   Object.assign(cell(r,2,"CHÚ GIẢI / LEGEND:"),{font:F(10,1)});
   const LG=[];rows.forEach(t=>{if(t.kind==="base"||t.ph==="M")return;const n=t.ownColor?t.name:(Gantt.TYPE[t.type]||Gantt.TYPE.khac).n,c=AR(t.color)||FM[t.ph];if(!LG.some(x=>x[0]===n&&x[1]===c))LG.push([n,c]);});
-  LG.push(["Mốc tiến độ (bản vẽ được duyệt)",BLK],["Tuần nghỉ (không có ngày làm việc)",HOLB]);
+  LG.forEach(L=>{L[0]=biT(L[0]);});
+  LG.push([biT("Mốc tiến độ (bản vẽ được duyệt)","Milestone (drawing approval)"),BLK],[biT("Tuần nghỉ (không có ngày làm việc)","Non-working week"),HOLB]);
   LG.forEach((L,k)=>{
     const rr=r+Math.floor(k/2),cc=C_G0+(k%2)*14;
     cell(rr,cc).fill=fill(L[1]);cell(rr,cc).border=bAll;
     M(rr,cc+1,rr,cc+12);Object.assign(cell(rr,cc+1,L[0]),{font:F(10)});
   });
   r+=Math.ceil(LG.length/2)+1;
-  M(r,1,r,LASTC);Object.assign(cell(r,1,"GHI CHÚ & ĐIỀU KIỆN THỰC HIỆN:"),{font:F(10,1)});r++;
-  S.conds.forEach((c,i)=>{M(r,1,r,LASTC);
-    Object.assign(cell(r,1,`${i+1}. ${condText(i,mode)}`),{font:F(10),alignment:{horizontal:"left",vertical:"top",wrapText:true}});
-    ws.getRow(r).height=30;r++;});
+  M(r,1,r,LASTC);Object.assign(cell(r,1,biT("GHI CHÚ & ĐIỀU KIỆN THỰC HIỆN:","NOTES & CONDITIONS:")),{font:F(10,1)});r++;
+  S.conds.forEach((c,i)=>{M(r,1,r,LASTC);const ct=condText(i,mode),ce=enOf(ct);
+    Object.assign(cell(r,1,`${i+1}. ${ct}`+(ce?"\n"+ce:"")),{font:F(10),alignment:{horizontal:"left",vertical:"top",wrapText:true}});
+    ws.getRow(r).height=ce?44:30;r++;});
   if(S.obligs&&S.obligs.length){
-    M(r,1,r,LASTC);Object.assign(cell(r,1,"NGHĨA VỤ BÊN MUA ẢNH HƯỞNG TIẾN ĐỘ:"),{font:F(10,1)});r++;
-    S.obligs.forEach((c,i)=>{M(r,1,r,LASTC);
-      Object.assign(cell(r,1,`(${i+1}) ${c}`),{font:F(10),alignment:{horizontal:"left",vertical:"top",wrapText:true}});
-      ws.getRow(r).height=30;r++;});
+    M(r,1,r,LASTC);Object.assign(cell(r,1,biT("NGHĨA VỤ BÊN MUA ẢNH HƯỞNG TIẾN ĐỘ:","BUYER'S OBLIGATIONS AFFECTING THE SCHEDULE:")),{font:F(10,1)});r++;
+    S.obligs.forEach((c,i)=>{M(r,1,r,LASTC);const ce=enOf(c);
+      Object.assign(cell(r,1,`(${i+1}) ${c}`+(ce?"\n"+ce:"")),{font:F(10),alignment:{horizontal:"left",vertical:"top",wrapText:true}});
+      ws.getRow(r).height=ce?44:30;r++;});
   }
   r++;
-  M(r,1,r,LASTC);Object.assign(cell(r,1,`………………, ngày ……… tháng ……… năm ${base.getUTCFullYear()}`),{font:F(10),alignment:{horizontal:"right"}});r++;
+  M(r,1,r,LASTC);Object.assign(cell(r,1,`………………, ngày ……… tháng ……… năm ${base.getUTCFullYear()}`+(BIV()?` / date ……… / ……… / ${base.getUTCFullYear()}`:"")),{font:F(10),alignment:{horizontal:"right"}});r++;
   const act=S.signers.filter(s=>s.on&&s.t.trim());
   const span=Math.max(1,Math.floor(LASTC/Math.max(act.length,1)));
   act.forEach((s,k)=>{
     const c1=1+k*span,c2=k===act.length-1?LASTC:c1+span-2;
-    M(r,c1,r,c2);Object.assign(cell(r,c1,s.t),{font:F(11,1),alignment:{horizontal:"center"}});
-    M(r+1,c1,r+1,c2);Object.assign(cell(r+1,c1,s.o),{font:F(10,1),alignment:{horizontal:"center"}});
-    M(r+2,c1,r+2,c2);Object.assign(cell(r+2,c1,"(Ký, ghi rõ họ tên, đóng dấu)"),{font:{name:"Arial",size:9,italic:true},alignment:{horizontal:"center"}});
+    M(r,c1,r,c2);Object.assign(cell(r,c1,biT(s.t,null,"\n")),{font:F(11,1),alignment:{horizontal:"center",wrapText:true}});if(enOf(s.t))ws.getRow(r).height=30;
+    M(r+1,c1,r+1,c2);Object.assign(cell(r+1,c1,biT(s.o)),{font:F(10,1),alignment:{horizontal:"center"}});
+    M(r+2,c1,r+2,c2);Object.assign(cell(r+2,c1,biT("(Ký, ghi rõ họ tên, đóng dấu)","(Signature, full name, seal)")),{font:{name:"Arial",size:9,italic:true},alignment:{horizontal:"center"}});
   });
   ws.pageSetup={paperSize:8,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,
     margins:{left:.3,right:.3,top:.4,bottom:.4,header:.2,footer:.2},
@@ -2480,9 +2541,11 @@ function wRunLines(lines,bold){
     +lines.map((t,i)=>(i?"<w:br/>":"")+'<w:t xml:space="preserve">'+xescQ(t)+"</w:t>").join("")+"</w:r>";
 }
 // header biểu mẫu: tên nhà thầu thi công thang máy, ngắt dòng theo bề rộng ô (4000 twip)
+// tiêu đề góc trái biên bản (BB hàng về, BB nghiệm thu, BB bàn giao trong hồ sơ): chỉ tên công ty — bỏ "Chi nhánh … tại Hà Nội"
+const ctyHead=name=>String(name||"").replace(/^\s*chi nhánh\s+/i,"").replace(/\s+tại\s+[^,]*$/i,"").trim();
 function hdrCty(name){
   return '<w:p><w:pPr><w:spacing w:line="264" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>'
-    +wRunLines(xuongDong((name||"…").toUpperCase(),4000),true)+'</w:p>';
+    +wRunLines(xuongDong((ctyHead(name)||"…").toUpperCase(),4000),true)+'</w:p>';
 }
 // bảng chữ ký: mỗi ô là 1 bên, `cols` bên trên một hàng
 // khối ký cuối Phiếu đề nghị nghiệm thu — đơn vị lập phiếu (nhà thầu thang máy)
@@ -2954,9 +3017,9 @@ function ktCuonRows(){
   return out;
 }
 
-async function exportQuality(){
-  const st=document.getElementById("q_status");st.textContent="Đang tạo bộ hồ sơ…";
-  try{
+// dựng bộ hồ sơ chất lượng (file mẫu + dữ liệu) — dùng chung cho xuất Word và xem trước / sửa tay từng phần
+async function buildQuality(){
+  {
     if(typeof JSZip==="undefined")throw new Error("Chưa tải được thư viện JSZip");
     const resp=await fetch("hoso_chatluong_template.docx");
     if(!resp.ok)throw new Error("Không tải được file mẫu (HTTP "+resp.status+")");
@@ -3208,6 +3271,14 @@ async function exportQuality(){
 
 
     for(const k in map)doc=doc.split(k).join(xescQ(map[k]));
+    return {zip,doc,footerParts,names,congTrinh,map};
+  }
+}
+async function exportQuality(){
+  const st=document.getElementById("q_status");st.textContent="Đang tạo bộ hồ sơ…";
+  try{
+    const Q=await buildQuality(),zip=Q.zip,footerParts=Q.footerParts,names=Q.names,congTrinh=Q.congTrinh,map=Q.map;
+    let doc=qApplyEd(Q.doc);                      // sửa tay từng phần (xem trước)
     // in 2 mặt: mỗi tài liệu bắt đầu ở mặt trước của tờ mới -> Word tự chèn
     // trang trắng vào những section có số trang lẻ
     const hai=qv("q_inhaimat")==="2";
@@ -3225,11 +3296,89 @@ async function exportQuality(){
       if(/^word\/footer.*\.xml$/.test(f)&&footerParts[f]===undefined)
         zip.file(f,duplexFooter(await zip.file(f).async("string")));
     }
+    if(window.HS&&HS.isBi()&&window.HsBi)await HsBi.zip(zip,{user:S.qEn});   // song ngữ Việt – Anh
     const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",compression:"DEFLATE"});
     const tag=(qv("q_sohd")||congTrinh||"ho_so").replace(/[^\w-]/g,"_").slice(0,40);
-    saveAs(blob,"Ho_so_chat_luong_"+tag+".docx");
-    st.textContent="✓ Đã xuất bộ hồ sơ chất lượng ("+(names.length||1)+" thang). Mở bằng Word để in.";
+    saveAs(blob,biFile("Ho_so_chat_luong_"+tag+".docx"));
+    const nEd=Object.keys(S.qEd||{}).length;
+    st.textContent="✓ Đã xuất bộ hồ sơ chất lượng ("+(names.length||1)+" thang"+(nEd?", "+nEd+" phần có sửa tay":"")+"). Mở bằng Word để in.";
   }catch(e){st.textContent="Lỗi: "+e.message+". Lưu ý: chức năng này cần mở app qua GitHub Pages (không chạy khi mở file cục bộ).";}
+}
+/* ---- Hồ sơ chất lượng: xem trước & sửa tay TỪNG PHẦN (mỗi phiếu / biên bản / bìa là một phần = một section Word) ----
+   Sửa tay lưu theo phần: S.qEd[khoá phần] = { [khoá đoạn]: { o, x } } (định dạng của hspreview.js); khoá phần = tiêu đề + số hiệu
+   tài liệu nên vẫn khớp khi thêm / bớt thang, đợt. Song ngữ: đoạn sửa tay có ô gợi ý bản dịch (hsbi.js), bản dịch chốt lưu ở S.qEn. */
+function qSections(doc){
+  const b0=doc.indexOf("<w:body>")+8,bEnd=doc.lastIndexOf("<w:sectPr");
+  const out=[];let start=b0;const re=/<w:p(?=[\s>])[^>]*>(?:(?!<\/w:p>)[\s\S])*?<w:sectPr\b[\s\S]*?<\/w:p>/g;re.lastIndex=b0;let m;
+  const push=(a,z)=>{if(z>a)out.push({start:a,end:z});};
+  while((m=re.exec(doc))&&m.index<bEnd){push(start,m.index+m[0].length);start=m.index+m[0].length;}
+  push(start,bEnd);
+  const seen={};
+  out.forEach((sc,i)=>{
+    const x=doc.slice(sc.start,sc.end);sc.xml=x;
+    const ps=HsPreview.paragraphs(x).map(p=>p.text.replace(/\s+/g," ").trim()).filter(Boolean);
+    const skip=/^(CỘNG HÒA|CỘNG HOÀ|Độc lập|---|CÔNG TY|TỔNG CÔNG TY|CHI NHÁNH|BIÊN BẢN SỐ|SỐ\s*:|MÃ HIỆU|CÔNG TRÌNH|HẠNG MỤC|\.\.\.|…)/i;
+    const caps=t=>t.length>=8&&t===t.toUpperCase()&&/[A-ZÀ-Ỹ]{3}/.test(t)&&!skip.test(t)&&!/^[\d\s.:/-]+$/.test(t);
+    const head=ps.slice(0,30),iPhan=head.findIndex(t=>/^PHẦN [IVX]+\b/.test(t));
+    let title;
+    if(i===0&&head.some(t=>/HỒ SƠ QUẢN LÝ CHẤT LƯỢNG/.test(t)))title="Bìa hồ sơ";
+    else if(iPhan>=0)title="Bìa "+head[iPhan]+(head.slice(iPhan+1).find(caps)?" – "+head.slice(iPhan+1).find(caps):"");
+    else{
+      const kind=head.find(t=>/^(PHIẾU ĐỀ NGHỊ NGHIỆM THU|BIÊN BẢN KIỂM TRA|BIÊN BẢN BÀN GIAO|CĂN CỨ LẬP HỒ SƠ)/.test(t));
+      const isBBNT=!kind&&head.some(t=>/^BIÊN BẢN SỐ/.test(t));
+      const sub=head.find(t=>caps(t)&&t!==kind);
+      title=kind?kind.replace(/\s*\/.*$/,""):isBBNT?"BIÊN BẢN NGHIỆM THU"+(sub?" – "+sub:""):(head.find(caps)||ps[0]||"Phần "+(i+1));
+    }
+    const CODE=/\b[A-Z]{1,6}\/[A-ZĐ]{2,8}\/[A-ZĐ0-9-]+\/\d+\b/;
+    const codeLine=head.find(t=>/(số|SỐ|No\.?|MÃ HIỆU)[^:]*:?\s*[A-Z]{1,6}\/[A-ZĐ]{2,8}\//.test(t))||head.find(t=>CODE.test(t))||"";
+    const code=(iPhan>=0||i===0||/^CĂN CỨ/.test(title))?"":(codeLine.match(CODE)||[""])[0];
+    title=title.slice(0,90);
+    let key=title+(code?" · "+code:"");seen[key]=(seen[key]||0)+1;if(seen[key]>1)key+=" #"+seen[key];
+    sc.title=title;sc.code=code;sc.key=key;
+  });
+  return out;
+}
+function qApplyEd(doc){
+  const E=S.qEd||{};if(!Object.keys(E).length||!window.HsPreview)return doc;
+  const secs=qSections(doc);
+  for(let i=secs.length-1;i>=0;i--){const sc=secs[i],ed=E[sc.key];if(!ed)continue;doc=doc.slice(0,sc.start)+HsPreview.applyEdits(sc.xml,ed).xml+doc.slice(sc.end);}
+  return doc;
+}
+const QPV={doc:"",secs:[],pv:null};
+function qSetEd(key,ed){if(!S.qEd)S.qEd={};if(ed)S.qEd[key]=ed;else delete S.qEd[key];qPvMarks();const h=document.getElementById("qPvWrap");if(h)h.dispatchEvent(new Event("change",{bubbles:true}));}
+function qPvMarks(){const sel=document.getElementById("qPvSec");if(!sel)return;[...sel.options].forEach((o,i)=>{const sc=QPV.secs[i];if(sc)o.textContent=(S.qEd&&S.qEd[sc.key]?"✎ ":"")+(i+1)+". "+sc.title+(sc.code?" · "+sc.code:"");});}
+async function qPvReload(){
+  const st=document.getElementById("qPvSt");if(st)st.textContent="Đang dựng hồ sơ…";
+  try{
+    const Q=await buildQuality();QPV.doc=Q.doc;QPV.secs=qSections(Q.doc);
+    const sel=document.getElementById("qPvSec"),cur=sel.value;
+    sel.innerHTML=QPV.secs.map((sc,i)=>`<option value="${i}"></option>`).join("");
+    const keep=QPV.secs.findIndex(sc=>sc.key===cur);sel.value=String(keep>=0?keep:Math.min(+cur||0,QPV.secs.length-1));
+    qPvMarks();
+    if(st)st.textContent=QPV.secs.length+" phần · phần có ✎ là đã sửa tay";
+    if(QPV.pv)QPV.pv.render();
+  }catch(e){if(st)st.textContent="⚠ "+e.message;}
+}
+async function qPreview(){
+  const wrap=document.getElementById("qPvWrap"),btn=document.getElementById("qPvBtn");
+  const open=wrap.hidden;wrap.hidden=!open;btn.setAttribute("aria-expanded",String(open));btn.textContent=open?"✕ Đóng xem trước":"👁 Xem trước & sửa tay từng phần";
+  if(!open)return;
+  if(!QPV.pv){
+    const cur=()=>QPV.secs[+document.getElementById("qPvSec").value||0];
+    QPV.pv=HsPreview.mount(wrap.querySelector(".q-pvhost"),{
+      pageClass:"pv-q",
+      build:async()=>{if(!QPV.secs.length)await qPvReload();const sc=cur();if(!sc)throw new Error("Chưa có nội dung hồ sơ");return sc.xml;},
+      getEd:()=>{const sc=cur();return sc&&S.qEd?S.qEd[sc.key]:undefined;},
+      setEd:(ed)=>{const sc=cur();if(sc)qSetEd(sc.key,ed);},
+      editable:()=>!(window.HS&&HS._ro),
+      afterRender:page=>{
+        if(window.HS&&HS.isBi()&&window.HsBi)HsBi.decorate(page,{user:S.qEn,onSet:(vi,en)=>{S.qEn=S.qEn||{};if(en==null||en==="")delete S.qEn[vi];else S.qEn[vi]=en;
+          const h=document.getElementById("qPvWrap");if(h)h.dispatchEvent(new Event("change",{bubbles:true}));QPV.pv.render();}});
+      }
+    });
+    document.getElementById("qPvSec").addEventListener("change",()=>QPV.pv.render());
+    await qPvReload();
+  }else await qPvReload();
 }
 /* ================================================================
    TÀI LIỆU BỔ SUNG: BB hàng về công trường, BB bàn giao thang máy, nhật ký thi công
@@ -3271,7 +3420,8 @@ const blankTokens=str=>str.replace(/\{\{[A-Z0-9_]+\}\}/g,"………");
 const MIMEDOCX="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const fileTag=()=>(qv("q_sohd")||qv("q_congtrinh")||"ho_so").replace(/[^\w-]/g,"_").slice(0,40);
 const ngayVN=iso=>iso?vnDateLong(iso):"";
-async function zipToDocx(zip,mapFn,ed,lh){
+const biFile=n=>(window.HS&&HS.biName)?HS.biName(n):n;
+async function zipToDocx(zip,mapFn,ed,lh,bi){
   // thay token ở thân tài liệu + mọi header/footer; ed = sửa tay trên bản xem trước (chỉ thân tài liệu)
   for(const f of Object.keys(zip.files)){
     if(/^word\/(document|header\d*|footer\d*)\.xml$/.test(f)){
@@ -3281,6 +3431,8 @@ async function zipToDocx(zip,mapFn,ed,lh){
       zip.file(f,t);
     }
   }
+  // song ngữ Việt – Anh (hsbi.js): dòng tiếng Anh + thu nhỏ chữ — bi = { user: bản dịch người dùng chốt } (bỏ qua với mẫu vốn song ngữ)
+  if(bi&&window.HS&&HS.isBi()&&window.HsBi)await HsBi.zip(zip,lh?{user:bi.user,headerH:1800,calib:0.95}:{user:bi.user});
   if(lh)await applyLetterhead(zip);
   return zip.generateAsync({type:"blob",mimeType:MIMEDOCX,compression:"DEFLATE"});
 }
@@ -3362,8 +3514,8 @@ async function exportBBXN(){
   const st=document.getElementById("bx_status");st.textContent="Đang tạo biên bản…";
   try{
     const zip=await loadTplDoc("bbxn_hangve_template.docx");
-    const blob=await zipToDocx(zip,bbxnFill(),bbEd("bbxn"),true);
-    saveAs(blob,"BB_hang_ve_cong_truong_"+fileTag()+".docx");
+    const blob=await zipToDocx(zip,bbxnFill(),bbEd("bbxn"),true,{user:(S.bbEn||{}).bbxn});
+    saveAs(blob,biFile("BB_hang_ve_cong_truong_"+fileTag()+".docx"));
     st.textContent="✓ Đã xuất biên bản hàng về công trường"+(bbEd("bbxn")?" (gồm các sửa tay)":"")+".";
   }catch(e){st.textContent="Lỗi: "+e.message;}
 }
@@ -3421,7 +3573,8 @@ function bbPreview(kind){
     const host=wrap.querySelector(".bb-pvhost");
     const tpl=kind==="bbxn"?"bbxn_hangve_template.docx":"bangiao_template.docx";
     BBPV[kind]=HsPreview.mount(host,{
-      pageClass:"pv-bb",frame:LH_FRAME,afterRender:LH_AFTER,
+      pageClass:"pv-bb",frame:LH_FRAME,afterRender:page=>{LH_AFTER(page);
+        if(kind==="bbxn"&&window.HS&&HS.isBi()&&window.HsBi)HsBi.decorate(page.querySelector(".pv-body")||page,{user:(S.bbEn||{}).bbxn,onSet:(vi,en)=>{S.bbEn=S.bbEn||{};const m=S.bbEn.bbxn||(S.bbEn.bbxn={});if(en==null||en==="")delete m[vi];else m[vi]=en;BBPV.bbxn.render();}});},
       build:async()=>{
         const raw=await tplDocXml(tpl);
         if(kind==="bbxn")return bodyOf(blankTokens(bbxnFill()(raw)));
@@ -3501,8 +3654,8 @@ async function exportNhatKy(){
     }
     doc=doc.slice(0,pa)+days+doc.slice(qb);
     zip.file("word/document.xml",doc);
-    const blob=await zipToDocx(zip,t=>fillMap(applyOptional(t,OPT),M));
-    saveAs(blob,"Nhat_ky_thi_cong_"+fileTag()+".docx");
+    const blob=await zipToDocx(zip,t=>fillMap(applyOptional(t,OPT),M),null,false,{});
+    saveAs(blob,biFile("Nhat_ky_thi_cong_"+fileTag()+".docx"));
     st.textContent="✓ Đã xuất nhật ký thi công ("+n+" trang ngày).";
   }catch(e){st.textContent="Lỗi: "+e.message;}
 }
@@ -3549,24 +3702,32 @@ function buildEmail(){
   const unit=m.mode==="work"?"ngày làm việc":"ngày lịch";
   const adv=isoToVN(lv("l_adv"));
   const clause=lv("l_clause")||"điều khoản hợp đồng";
-  const row=(t,d,dt)=>`<tr><td>${esc(t)}</td><td style="text-align:center">${esc(d)}</td><td style="text-align:center"><b>${esc(dt)}</b></td></tr>`;
+  const BI=!!(window.HS&&HS.isBi());   // song ngữ: câu tiếng Anh in nghiêng ngay dưới từng đoạn
+  const en=t=>BI?`<br><i style="color:#555">${t}</i>`:"";
+  const sl=(v,e)=>BI?`${v} / <i style="color:#555">${e}</i>`:v;
+  const enUnit=m.mode==="work"?"working days":"calendar days";
+  const row=(t,te,d,dt)=>`<tr><td>${sl(esc(t),esc(te))}</td><td style="text-align:center">${esc(d)}</td><td style="text-align:center"><b>${esc(dt)}</b></td></tr>`;
+  const dd=n=>BI?n+" ngày / "+n+" days":n+" ngày";
   let h="";
-  h+=`<p><b>Kính gửi ${esc(to)},</b></p>`;
-  h+=`<p>Đại diện ${esc(seller)} xin gửi lời chào trân trọng đến ${esc(hon)}.</p>`;
-  h+=`<p>Căn cứ theo Hợp đồng số <b>${esc(P.no||"…")}</b>${adv?` và tình hình thực tế sau khi nhận khoản tạm ứng đợt 1 (ngày ${esc(adv)})`:""}, chúng tôi xin thông báo tiến độ thực hiện dự kiến.</p>`;
-  h+=`<p><i>Lưu ý: Theo <b>${esc(clause)}</b>, tiến độ dưới đây được tính dựa trên số ${unit} thực tế (không bao gồm Thứ Bảy, Chủ Nhật và các ngày nghỉ lễ theo quy định).</i></p>`;
-  h+=`<table><tr><th>Giai đoạn</th><th style="text-align:center">Số ${unit}</th><th style="text-align:center">Thời điểm</th></tr>`;
-  h+=row("Ký duyệt bản vẽ kỹ thuật","--",fmtVN(m.base));
-  if(m.I)h+=row("Sản xuất & Vận chuyển",m.I.days+" ngày",fmtVN(m.I.e));
-  if(m.II)h+=row("Thi công lắp đặt",m.II.days+" ngày",fmtVN(m.II.e));
-  if(m.III)h+=row("Kiểm định & Bàn giao sử dụng",pad2(m.III.days)+" ngày",fmtVN(m.III.e));
+  const toEn=/^quý khách/i.test(to)?"Valued Customer":to.replace(/^(anh|ông|ong)\s+/i,"Mr. ").replace(/^(chị|chi|bà|ba)\s+/i,"Ms. ");
+  const sellerEn=(BI&&window.HsBi&&HsBi.tr(seller))||seller;
+  const clauseEn=clause.replace(/^Điều\b/i,"Article").replace(/^điều khoản hợp đồng$/i,"the contract terms");
+  h+=`<p><b>Kính gửi ${esc(to)},</b>${en("<b>Dear "+esc(toEn)+",</b>")}</p>`;
+  h+=`<p>Đại diện ${esc(seller)} xin gửi lời chào trân trọng đến ${esc(hon)}.${en("On behalf of "+esc(sellerEn)+", we would like to send you our best regards.")}</p>`;
+  h+=`<p>Căn cứ theo Hợp đồng số <b>${esc(P.no||"…")}</b>${adv?` và tình hình thực tế sau khi nhận khoản tạm ứng đợt 1 (ngày ${esc(adv)})`:""}, chúng tôi xin thông báo tiến độ thực hiện dự kiến.${en(`Pursuant to Contract No. <b>${esc(P.no||"…")}</b>${adv?` and the actual situation after receipt of the first advance payment (on ${esc(adv)})`:""}, we would like to inform you of the planned schedule.`)}</p>`;
+  h+=`<p><i>Lưu ý: Theo <b>${esc(clause)}</b>, tiến độ dưới đây được tính dựa trên số ${unit} thực tế (không bao gồm Thứ Bảy, Chủ Nhật và các ngày nghỉ lễ theo quy định).</i>${en(`Note: According to <b>${esc(clauseEn)}</b>, the schedule below is calculated in actual ${enUnit} (excluding Saturdays, Sundays and public holidays).`)}</p>`;
+  h+=`<table><tr><th>${sl("Giai đoạn","Phase")}</th><th style="text-align:center">${sl("Số "+unit,"No. of "+enUnit)}</th><th style="text-align:center">${sl("Thời điểm","Date")}</th></tr>`;
+  h+=row("Ký duyệt bản vẽ kỹ thuật","Technical drawing approval","--",fmtVN(m.base));
+  if(m.I)h+=row("Sản xuất & Vận chuyển","Manufacturing & shipping",dd(m.I.days),fmtVN(m.I.e));
+  if(m.II)h+=row("Thi công lắp đặt","Installation",dd(m.II.days),fmtVN(m.II.e));
+  if(m.III)h+=row("Kiểm định & Bàn giao sử dụng","Inspection & handover",dd(pad2(m.III.days)),fmtVN(m.III.e));
   h+=`</table>`;
-  h+=`<p>Để đảm bảo công tác đặt hàng tại nhà máy được triển khai đúng kế hoạch, kính mong ${esc(hon)} xem xét và xác nhận tiến độ nêu trên.</p>`;
-  h+=`<p><b>Về việc xác nhận tiến độ:</b></p><ul>`;
-  h+=`<li>${esc(hon)} vui lòng phản hồi xác nhận email này trong vòng <b>07 (bảy) ngày làm việc</b> kể từ ngày gửi.</li>`;
-  h+=`<li>Sau thời hạn nêu trên, nếu chúng tôi không nhận được ý kiến phản hồi khác từ ${esc(hon)}, tiến độ này sẽ được hiểu là <b>đã được ${esc(hon)} chấp thuận</b> và làm cơ sở để ${esc(sellerShort)} triển khai các bước tiếp theo.</li></ul>`;
-  h+=`<p>${esc(sellerShort)} rất mong nhận được sự hỗ trợ của ${esc(hon)} để hạng mục thang máy của công trình hoàn thành tốt đẹp.</p>`;
-  h+=`<p>Trân trọng,</p>`;
+  h+=`<p>Để đảm bảo công tác đặt hàng tại nhà máy được triển khai đúng kế hoạch, kính mong ${esc(hon)} xem xét và xác nhận tiến độ nêu trên.${en("To ensure the factory order proceeds as planned, we kindly ask you to review and confirm the above schedule.")}</p>`;
+  h+=`<p><b>Về việc xác nhận tiến độ:</b>${en("<b>Schedule confirmation:</b>")}</p><ul>`;
+  h+=`<li>${esc(hon)} vui lòng phản hồi xác nhận email này trong vòng <b>07 (bảy) ngày làm việc</b> kể từ ngày gửi.${en("Please reply to confirm this email within <b>07 (seven) working days</b> from the date of sending.")}</li>`;
+  h+=`<li>Sau thời hạn nêu trên, nếu chúng tôi không nhận được ý kiến phản hồi khác từ ${esc(hon)}, tiến độ này sẽ được hiểu là <b>đã được ${esc(hon)} chấp thuận</b> và làm cơ sở để ${esc(sellerShort)} triển khai các bước tiếp theo.${en(`If we receive no other feedback from you after this period, this schedule will be deemed <b>accepted</b> and used as the basis for ${esc(sellerShort)} to proceed with the next steps.`)}</li></ul>`;
+  h+=`<p>${esc(sellerShort)} rất mong nhận được sự hỗ trợ của ${esc(hon)} để hạng mục thang máy của công trình hoàn thành tốt đẹp.${en(`${esc(sellerShort)} looks forward to your support so that the lift works of the project are completed successfully.`)}</p>`;
+  h+=`<p>Trân trọng,${en("Best regards,")}</p>`;
   box.innerHTML=h;
 }
 async function copyEmail(){

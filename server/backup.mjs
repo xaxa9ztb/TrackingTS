@@ -109,10 +109,23 @@ async function drive(h, env, payload) {
     r = await doFetch(String(env.BACKUP_DRIVE_URL).trim(), { method: 'POST', headers: { 'content-type': 'application/json' }, redirect: 'follow',
       body: JSON.stringify({ ...payload, token: String(env.BACKUP_DRIVE_TOKEN).trim() }) });
   } catch (e) { throw new h.HttpError(502, 'Không kết nối được Google Drive (Apps Script)'); }
-  let d = null; try { d = await r.json(); } catch (e) { /* không phải JSON */ }
-  if (!r.ok || !d) throw new h.HttpError(502, 'Google Drive (Apps Script) trả lời không hợp lệ — kiểm tra lại địa chỉ triển khai Web app');
+  const body = typeof r.text === 'function' ? await r.text().catch(() => '') : JSON.stringify(await r.json().catch(() => null));
+  let d = null; try { d = JSON.parse(body); } catch (e) { /* không phải JSON */ }
+  if (!r.ok || !d) throw new h.HttpError(502, 'Google Drive (Apps Script) trả lời không hợp lệ — ' + gasHint(r.status, body));
   if (d.error) throw new h.HttpError(502, 'Google Drive: ' + d.error);
   return d;
+}
+
+// Apps Script trả về trang HTML thay vì JSON: đoán nguyên nhân thường gặp để Admin sửa đúng chỗ (không lộ mã bí mật)
+export function gasHint(status, body) {
+  const t = String(body || ''), txt = t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (status === 404 || /Sorry, unable to open the file|không tìm thấy|could not be found/i.test(txt)) return 'không tìm thấy Web app: kiểm tra BACKUP_DRIVE_URL (phải là địa chỉ …/exec của bản Deploy → Web app, không phải …/dev hay link trình soạn thảo).';
+  if (/accounts\.google\.com|ServiceLogin|Sign in|Đăng nhập/i.test(t)) return 'Web app đang yêu cầu đăng nhập Google: vào Deploy → Manage deployments → Edit, đặt "Who has access" = Anyone, Version = New version rồi Deploy lại (giữ nguyên URL).';
+  if (/Script function not found: doPost|doPost/i.test(txt)) return 'Web app chưa có hàm doPost: dán lại toàn bộ Code.gs, Save, rồi Deploy → Manage deployments → Edit → Version: New version.';
+  if (/Authorization is required|cần cấp quyền|authorization/i.test(txt)) return 'Apps Script chưa được cấp quyền Drive: mở script, chạy thử hàm doGet (Run) và bấm Allow, rồi Deploy lại bản mới.';
+  const m = /(TypeError|ReferenceError|Exception|Error)[^.]{0,160}/.exec(txt);
+  if (m) return 'Apps Script báo lỗi: "' + m[0].trim() + '" — kiểm tra Code.gs đã dán đủ và Deploy bản mới.';
+  return `HTTP ${status}${txt ? ': ' + txt.slice(0, 140) : ''} — kiểm tra BACKUP_DRIVE_URL là địa chỉ …/exec và Web app đặt "Execute as: Me", "Who has access: Anyone".`;
 }
 
 export async function routeBackup(h, env, me, path, method, url, request) {

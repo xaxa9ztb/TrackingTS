@@ -1,4 +1,4 @@
-// Quản lý dự án (bản demo) — điều phối fitter + lịch trình dự án.
+// Quản lý dự án — điều phối fitter + lịch trình dự án.
 // Dữ liệu lưu trên trình duyệt (localStorage); chia sẻ bằng Xuất / Nhập Excel (pmio.js).
 (function () {
   'use strict';
@@ -167,8 +167,16 @@
     try { [EE, SHARED] = await Promise.all([DB.getAll('employees'), DB.getAll('projects')]); EE = EE || []; SHARED = SHARED || []; } catch (e) { EE = []; SHARED = []; }
     $('eeNames').innerHTML = EE.filter(e => FITTER_RE.test(P.plain(e.position)))
       .map(e => `<option value="${esc(e.fullName + ' · ' + e.empId)}">${esc(e.position)}</option>`).join('');
-    $('sharedProjects').innerHTML = SHARED.slice(0, 3000).map(x => `<option value="${esc(x.wbs + ' — ' + x.projectName)}">`).join('');
+    // dự án nhiều thang (cùng Project Number) có thêm 1 lựa chọn "PN … — tên (n thang)" để liên kết cả dự án
+    const grp = PG ? PG.groups(SHARED).filter(g => g.rows.length > 1) : [];
+    $('sharedProjects').innerHTML = grp.slice(0, 1500).map(g => `<option value="${esc('PN ' + g.pn + ' — ' + PG.name(g.rows) + ' (' + g.rows.length + ' thang)')}">`).join('') +
+      SHARED.slice(0, 3000).map(x => `<option value="${esc(x.wbs + ' — ' + x.projectName)}">`).join('');
   }
+  // ---- gom theo Project Number (js/projgroup.js): các thang (WBS) cùng Project Number là một dự án ----
+  const PG = window.ProjGroup;
+  const grpRows = (p) => (PG && p && p.wbs ? PG.siblings(SHARED, p.wbs) : []);
+  const grpText = (p) => { const r = grpRows(p); return r.length ? PG.text(PG.summary(r)) : ''; };
+  const grpHtml = (p) => { const t = grpText(p); return t ? `<div class="pg-sum" title="Tóm tắt từ dữ liệu dự án chung (các thang cùng Project Number)">${esc(t)}</div>` : ''; };
   const eeById = (id) => EE.find(e => P.plain(e.empId) === P.plain(id));
   function renderShared() {
     const ok = typeof Cloud !== 'undefined' && Cloud.configured();
@@ -191,6 +199,8 @@
   });
   $('btnSave').addEventListener('click', () => { clearTimeout(saveTimer); push(); });
   const byId = () => { const m = {}; data.projects.forEach(p => { m[p.id] = p; }); return m; };
+  // Lịch trình dự án chỉ gồm DỰ ÁN; "công việc riêng" (task) tạo ở Điều phối nhân sự không tự vào lịch trình
+  const plans = () => data.projects.filter(p => !p.task);
   // thay đổi có Hoàn tác (lastSnap: để thông báo riêng sau đó vẫn hoàn tác được)
   let lastSnap = null;
   function commit(msg, mutate) {
@@ -431,13 +441,18 @@
 
   // ---------- hộp thoại phân công ----------
   let asCtx = null;
+  // ô "Đưa vào Lịch trình": chỉ hiện khi đang chọn công việc riêng / tạo công việc mới
+  function promoteUi() { const v = $('asProject').value, p = byId()[v]; $('asPromoteWrap').hidden = !(v === '__new' || v === '__shared' || (p && p.task)); }
   function projectOptions(sel) {
-    const open = data.projects.filter(p => !p.done || p.id === sel).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    const byName = (a, b) => a.name.localeCompare(b.name, 'vi');
+    const open = plans().filter(p => !p.done || p.id === sel).sort(byName);
+    const tasks = data.projects.filter(p => p.task && (!p.done || p.id === sel)).sort(byName);
     const label = (p) => esc(p.name) + (p.wbs ? ' · ' + esc(p.wbs) : '');
-    return '<option value="">— chọn dự án —</option>' +
-      (SHARED.length ? `<option value="__shared">🔎 Chọn từ dữ liệu dự án chung (${SHARED.length})…</option>` : '') +
-      (open.length ? `<optgroup label="Dự án đang theo dõi">${open.map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join('')}</optgroup>` : '') +
-      '<option value="__new">＋ Dự án mới (nhập tay)…</option>';
+    return '<option value="">— chọn dự án / công việc —</option>' +
+      (open.length ? `<optgroup label="Dự án trong Lịch trình (liên kết)">${open.map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join('')}</optgroup>` : '') +
+      (tasks.length ? `<optgroup label="Công việc riêng của điều phối">${tasks.map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join('')}</optgroup>` : '') +
+      (SHARED.length ? `<option value="__shared">🔎 Từ dữ liệu dự án chung (${SHARED.length})… — tạo công việc riêng</option>` : '') +
+      '<option value="__new">＋ Công việc mới (nhập tay, không đưa vào Lịch trình)…</option>';
   }
   // dự án chung (Thống kê giờ công) chọn trong ô tìm kiếm: "WBS — Tên"
   function pickedShared() {
@@ -459,7 +474,7 @@
     $('asFitter').value = ctx.f || data.fitters[0].id;
     $('asProject').innerHTML = projectOptions(ctx.edit && ctx.edit.p);
     $('asProject').value = ctx.edit ? ctx.edit.p : (ui.lastProject && byId()[ui.lastProject] ? ui.lastProject : '');
-    $('asNewWrap').hidden = true; $('asNewName').value = '';
+    $('asNewWrap').hidden = true; $('asNewName').value = ''; $('asPromote').checked = false; promoteUi();
     $('asSharedWrap').hidden = true; $('asShared').value = ''; $('asSharedHint').textContent = '';
     $('asFrom').value = ctx.from; $('asTo').value = ctx.to;
     renderCal();
@@ -509,7 +524,7 @@
   document.querySelectorAll('input[name=asStatus]').forEach(r => r.addEventListener('change', assignWarn));
   $('asProject').addEventListener('change', () => {
     const v = $('asProject').value, n = v === '__new', sh = v === '__shared';
-    $('asNewWrap').hidden = !n; $('asSharedWrap').hidden = !sh;
+    $('asNewWrap').hidden = !n; $('asSharedWrap').hidden = !sh; promoteUi();
     if (n) $('asNewName').focus();
     if (sh) { asSharedHint(); $('asShared').focus(); }
   });
@@ -547,19 +562,22 @@
     if (P.daysBetween(a, b).length > 366) { $('asWarn').textContent = 'Khoảng ngày quá dài (tối đa 1 năm).'; return; }
     let pid = $('asProject').value;
     const newName = $('asNewName').value.trim();
-    if (!pid || (pid === '__new' && !newName)) { $('asWarn').textContent = pid === '__new' ? 'Nhập tên dự án mới.' : 'Chọn dự án.'; (pid === '__new' ? $('asNewName') : $('asProject')).focus(); return; }
+    if (!pid || (pid === '__new' && !newName)) { $('asWarn').textContent = pid === '__new' ? 'Nhập tên công việc mới.' : 'Chọn dự án hoặc công việc.'; (pid === '__new' ? $('asNewName') : $('asProject')).focus(); return; }
     const sx = pid === '__shared' ? pickedShared() : null;
     if (pid === '__shared' && !sx) { $('asWarn').textContent = 'Chọn một dự án trong danh sách gợi ý (gõ WBS hoặc tên).'; $('asShared').focus(); return; }
     const t = document.querySelector('input[name=asStatus]:checked').value === '1';
     const skip = $('asSkipSun').checked;
     const fname = data.fitters.find(f => f.id === fid).name;
     commit(null, () => {
-      if (pid === '__new') { const p = P.newProject({ name: newName }); data.projects.push(p); P.assignColors(data.projects); pid = p.id; }
+      if (pid === '__new') { const p = P.newProject({ name: newName, task: true }); data.projects.push(p); P.assignColors(data.projects); pid = p.id; }
       if (sx) {   // dự án từ dữ liệu chung: dùng dự án đã theo dõi cùng WBS, chưa có thì thêm mới (điền sẵn tên, WBS, thông số thang)
         let p = data.projects.find(x => x.wbs && P.plain(x.wbs) === P.plain(sx.wbs));
-        if (!p) { p = P.newProject({ name: sx.projectName || sx.wbs, wbs: sx.wbs }); fillProject(p, sx, false); data.projects.push(p); P.assignColors(data.projects); }
+        if (!p) { p = P.newProject({ name: sx.projectName || sx.wbs, wbs: sx.wbs, task: true }); fillProject(p, sx, false); data.projects.push(p); P.assignColors(data.projects); }
         else if (p.done) p.done = false;
         pid = p.id;
+      }
+      if (!$('asPromoteWrap').hidden && $('asPromote').checked) {   // người dùng chủ động đưa vào Lịch trình
+        const pp = byId()[pid]; if (pp && pp.task) delete pp.task;
       }
       const m = data.alloc[fid] || (data.alloc[fid] = {});
       if (asCtx.edit) { const om = data.alloc[asCtx.f] || {}; P.daysBetween(asCtx.edit.from, asCtx.edit.to).forEach(d => { delete om[d]; }); }
@@ -736,19 +754,20 @@
   const modeBadge = (p) => !p.mode ? '' : `<span class="badge mode-${p.mode}">${P.MODES[p.mode]}${p.mode !== 'in' && p.subcon ? ': ' + esc(p.subcon) : ''}</span>`;
   function renderPlan() {
     const t = today(), q = P.plain($('planSearch').value), st = $('planStatus').value, sup = $('planSup').value;
-    const sups = [...new Set(data.projects.map(p => (p.supervisor || '').trim()).filter(Boolean).map(s => s.replace(/\s+/g, ' ')))];
+    const sups = [...new Set(plans().map(p => (p.supervisor || '').trim()).filter(Boolean).map(s => s.replace(/\s+/g, ' ')))];
     const supKey = (s) => P.plain(s);
     const uniq = []; sups.forEach(s => { if (!uniq.some(u => supKey(u) === supKey(s))) uniq.push(s); });
     $('planSup').innerHTML = '<option value="">Tất cả</option>' + uniq.sort((a, b) => a.localeCompare(b, 'vi')).map(s => `<option value="${esc(supKey(s))}">${esc(s)}</option>`).join('');
     $('planSup').value = uniq.some(s => supKey(s) === sup) ? sup : '';
-    const list = data.projects.filter(p => (st === 'all' || (st === 'done' ? p.done : !p.done)) &&
+    const msKey = $('planMs').value, msCond = $('planMsCond').value;
+    const list = plans().filter(p => (st === 'all' || (st === 'done' ? p.done : !p.done)) && P.msMatch(p, msKey, msCond, t) &&
       (!$('planSup').value || supKey(p.supervisor) === $('planSup').value) &&
       (!q || P.plain([p.name, p.address, p.supervisor, p.teamPlan, p.note, p.wbs, (p.aliases || []).join(' ')].join(' ')).includes(q)))
       .sort((a, b) => (a.fromGrid - b.fromGrid) || nextDate(a, t).localeCompare(nextDate(b, t)) || a.name.localeCompare(b.name, 'vi'));
 
     // sắp tới 14 ngày + đã qua chưa xác nhận
     const ev = [];
-    data.projects.filter(p => !p.done).forEach(p => P.MILESTONES.forEach(m => {
+    plans().filter(p => !p.done).forEach(p => P.MILESTONES.filter(m => !msKey || m.key === msKey).forEach(m => {
       const v = p[m.key];
       if (v.date && !v.done && v.date <= P.addDays(t, 14) && (v.date >= t || LATE_KEYS.includes(m.key))) ev.push({ p, m, d: v.date, late: v.date < t });
     }));
@@ -768,7 +787,7 @@
     $('planList').hidden = gv || vv; $('planGantt').hidden = !gv; $('planVar').hidden = !vv; $('upcoming').hidden = gv || vv || sv;
     $('blBar').hidden = !gv && !vv; renderBlBar();
     if (vv) { renderVar(list.filter(p => !p.fromGrid || p.wbs || P.MILESTONES.some(m => p[m.key].date))); return; }
-    $('planMine').hidden = !data.projects.some(isMine);
+    $('planMine').hidden = !plans().some(isMine);
     if (gv) { if (list.length) renderGantt(list.filter(p => !p.fromGrid || p.wbs || P.MILESTONES.some(m => p[m.key].date))); else $('planGantt').innerHTML = '<p class="pp-empty">Không có dự án phù hợp.</p>'; return; }
     if (!list.length) { $('planList').innerHTML = '<p class="pp-empty">Không có dự án phù hợp.</p>'; return; }
     if (ui.planView === 'sheet') { renderSheet(list, t); return; }
@@ -778,7 +797,7 @@
     list.forEach((p, i) => {
       if (p.fromGrid && (i === 0 || !list[i - 1].fromGrid)) h += grpRow;
       h += `<tr class="row" data-p="${esc(p.id)}" tabindex="0">
-        <td><div class="pn"><i class="sw" style="background:${safeColor(p.color)}"></i>${esc(p.name)}</div><div class="sub">${esc(p.address)}${p.wbs ? ` · <span class="${SHARED.length && !sharedByWbs(p.wbs) ? 'badge warn' : ''}" title="${SHARED.length && !sharedByWbs(p.wbs) ? 'WBS không có trong danh sách dự án chung' : 'WBS'}">${esc(p.wbs)}</span>` : ''}</div>${badges(p)}</td>
+        <td><div class="pn"><i class="sw" style="background:${safeColor(p.color)}"></i>${esc(p.name)}</div>${grpHtml(p)}<div class="sub">${esc(p.address)}${p.wbs ? ` · <span class="${SHARED.length && !sharedByWbs(p.wbs) ? 'badge warn' : ''}" title="${SHARED.length && !sharedByWbs(p.wbs) ? 'WBS không có trong danh sách dự án chung' : 'WBS'}">${esc(p.wbs)}</span>` : ''}</div>${badges(p)}</td>
         <td>${p.liftCount ? `<b>${esc(p.liftCount)} × ${esc(p.liftType)}</b>` : esc(p.liftType)}<div class="sub">${esc(liftInfo(p))}</div></td>
         <td>${msDl(p, ['factory', 'port', 'arrival'], t)}${p.transport ? `<div class="sub">${esc(p.transport)}</div>` : ''}</td>
         <td>${msDl(p, ['shaftReady', 'ownerStart', 'teamStart', 'mechDone', 'testReady', 'sais', 'inspect', 'handover'].filter(k => !['mechDone', 'testReady', 'sais', 'inspect'].includes(k) || p[k].date || p[k].done), t)}</td>
@@ -788,7 +807,7 @@
     h += '</tbody></table><div class="pl-cards">';
     list.forEach((p, i) => {
       if (p.fromGrid && (i === 0 || !list[i - 1].fromGrid)) h += `<p class="grp-card"><b>Tên chỉ có trong lưới nhân sự (${gridOnly})</b> — bấm để bổ sung thông tin hoặc gộp.</p>`;
-      h += `<div class="pl-card" data-p="${esc(p.id)}" tabindex="0" role="button"><div class="pn"><i class="sw" style="background:${safeColor(p.color)}"></i>${esc(p.name)}</div>
+      h += `<div class="pl-card" data-p="${esc(p.id)}" tabindex="0" role="button"><div class="pn"><i class="sw" style="background:${safeColor(p.color)}"></i>${esc(p.name)}</div>${grpHtml(p)}
         <div class="sub">${esc(p.address)}${p.supervisor ? ' · GS: ' + esc(p.supervisor) : ''}</div>${badges(p)}
         <div class="sub">${p.liftCount ? esc(p.liftCount) + ' × ' + esc(p.liftType) + ' · ' : ''}${esc(liftInfo(p))}</div>
         ${msDl(p, ['arrival', 'shaftReady', 'teamStart', 'handover'], t)}
@@ -825,7 +844,7 @@
       const team = [p.teamPlan ? esc(p.teamPlan) : '', fittersOf(p, t)].filter(Boolean).join(' ');
       return grp + `<tr class="row${p.done ? ' is-done' : ''}" data-p="${esc(p.id)}" tabindex="0">
         <td class="c-no">${++n}</td>
-        <td class="c-name"><div class="pn"><i class="sw" style="background:${safeColor(p.color)}"></i><span>${esc(p.name)}</span></div>${p.wbs ? `<div class="sub">${esc(p.wbs)}</div>` : ''}${p.fromGrid ? '<span class="badge" title="Tên ngắn trong sheet Nhân sự, chưa có trong Plan">Chỉ có trong lưới nhân sự</span>' : ''}</td>
+        <td class="c-name"><div class="pn"><i class="sw" style="background:${safeColor(p.color)}"></i><span>${esc(p.name)}</span></div>${p.wbs ? `<div class="sub">${esc(p.wbs)}</div>` : ''}${grpHtml(p)}${p.fromGrid ? '<span class="badge" title="Tên ngắn trong sheet Nhân sự, chưa có trong Plan">Chỉ có trong lưới nhân sự</span>' : ''}</td>
         <td class="c-addr" title="${esc(p.address)}">${esc(p.address)}</td>
         <td class="c-s">${p.province === true ? 'Có' : p.province === false ? 'Không' : ''}</td>
         <td class="c-s">${esc(p.liftCount)}</td><td class="c-m">${esc(p.liftType)}</td><td class="c-m">${esc(p.travel)}</td><td class="c-m">${esc(load)}</td><td class="c-s">${esc(p.stops)}</td>
@@ -899,14 +918,16 @@
   const myName = () => { const s = typeof Session !== 'undefined' ? Session.current() : null; return s && s.name ? P.plain(s.name) : ''; };
   const isMine = (p) => { const n = myName(); return !!n && !!p.supervisor && (P.plain(p.supervisor) === n || n.endsWith(' ' + P.plain(p.supervisor)) || P.plain(p.supervisor).endsWith(' ' + n)); };
   $('planMine').addEventListener('click', () => {
-    const mine = data.projects.find(isMine); if (!mine) { toast('Không thấy dự án nào ghi giám sát là tên của bạn.'); return; }
+    const mine = plans().find(isMine); if (!mine) { toast('Không thấy dự án nào ghi giám sát là tên của bạn.'); return; }
     $('planSup').value = P.plain(mine.supervisor); renderPlan();
   });
 
   $('planList').addEventListener('click', (e) => { const r = e.target.closest('[data-p]'); if (r) openProject(r.dataset.p); });
   $('planList').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-p]')) openProject(e.target.dataset.p); });
   $('upcoming').addEventListener('click', (e) => { const r = e.target.closest('[data-p]'); if (r) openProject(r.dataset.p); });
-  ['planSearch', 'planStatus', 'planSup'].forEach(id => $(id).addEventListener('input', renderPlan));
+  $('planMs').innerHTML = '<option value="">Tất cả mốc</option>' + P.MILESTONES.map(m => `<option value="${m.key}">${esc(m.short)}</option>`).join('');
+  $('planMsCond').innerHTML = '<option value="">— tình trạng —</option>' + P.MS_CONDS.filter(c => c[0]).map(c => `<option value="${c[0]}">${esc(c[1])}</option>`).join('');
+  ['planSearch', 'planStatus', 'planSup', 'planMs', 'planMsCond'].forEach(id => $(id).addEventListener('input', renderPlan));
 
 
   // ================= THỰC TẾ & BÁM KẾ HOẠCH =================
@@ -919,7 +940,8 @@
   const shiftMonth = (m, n) => { const [y, mo] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1); };
   const pctCls = (v) => (v == null ? '' : v >= 90 ? 'g' : v >= 70 ? 'a' : 'r');
   const pctTxt = (v) => (v == null ? '—' : String(v).replace('.', ',') + '%');
-  const wbsMap = () => { const m = {}; data.projects.forEach(p => { if (p.wbs) m[A.norm(p.wbs)] = p; }); return m; };
+  // WBS → dự án: dự án liên kết 1 thang thì cả các thang cùng Project Number cũng tính vào dự án đó
+  const wbsMap = () => { const m = {}; data.projects.forEach(p => { if (!p.wbs) return; grpRows(p).forEach(r => { if (r.wbs && !m[A.norm(r.wbs)]) m[A.norm(r.wbs)] = p; }); }); data.projects.forEach(p => { if (p.wbs) m[A.norm(p.wbs)] = p; }); return m; };
 
   async function loadActualRows(force) {
     if (typeof DB === 'undefined') { act.rows = []; return; }
@@ -1065,13 +1087,17 @@
   function sharedHint(w) {
     const x = w ? sharedByWbs(w) : null;
     $('pjSharedHint').textContent = !w ? (SHARED.length ? 'Liên kết với dự án trong dữ liệu chung để điền sẵn tên, WBS, loại thang.' : '')
-      : x ? `Đã liên kết: ${x.wbs} — ${x.projectName}${x.customer ? ' · ' + x.customer : ''}` : (SHARED.length ? `WBS ${w} không có trong danh sách dự án chung.` : '');
+      : x ? `Đã liên kết: ${x.wbs} — ${x.projectName}${x.customer ? ' · ' + x.customer : ''}${grpText({ wbs: x.wbs }) ? ' · ' + grpText({ wbs: x.wbs }) : ''}` : (SHARED.length ? `WBS ${w} không có trong danh sách dự án chung.` : '');
   }
   $('pjShared').addEventListener('change', () => {
-    const v = $('pjShared').value, w = v.split(' — ')[0].trim(), x = sharedByWbs(w);
+    const v = $('pjShared').value, head = v.split(' — ')[0].trim();
+    const gr = PG && /^PN /.test(head) ? PG.byNumber(SHARED, head.slice(3)) : [];
+    const x = gr.length ? gr[0] : sharedByWbs(head);
     if (!x) return;
     $('pj_wbs').value = x.wbs;
-    if (!$('pj_name').value.trim() || (data.projects.find(p => p.id === pjId) || {}).fromGrid) $('pj_name').value = x.projectName;
+    const rows = grpRows(x), gname = rows.length > 1 ? PG.name(rows) : x.projectName;   // tên dự án = tên chung của các thang cùng Project Number
+    if (!$('pj_name').value.trim() || (data.projects.find(p => p.id === pjId) || {}).task) $('pj_name').value = gname;
+    if (rows.length > 1 && !$('pj_liftCount').value.trim()) $('pj_liftCount').value = rows.length;
     if (!$('pj_liftType').value.trim() && x.productLine) $('pj_liftType').value = x.productLine;
     if (!$('pj_supervisor').value.trim() && x.supervisor) $('pj_supervisor').value = x.supervisor;
     fillDialog(x, false);
@@ -1107,7 +1133,7 @@
   }
   const FIELD_VN = { liftType: 'loại thang', stops: 'số điểm dừng', load: 'tải trọng', travel: 'hành trình', liftCount: 'số lượng', supervisor: 'giám sát' };
   function autofillAll(announce) {
-    const todo = data.projects.map(p => ({ p, x: p.wbs ? sharedByWbs(p.wbs) : null })).filter(o => o.x && Object.keys(specsOf(o.x)).some(k => isEmptyVal(o.p[k]) && specsOf(o.x)[k] !== undefined));
+    const todo = plans().map(p => ({ p, x: p.wbs ? sharedByWbs(p.wbs) : null })).filter(o => o.x && Object.keys(specsOf(o.x)).some(k => isEmptyVal(o.p[k]) && specsOf(o.x)[k] !== undefined));
     if (!todo.length) { if (announce) toast('Mọi dự án đã liên kết WBS đều đủ thông số thang.'); return 0; }
     commit(`Đã tự điền thông số thang cho ${todo.length} dự án từ dữ liệu dự án chung.`, () => { todo.forEach(o => fillProject(o.p, o.x, false)); });
     return todo.length;
@@ -1559,7 +1585,7 @@
   }
   function renderLook(box, t) {
     const w0 = IN.mondayOf(t), items = IN.lookahead(data, t, 3);
-    const pend = data.projects.some(p => (p.cm || []).some(c => c.ok == null && p[c.k] && p[c.k].done));
+    const pend = plans().some(p => (p.cm || []).some(c => c.ok == null && p[c.k] && p[c.k].done));
     if (pend) setTimeout(() => commit(null, () => IN.autoClose(data, t)), 0);
     const weeks = [0, 1, 2].map(i => P.addDays(w0, i * 7));
     const preChips = (it) => it.pre.map(q => `<button type="button" class="pre ${q.ok ? 'ok' : 'no'}" data-pre="${esc(it.pid)}|${q.k}" title="${q.ok ? 'Đã sẵn sàng' : 'Chưa sẵn sàng — bấm để đánh dấu đã sẵn sàng'}">${q.ok ? '✓' : '✗'} ${esc(q.label)}</button>`).join('');
@@ -1603,7 +1629,7 @@
         <h2>Báo cáo tiến độ lắp đặt — tuần ${dm(r.week)} – ${dm(r.weekEnd)}/${r.week.slice(0, 4)}</h2>
         <p class="hint">Lập ngày ${P.fmtVN(t)}${byName() ? ' · ' + esc(byName()) : ''}</p>
         <div class="rp-kpi">
-          <div><b>${data.projects.filter(p => !p.done).length}</b><span>dự án đang theo dõi</span></div>
+          <div><b>${plans().filter(p => !p.done).length}</b><span>dự án đang theo dõi</span></div>
           <div class="${r.late.length ? 'bad' : ''}"><b>${r.late.length}</b><span>trễ so với baseline</span></div>
           <div><b>${r.overdue.length}</b><span>mốc quá hạn chưa xác nhận</span></div>
           <div><b>${L ? (L.util == null ? '—' : L.util + '%') : '—'}</b><span>tải fitter tuần này</span></div>

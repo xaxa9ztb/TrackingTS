@@ -745,12 +745,14 @@ async function patchProject(env, me, wbs, request) {
 async function deleteProjects(env, me, request) {
   need(me);
   const body = await readJson(request);
-  const list = (Array.isArray(body.wbs) ? body.wbs : []).map(w => str(w, 100)).filter(Boolean);
-  if (!list.length) throw new HttpError(400, 'Chưa chọn dự án nào');
-  if (list.length > 60) throw new HttpError(413, 'Xoá tối đa 60 dự án mỗi lần');
-  const ph = list.map(() => '?').join(', ');
-  const have = (await env.DB.prepare(`SELECT wbs FROM projects WHERE wbs IN (${ph})`).bind(...list).all()).results.map(r => r.wbs);
-  if (have.length) await env.DB.prepare(`DELETE FROM projects WHERE wbs IN (${ph})`).bind(...list).run();
+  // so khớp cả mã gốc lẫn mã đã bỏ khoảng trắng / xuống dòng thừa (dòng nhập nhầm từ Excel, VD dòng tiêu đề "Week Day (Sunday: 1 …)")
+  const raw = (Array.isArray(body.wbs) ? body.wbs : []).map(w => (w === undefined || w === null) ? '' : String(w).slice(0, 400)).filter(w => w.trim());
+  if (!raw.length) throw new HttpError(400, 'Chưa chọn dự án nào');
+  if (raw.length > 60) throw new HttpError(413, 'Xoá tối đa 60 dự án mỗi lần');
+  const keys = [...new Set(raw.flatMap(w => [w, w.trim(), w.replace(/\s+/g, ' ').trim()]))];
+  const ph = keys.map(() => '?').join(', ');
+  const have = (await env.DB.prepare(`SELECT wbs FROM projects WHERE wbs IN (${ph}) OR TRIM(wbs) IN (${ph})`).bind(...keys, ...keys).all()).results.map(r => r.wbs);
+  if (have.length) await env.DB.prepare(`DELETE FROM projects WHERE wbs IN (${have.map(() => '?').join(', ')})`).bind(...have).run();
   await audit(env, me, 'project_delete', 'project', have.join(',').slice(0, 400), { wbs: have }, undefined);
   return json({ ok: true, deleted: have.length });
 }

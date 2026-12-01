@@ -5,6 +5,7 @@ const ProjectsPage = (() => {
   let selected = new Set();
   let lastFilteredIds = [];
   let editing = null;          // WBS của dòng đang sửa ngay trên bảng
+  const expanded = new Set();  // khoá nhóm (Project Number) đang mở xem từng thang
 
   async function load() {
     selected.clear();
@@ -94,18 +95,48 @@ const ProjectsPage = (() => {
 
     // dòng đang sửa luôn hiện (kể cả khi đổi giá trị làm nó không còn khớp bộ lọc)
     if (editing && !disp.some(d => d.p.wbs === editing)) { const ep = projects.find(x => x.wbs === editing); if (ep) disp.unshift({ p: ep, cells: [] }); }
-    document.querySelector('#projectsTable tbody').innerHTML = disp.map(d => d.p.wbs === editing ? editRow(d.p, headers) : `
-      <tr>
+    const rowHtml = (d, child) => d.p.wbs === editing ? editRow(d.p, headers) : `
+      <tr${child ? ' class="pg-child"' : ''}>
         <td class="chk-col"><input type="checkbox" class="row-chk" data-id="${esc(d.p.wbs)}" ${selected.has(d.p.wbs) ? 'checked' : ''}></td>
         ${d.cells.map((c, i) => {
-          const cls = (i === 2) ? ' class="col-name"' : '';
+          const cls = (i === 2) ? ' class="col-name"' : (i === 0 && child ? ' class="pg-wbs"' : '');
           return `<td${cls}>${esc(c)}</td>`;
         }).join('')}
         <td class="col-actions">
           <button class="btn-icon" data-edit="${esc(d.p.wbs)}" title="Sửa ngay trên dòng (cả thông số kỹ thuật)">✏️</button>
           <button class="btn-icon" data-del="${esc(d.p.wbs)}" title="Xoá dự án">🗑️</button>
         </td>
-      </tr>`).join('');
+      </tr>`;
+    // các dòng (thang) cùng Project Number gom thành 1 dự án; bấm ＋ để xem từng thang. Dự án 1 thang giữ nguyên 1 dòng.
+    const byWbs = new Map(disp.map(d => [d.p.wbs, d]));
+    const groups = window.ProjGroup ? ProjGroup.groups(disp.map(d => d.p)) : disp.map(d => ({ key: d.p.wbs, rows: [d.p] }));
+    const uniqTxt = (vals) => { const u = [...new Set(vals.map(v => String(v == null ? '' : v).trim()).filter(Boolean))]; return u.length > 3 ? u.slice(0, 3).join(' / ') + ' …' : u.join(' / '); };
+    const sum = (vals) => { const n = vals.map(v => parseFloat(String(v).replace(/\./g, '').replace(',', '.'))).filter(v => !isNaN(v)); return n.length ? fmt(n.reduce((a, b) => a + b, 0)) : ''; };
+    document.querySelector('#projectsTable tbody').innerHTML = groups.map(g => {
+      const ds = g.rows.map(r => byWbs.get(r.wbs)).filter(Boolean);
+      if (ds.length < 2) return ds.map(d => rowHtml(d, false)).join('');
+      const open = expanded.has(g.key) || ds.some(d => d.p.wbs === editing);
+      const allSel = ds.every(d => selected.has(d.p.wbs));
+      const col = (i) => ds.map(d => d.cells[i]);
+      const nSpec = headers.length;
+      const cells = [
+        `<button type="button" class="pg-tog" data-pg="${esc(g.key)}" aria-expanded="${open}" title="${open ? 'Thu gọn' : 'Xem từng thang'}">${open ? '−' : '+'}</button> <b>${ds.length} thang</b>`,
+        `<b>${esc(g.pn)}</b>`, `<b>${esc(window.ProjGroup ? ProjGroup.name(ds.map(d => d.p)) : ds[0].p.projectName)}</b>`, esc(uniqTxt(col(3))), esc(uniqTxt(col(4))),
+        ...headers.map((h, k) => esc(uniqTxt(col(5 + k)))), esc(sum(col(5 + nSpec))), esc(sum(col(6 + nSpec))),
+      ];
+      return `<tr class="pg-row" data-pgrow="${esc(g.key)}">
+        <td class="chk-col"><input type="checkbox" class="grp-chk" data-ids="${esc(ds.map(d => d.p.wbs).join('\n'))}" ${allSel ? 'checked' : ''} title="Chọn cả ${ds.length} thang"></td>
+        ${cells.map((c, i) => `<td${i === 2 ? ' class="col-name"' : ''}>${c}</td>`).join('')}<td></td></tr>` +
+        (open ? ds.map(d => rowHtml(d, true)).join('') : '');
+    }).join('');
+    document.querySelectorAll('#projectsTable .pg-tog').forEach(b => b.addEventListener('click', () => {
+      if (expanded.has(b.dataset.pg)) expanded.delete(b.dataset.pg); else expanded.add(b.dataset.pg);
+      render();
+    }));
+    document.querySelectorAll('#projectsTable .grp-chk').forEach(chk => chk.addEventListener('change', () => {
+      chk.dataset.ids.split('\n').forEach(id => { if (chk.checked) selected.add(id); else selected.delete(id); });
+      render();
+    }));
 
     document.querySelectorAll('#projectsTable .row-chk').forEach(chk => chk.addEventListener('change', () => {
       if (chk.checked) selected.add(chk.dataset.id); else selected.delete(chk.dataset.id);

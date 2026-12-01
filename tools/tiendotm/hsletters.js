@@ -10,13 +10,15 @@
   const lines = (s) => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
   const NHA_THAU = 'CHI NHÁNH CÔNG TY TNHH SCHINDLER VIỆT NAM TẠI HÀ NỘI';
   const CTY = (I) => I.nhaThau || NHA_THAU;
+  // đầu văn bản: chỉ tên công ty (bỏ "Chi nhánh … tại Hà Nội") để vừa một dòng, không ngắt dòng lửng
+  const CTY_HEAD = (I) => CTY(I).replace(/^\s*chi nhánh\s+/i, '').replace(/\s+tại\s+[^,]*$/i, '').trim().toUpperCase();
   const short = (I) => I.nhaThauNgan || 'Schindler Việt Nam';
 
   // ---------- khung chung ----------
   function header(I, f, subject) {
     const so = f.so || I.soCV || '';
     const top = table([[
-      { runs: [r(CTY(I), { b: true, sz: 11 }), r('\nSố: ' + (so || '……/……'), { sz: 11 })] },
+      { runs: [r(CTY_HEAD(I), { b: true, sz: 11 }), r('\nSố: ' + (so || '……/……'), { sz: 11 })] },
       { runs: [r(ngayVN(f.ngay, I.noiLap || 'Hà Nội'), { i: true, sz: 11 })], align: 'right' },
     ]], { widths: [5200, 3826], border: false });
     const kg = f.kinhGui || I.chuDauTu;
@@ -56,7 +58,7 @@
   // ---------- biên bản (cùng khuôn header/footer; quốc hiệu thay cho phần kính gửi) ----------
   function bbHeader(I, f, title, soKh) {
     return table([[
-      { runs: [r(CTY(I), { b: true, sz: 11 }), r('\n——————', { sz: 11 })], align: 'center', vAlign: 'top' },
+      { runs: [r(CTY_HEAD(I), { b: true, sz: 11 }), r('\n——————', { sz: 11 })], align: 'center', vAlign: 'top' },
       { runs: [r('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { b: true, sz: 11 }), r('\nĐộc lập – Tự do – Hạnh phúc', { b: true, sz: 11 }), r('\n——————', { sz: 11 })], align: 'center', vAlign: 'top' },
     ]], { widths: [4300, 4726], border: false }) +
       p(r(ngayVN(f.ngay, I.noiLap || 'Hà Nội'), { i: true }), { align: 'right' }) +
@@ -597,6 +599,9 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
     const zip = await JSZip.loadAsync(templateBuf);
     const xml = PV && f && f._ed ? PV.applyEdits(compose(def, I, f), f._ed).xml : compose(def, I, f);   // sửa tay trên bản xem trước
     await K.letterheadDocx(zip, xml);
+    // song ngữ Việt – Anh (hsbi.js): dòng tiếng Anh dưới từng đoạn + thu nhỏ chữ cho vừa trang; f._en = bản dịch người dùng chốt
+    const BI = (typeof module !== 'undefined' && module.exports) ? require('./hsbi.js') : root.HsBi;
+    if (f && f._bi && BI) await BI.zip(zip, { user: f._en, headerH: 1800, calib: 0.95 });
     return zip;
   }
   // tên file thống nhất: <CV|BB|RFA|RFI> <số> - <tên văn bản> - <công trình>.docx
