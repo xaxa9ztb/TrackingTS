@@ -1,4 +1,4 @@
-# Quản lý dự án (bản demo)
+# Quản lý dự án
 
 Dành cho **Quản lý dự án và Site Sup**. Thay cho file Excel "Quản lý Lắp đặt NI" — Excel vẫn dùng để
 **nhập / xuất** (cùng 2 sheet, cùng cách trình bày), còn việc cập nhật hằng ngày làm trên ứng dụng.

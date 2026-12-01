@@ -43,6 +43,31 @@
         { key: 'inspect', label: 'Kiểm định (trước khi bàn giao khách hàng)', short: 'Kiểm định' },
         { key: 'handover', label: 'Kế hoạch bàn giao (nếu có)', short: 'Bàn giao' },
     ];
+    // Lọc dự án theo mốc: key = mốc cần xét ('' = bất kỳ mốc nào), cond = tình trạng của mốc đó so với hôm nay t
+    //   next7 / next30: đến hạn trong 7 / 30 ngày tới (chưa xong) · month: rơi vào tháng này · overdue: đã qua chưa xác nhận
+    //   done: đã xác nhận xong · pending: có ngày, chưa xong · nodate: chưa có ngày · '' : chỉ cần mốc có ngày hoặc đã xong
+    const MS_CONDS = [['', 'Có ngày'], ['next7', 'Đến hạn 7 ngày tới'], ['next30', 'Đến hạn 30 ngày tới'], ['month', 'Trong tháng này'],
+        ['overdue', 'Đã qua, chưa xác nhận'], ['pending', 'Có ngày, chưa xong'], ['done', 'Đã xong'], ['nodate', 'Chưa có ngày']];
+    function msMatch(p, key, cond, t) {
+        if (!key && !cond) return true;
+        const plus = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+        const ok = (v) => {
+            v = v || {};
+            const d = v.date || '';
+            switch (cond) {
+                case 'next7': return !!d && !v.done && d >= t && d <= plus(t, 7);
+                case 'next30': return !!d && !v.done && d >= t && d <= plus(t, 30);
+                case 'month': return !!d && d.slice(0, 7) === t.slice(0, 7);
+                case 'overdue': return !!d && !v.done && d < t;
+                case 'pending': return !!d && !v.done;
+                case 'done': return !!v.done;
+                case 'nodate': return !d && !v.done;
+                default: return !!d || !!v.done;
+            }
+        };
+        const keys = key ? [key] : MILESTONES.map(m => m.key);
+        return cond === 'nodate' && !key ? keys.every(k => ok(p[k])) : keys.some(k => ok(p[k]));
+    }
     // Cột sheet "Plan" theo đúng thứ tự file gốc (khớp theo tên cột khi nhập, nên đổi thứ tự cột vẫn đọc được)
     const PLAN_COLUMNS = [
         { h: 'STT', w: 6 },
@@ -624,7 +649,7 @@
         return out.sort((a, b) => a.localeCompare(b, 'vi'));
     }
 
-    const api = { merge, same, applyImport, fix, MODES, parseMode, snapshotProject, baselineOf, variance, allocByProject, subconNames, dayDiff, assignColors, MILESTONES, PLAN_COLUMNS, TENTATIVE_FILL, PALETTE, newProject, emptyData, emptyMs, parseWorkbook, buildWorkbook, matchProject,
+    const api = { merge, same, applyImport, fix, MODES, MS_CONDS, msMatch, parseMode, snapshotProject, baselineOf, variance, allocByProject, subconNames, dayDiff, assignColors, MILESTONES, PLAN_COLUMNS, TENTATIVE_FILL, PALETTE, newProject, emptyData, emptyMs, parseWorkbook, buildWorkbook, matchProject,
         parseMilestone, plain, uid, iso, isISO, addDays, daysBetween, fmtVN, serialToISO, isoToUTCDate, allocRange, isGray };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.PMIO = api;

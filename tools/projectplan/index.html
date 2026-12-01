@@ -26,7 +26,7 @@
 <header class="pp-top">
   <div class="pp-wrap pp-top-in">
     <div class="pp-title">
-      <h1>Quản lý dự án <span class="pp-demo" title="Bản thử nghiệm, chưa áp dụng chính thức">Thử nghiệm</span></h1>
+      <h1>Quản lý dự án</h1>
       <p>Điều phối fitter và lịch trình lắp đặt các dự án</p>
     </div>
     <div class="pp-actions">
@@ -105,6 +105,8 @@
         <select id="planStatus"><option value="open">Đang theo dõi</option><option value="done">Đã hoàn thành</option><option value="all">Tất cả</option></select>
       </label>
       <label class="pp-field-inline">Giám sát <select id="planSup"><option value="">Tất cả</option></select></label>
+      <label class="pp-field-inline" title="Lọc dự án theo một mốc (hàng về, nhận hố, bàn giao…) và tình trạng của mốc đó">Mốc <select id="planMs"><option value="">Tất cả mốc</option></select></label>
+      <select id="planMsCond" aria-label="Tình trạng của mốc"><option value="">— tình trạng —</option></select>
       <button type="button" class="btn" id="planMine" title="Chỉ các dự án do tôi giám sát" hidden>Dự án của tôi</button>
       <div class="seg-btns" role="group" aria-label="Cách xem lịch trình">
         <button type="button" id="planViewSheet" aria-pressed="true" title="Bảng giống sheet Plan trong Excel: mỗi mốc một cột">Bảng</button><button type="button" id="planViewList" aria-pressed="false">Thẻ</button><button type="button" id="planViewGantt" aria-pressed="false">Lịch trình (Gantt)</button><button type="button" id="planViewVar" aria-pressed="false">Sai lệch</button>
@@ -349,10 +351,10 @@
 
 <script src="../../js/xlsx.full.min.js?v=36"></script>
 <script src="../timesheet/labor.js?v=40"></script>
-<script src="pmio.js?v=7"></script>
+<script src="pmio.js?v=8"></script>
 <script src="insights.js?v=2"></script>
 <script src="actual.js?v=2"></script>
 <script src="../../js/rangecal.js?v=2"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

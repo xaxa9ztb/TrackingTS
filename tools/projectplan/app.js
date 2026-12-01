@@ -1,4 +1,4 @@
-// Quản lý dự án (bản demo) — điều phối fitter + lịch trình dự án.
+// Quản lý dự án — điều phối fitter + lịch trình dự án.
 // Dữ liệu lưu trên trình duyệt (localStorage); chia sẻ bằng Xuất / Nhập Excel (pmio.js).
 (function () {
   'use strict';
@@ -741,14 +741,15 @@
     const uniq = []; sups.forEach(s => { if (!uniq.some(u => supKey(u) === supKey(s))) uniq.push(s); });
     $('planSup').innerHTML = '<option value="">Tất cả</option>' + uniq.sort((a, b) => a.localeCompare(b, 'vi')).map(s => `<option value="${esc(supKey(s))}">${esc(s)}</option>`).join('');
     $('planSup').value = uniq.some(s => supKey(s) === sup) ? sup : '';
-    const list = data.projects.filter(p => (st === 'all' || (st === 'done' ? p.done : !p.done)) &&
+    const msKey = $('planMs').value, msCond = $('planMsCond').value;
+    const list = data.projects.filter(p => (st === 'all' || (st === 'done' ? p.done : !p.done)) && P.msMatch(p, msKey, msCond, t) &&
       (!$('planSup').value || supKey(p.supervisor) === $('planSup').value) &&
       (!q || P.plain([p.name, p.address, p.supervisor, p.teamPlan, p.note, p.wbs, (p.aliases || []).join(' ')].join(' ')).includes(q)))
       .sort((a, b) => (a.fromGrid - b.fromGrid) || nextDate(a, t).localeCompare(nextDate(b, t)) || a.name.localeCompare(b.name, 'vi'));
 
     // sắp tới 14 ngày + đã qua chưa xác nhận
     const ev = [];
-    data.projects.filter(p => !p.done).forEach(p => P.MILESTONES.forEach(m => {
+    data.projects.filter(p => !p.done).forEach(p => P.MILESTONES.filter(m => !msKey || m.key === msKey).forEach(m => {
       const v = p[m.key];
       if (v.date && !v.done && v.date <= P.addDays(t, 14) && (v.date >= t || LATE_KEYS.includes(m.key))) ev.push({ p, m, d: v.date, late: v.date < t });
     }));
@@ -906,7 +907,9 @@
   $('planList').addEventListener('click', (e) => { const r = e.target.closest('[data-p]'); if (r) openProject(r.dataset.p); });
   $('planList').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-p]')) openProject(e.target.dataset.p); });
   $('upcoming').addEventListener('click', (e) => { const r = e.target.closest('[data-p]'); if (r) openProject(r.dataset.p); });
-  ['planSearch', 'planStatus', 'planSup'].forEach(id => $(id).addEventListener('input', renderPlan));
+  $('planMs').innerHTML = '<option value="">Tất cả mốc</option>' + P.MILESTONES.map(m => `<option value="${m.key}">${esc(m.short)}</option>`).join('');
+  $('planMsCond').innerHTML = '<option value="">— tình trạng —</option>' + P.MS_CONDS.filter(c => c[0]).map(c => `<option value="${c[0]}">${esc(c[1])}</option>`).join('');
+  ['planSearch', 'planStatus', 'planSup', 'planMs', 'planMsCond'].forEach(id => $(id).addEventListener('input', renderPlan));
 
 
   // ================= THỰC TẾ & BÁM KẾ HOẠCH =================
