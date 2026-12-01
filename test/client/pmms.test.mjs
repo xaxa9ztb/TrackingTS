@@ -26,3 +26,22 @@ test('lọc theo mốc + tình trạng mốc', () => {
   assert.deepEqual(f('', 'month'), [0], 'tháng 12');
   assert.ok(P.MS_CONDS.length >= 7);
 });
+
+test('Điều phối nhân sự tách khỏi Lịch trình: tên chỉ có trong lưới nhân sự = công việc riêng (task), không vào sheet Plan; có trong Plan thì thành dự án', () => {
+  const d = P.emptyData();
+  const a = P.newProject({ name: 'Dự án A', wbs: 'W-1' }), g = P.newProject({ name: 'Sửa chữa kho', fromGrid: true });
+  d.projects.push(a, g); d.fitters.push({ id: 'f1', name: 'Thợ 1' }); d.alloc.f1 = { '2026-12-01': { p: g.id }, '2026-12-02': { p: a.id } };
+  P.fix(d);
+  assert.equal(g.task, true); assert.equal(g.fromGrid, undefined);
+  assert.equal(a.task, undefined);
+  // nhập Plan "thay toàn bộ" không xoá công việc riêng; Plan có đúng tên công việc → thành dự án
+  const imp = P.emptyData(); const ip = P.newProject({ name: 'Sửa chữa kho', address: 'Kho 1' }); imp.projects.push(ip);
+  const r = P.applyImport(d, imp, { plan: true, grid: false, mode: 'replace' });
+  const g2 = r.data.projects.find(p => p.name === 'Sửa chữa kho');
+  assert.ok(g2 && !g2.task, 'có trong Plan → dự án của Lịch trình');
+  const d2 = P.emptyData(); const t2 = P.newProject({ name: 'Việc lặt vặt', task: true }); d2.projects.push(t2);
+  const r2 = P.applyImport(d2, P.emptyData(), { plan: true, grid: false, mode: 'replace' });
+  assert.ok(r2.data.projects.some(p => p.id === t2.id), 'không xoá công việc riêng khi thay Plan');
+  const app = require('node:fs').readFileSync(new URL('../../tools/projectplan/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("P.newProject({ name: newName, task: true })") && app.includes('const list = plans().filter('));
+});

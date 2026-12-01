@@ -74,3 +74,10 @@ Dành cho **Quản lý dự án và Site Sup**. Thay cho file Excel "Quản lý 
 ## Kiểm thử
 `pmio.js` chạy được trong Node (`module.exports`) để thử với file thật mà không cần trình duyệt.
 **Không commit file dữ liệu thật** (`.gitignore` đã chặn `*.xlsx`).
+
+## Điều phối nhân sự ↔ Lịch trình dự án (độc lập)
+- `data.projects` gồm **dự án của Lịch trình** và **công việc riêng của điều phối** (`task: true`). Công việc riêng chỉ hiện ở lưới điều phối (và sheet *Nhân sự* khi xuất Excel), **không** ở Lịch trình, Phân tích, sheet *Plan*.
+- Hộp phân công: chọn dự án trong Lịch trình (liên kết) hoặc **＋ Công việc mới** / từ dữ liệu dự án chung → tạo công việc riêng; tick *Đưa vào Lịch trình dự án* để chuyển thành dự án.
+- Bản cũ: tên chỉ có trong lưới nhân sự (`fromGrid`) tự chuyển thành công việc riêng (`pmio.fix`); nhập Plan có đúng tên đó thì thành dự án.
+- Lịch trình lọc theo mốc + tình trạng mốc: `pmio.msMatch(p, key, cond, today)`.
+

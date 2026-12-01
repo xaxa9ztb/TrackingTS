@@ -191,6 +191,8 @@
   });
   $('btnSave').addEventListener('click', () => { clearTimeout(saveTimer); push(); });
   const byId = () => { const m = {}; data.projects.forEach(p => { m[p.id] = p; }); return m; };
+  // Lịch trình dự án chỉ gồm DỰ ÁN; "công việc riêng" (task) tạo ở Điều phối nhân sự không tự vào lịch trình
+  const plans = () => data.projects.filter(p => !p.task);
   // thay đổi có Hoàn tác (lastSnap: để thông báo riêng sau đó vẫn hoàn tác được)
   let lastSnap = null;
   function commit(msg, mutate) {
@@ -431,13 +433,18 @@
 
   // ---------- hộp thoại phân công ----------
   let asCtx = null;
+  // ô "Đưa vào Lịch trình": chỉ hiện khi đang chọn công việc riêng / tạo công việc mới
+  function promoteUi() { const v = $('asProject').value, p = byId()[v]; $('asPromoteWrap').hidden = !(v === '__new' || v === '__shared' || (p && p.task)); }
   function projectOptions(sel) {
-    const open = data.projects.filter(p => !p.done || p.id === sel).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    const byName = (a, b) => a.name.localeCompare(b.name, 'vi');
+    const open = plans().filter(p => !p.done || p.id === sel).sort(byName);
+    const tasks = data.projects.filter(p => p.task && (!p.done || p.id === sel)).sort(byName);
     const label = (p) => esc(p.name) + (p.wbs ? ' · ' + esc(p.wbs) : '');
-    return '<option value="">— chọn dự án —</option>' +
-      (SHARED.length ? `<option value="__shared">🔎 Chọn từ dữ liệu dự án chung (${SHARED.length})…</option>` : '') +
-      (open.length ? `<optgroup label="Dự án đang theo dõi">${open.map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join('')}</optgroup>` : '') +
-      '<option value="__new">＋ Dự án mới (nhập tay)…</option>';
+    return '<option value="">— chọn dự án / công việc —</option>' +
+      (open.length ? `<optgroup label="Dự án trong Lịch trình (liên kết)">${open.map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join('')}</optgroup>` : '') +
+      (tasks.length ? `<optgroup label="Công việc riêng của điều phối">${tasks.map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join('')}</optgroup>` : '') +
+      (SHARED.length ? `<option value="__shared">🔎 Từ dữ liệu dự án chung (${SHARED.length})… — tạo công việc riêng</option>` : '') +
+      '<option value="__new">＋ Công việc mới (nhập tay, không đưa vào Lịch trình)…</option>';
   }
   // dự án chung (Thống kê giờ công) chọn trong ô tìm kiếm: "WBS — Tên"
   function pickedShared() {
@@ -459,7 +466,7 @@
     $('asFitter').value = ctx.f || data.fitters[0].id;
     $('asProject').innerHTML = projectOptions(ctx.edit && ctx.edit.p);
     $('asProject').value = ctx.edit ? ctx.edit.p : (ui.lastProject && byId()[ui.lastProject] ? ui.lastProject : '');
-    $('asNewWrap').hidden = true; $('asNewName').value = '';
+    $('asNewWrap').hidden = true; $('asNewName').value = ''; $('asPromote').checked = false; promoteUi();
     $('asSharedWrap').hidden = true; $('asShared').value = ''; $('asSharedHint').textContent = '';
     $('asFrom').value = ctx.from; $('asTo').value = ctx.to;
     renderCal();
@@ -509,7 +516,7 @@
   document.querySelectorAll('input[name=asStatus]').forEach(r => r.addEventListener('change', assignWarn));
   $('asProject').addEventListener('change', () => {
     const v = $('asProject').value, n = v === '__new', sh = v === '__shared';
-    $('asNewWrap').hidden = !n; $('asSharedWrap').hidden = !sh;
+    $('asNewWrap').hidden = !n; $('asSharedWrap').hidden = !sh; promoteUi();
     if (n) $('asNewName').focus();
     if (sh) { asSharedHint(); $('asShared').focus(); }
   });
@@ -547,19 +554,22 @@
     if (P.daysBetween(a, b).length > 366) { $('asWarn').textContent = 'Khoảng ngày quá dài (tối đa 1 năm).'; return; }
     let pid = $('asProject').value;
     const newName = $('asNewName').value.trim();
-    if (!pid || (pid === '__new' && !newName)) { $('asWarn').textContent = pid === '__new' ? 'Nhập tên dự án mới.' : 'Chọn dự án.'; (pid === '__new' ? $('asNewName') : $('asProject')).focus(); return; }
+    if (!pid || (pid === '__new' && !newName)) { $('asWarn').textContent = pid === '__new' ? 'Nhập tên công việc mới.' : 'Chọn dự án hoặc công việc.'; (pid === '__new' ? $('asNewName') : $('asProject')).focus(); return; }
     const sx = pid === '__shared' ? pickedShared() : null;
     if (pid === '__shared' && !sx) { $('asWarn').textContent = 'Chọn một dự án trong danh sách gợi ý (gõ WBS hoặc tên).'; $('asShared').focus(); return; }
     const t = document.querySelector('input[name=asStatus]:checked').value === '1';
     const skip = $('asSkipSun').checked;
     const fname = data.fitters.find(f => f.id === fid).name;
     commit(null, () => {
-      if (pid === '__new') { const p = P.newProject({ name: newName }); data.projects.push(p); P.assignColors(data.projects); pid = p.id; }
+      if (pid === '__new') { const p = P.newProject({ name: newName, task: true }); data.projects.push(p); P.assignColors(data.projects); pid = p.id; }
       if (sx) {   // dự án từ dữ liệu chung: dùng dự án đã theo dõi cùng WBS, chưa có thì thêm mới (điền sẵn tên, WBS, thông số thang)
         let p = data.projects.find(x => x.wbs && P.plain(x.wbs) === P.plain(sx.wbs));
-        if (!p) { p = P.newProject({ name: sx.projectName || sx.wbs, wbs: sx.wbs }); fillProject(p, sx, false); data.projects.push(p); P.assignColors(data.projects); }
+        if (!p) { p = P.newProject({ name: sx.projectName || sx.wbs, wbs: sx.wbs, task: true }); fillProject(p, sx, false); data.projects.push(p); P.assignColors(data.projects); }
         else if (p.done) p.done = false;
         pid = p.id;
+      }
+      if (!$('asPromoteWrap').hidden && $('asPromote').checked) {   // người dùng chủ động đưa vào Lịch trình
+        const pp = byId()[pid]; if (pp && pp.task) delete pp.task;
       }
       const m = data.alloc[fid] || (data.alloc[fid] = {});
       if (asCtx.edit) { const om = data.alloc[asCtx.f] || {}; P.daysBetween(asCtx.edit.from, asCtx.edit.to).forEach(d => { delete om[d]; }); }
@@ -736,20 +746,20 @@
   const modeBadge = (p) => !p.mode ? '' : `<span class="badge mode-${p.mode}">${P.MODES[p.mode]}${p.mode !== 'in' && p.subcon ? ': ' + esc(p.subcon) : ''}</span>`;
   function renderPlan() {
     const t = today(), q = P.plain($('planSearch').value), st = $('planStatus').value, sup = $('planSup').value;
-    const sups = [...new Set(data.projects.map(p => (p.supervisor || '').trim()).filter(Boolean).map(s => s.replace(/\s+/g, ' ')))];
+    const sups = [...new Set(plans().map(p => (p.supervisor || '').trim()).filter(Boolean).map(s => s.replace(/\s+/g, ' ')))];
     const supKey = (s) => P.plain(s);
     const uniq = []; sups.forEach(s => { if (!uniq.some(u => supKey(u) === supKey(s))) uniq.push(s); });
     $('planSup').innerHTML = '<option value="">Tất cả</option>' + uniq.sort((a, b) => a.localeCompare(b, 'vi')).map(s => `<option value="${esc(supKey(s))}">${esc(s)}</option>`).join('');
     $('planSup').value = uniq.some(s => supKey(s) === sup) ? sup : '';
     const msKey = $('planMs').value, msCond = $('planMsCond').value;
-    const list = data.projects.filter(p => (st === 'all' || (st === 'done' ? p.done : !p.done)) && P.msMatch(p, msKey, msCond, t) &&
+    const list = plans().filter(p => (st === 'all' || (st === 'done' ? p.done : !p.done)) && P.msMatch(p, msKey, msCond, t) &&
       (!$('planSup').value || supKey(p.supervisor) === $('planSup').value) &&
       (!q || P.plain([p.name, p.address, p.supervisor, p.teamPlan, p.note, p.wbs, (p.aliases || []).join(' ')].join(' ')).includes(q)))
       .sort((a, b) => (a.fromGrid - b.fromGrid) || nextDate(a, t).localeCompare(nextDate(b, t)) || a.name.localeCompare(b.name, 'vi'));
 
     // sắp tới 14 ngày + đã qua chưa xác nhận
     const ev = [];
-    data.projects.filter(p => !p.done).forEach(p => P.MILESTONES.filter(m => !msKey || m.key === msKey).forEach(m => {
+    plans().filter(p => !p.done).forEach(p => P.MILESTONES.filter(m => !msKey || m.key === msKey).forEach(m => {
       const v = p[m.key];
       if (v.date && !v.done && v.date <= P.addDays(t, 14) && (v.date >= t || LATE_KEYS.includes(m.key))) ev.push({ p, m, d: v.date, late: v.date < t });
     }));
@@ -769,7 +779,7 @@
     $('planList').hidden = gv || vv; $('planGantt').hidden = !gv; $('planVar').hidden = !vv; $('upcoming').hidden = gv || vv || sv;
     $('blBar').hidden = !gv && !vv; renderBlBar();
     if (vv) { renderVar(list.filter(p => !p.fromGrid || p.wbs || P.MILESTONES.some(m => p[m.key].date))); return; }
-    $('planMine').hidden = !data.projects.some(isMine);
+    $('planMine').hidden = !plans().some(isMine);
     if (gv) { if (list.length) renderGantt(list.filter(p => !p.fromGrid || p.wbs || P.MILESTONES.some(m => p[m.key].date))); else $('planGantt').innerHTML = '<p class="pp-empty">Không có dự án phù hợp.</p>'; return; }
     if (!list.length) { $('planList').innerHTML = '<p class="pp-empty">Không có dự án phù hợp.</p>'; return; }
     if (ui.planView === 'sheet') { renderSheet(list, t); return; }
@@ -900,7 +910,7 @@
   const myName = () => { const s = typeof Session !== 'undefined' ? Session.current() : null; return s && s.name ? P.plain(s.name) : ''; };
   const isMine = (p) => { const n = myName(); return !!n && !!p.supervisor && (P.plain(p.supervisor) === n || n.endsWith(' ' + P.plain(p.supervisor)) || P.plain(p.supervisor).endsWith(' ' + n)); };
   $('planMine').addEventListener('click', () => {
-    const mine = data.projects.find(isMine); if (!mine) { toast('Không thấy dự án nào ghi giám sát là tên của bạn.'); return; }
+    const mine = plans().find(isMine); if (!mine) { toast('Không thấy dự án nào ghi giám sát là tên của bạn.'); return; }
     $('planSup').value = P.plain(mine.supervisor); renderPlan();
   });
 
@@ -1110,7 +1120,7 @@
   }
   const FIELD_VN = { liftType: 'loại thang', stops: 'số điểm dừng', load: 'tải trọng', travel: 'hành trình', liftCount: 'số lượng', supervisor: 'giám sát' };
   function autofillAll(announce) {
-    const todo = data.projects.map(p => ({ p, x: p.wbs ? sharedByWbs(p.wbs) : null })).filter(o => o.x && Object.keys(specsOf(o.x)).some(k => isEmptyVal(o.p[k]) && specsOf(o.x)[k] !== undefined));
+    const todo = plans().map(p => ({ p, x: p.wbs ? sharedByWbs(p.wbs) : null })).filter(o => o.x && Object.keys(specsOf(o.x)).some(k => isEmptyVal(o.p[k]) && specsOf(o.x)[k] !== undefined));
     if (!todo.length) { if (announce) toast('Mọi dự án đã liên kết WBS đều đủ thông số thang.'); return 0; }
     commit(`Đã tự điền thông số thang cho ${todo.length} dự án từ dữ liệu dự án chung.`, () => { todo.forEach(o => fillProject(o.p, o.x, false)); });
     return todo.length;
@@ -1562,7 +1572,7 @@
   }
   function renderLook(box, t) {
     const w0 = IN.mondayOf(t), items = IN.lookahead(data, t, 3);
-    const pend = data.projects.some(p => (p.cm || []).some(c => c.ok == null && p[c.k] && p[c.k].done));
+    const pend = plans().some(p => (p.cm || []).some(c => c.ok == null && p[c.k] && p[c.k].done));
     if (pend) setTimeout(() => commit(null, () => IN.autoClose(data, t)), 0);
     const weeks = [0, 1, 2].map(i => P.addDays(w0, i * 7));
     const preChips = (it) => it.pre.map(q => `<button type="button" class="pre ${q.ok ? 'ok' : 'no'}" data-pre="${esc(it.pid)}|${q.k}" title="${q.ok ? 'Đã sẵn sàng' : 'Chưa sẵn sàng — bấm để đánh dấu đã sẵn sàng'}">${q.ok ? '✓' : '✗'} ${esc(q.label)}</button>`).join('');
@@ -1606,7 +1616,7 @@
         <h2>Báo cáo tiến độ lắp đặt — tuần ${dm(r.week)} – ${dm(r.weekEnd)}/${r.week.slice(0, 4)}</h2>
         <p class="hint">Lập ngày ${P.fmtVN(t)}${byName() ? ' · ' + esc(byName()) : ''}</p>
         <div class="rp-kpi">
-          <div><b>${data.projects.filter(p => !p.done).length}</b><span>dự án đang theo dõi</span></div>
+          <div><b>${plans().filter(p => !p.done).length}</b><span>dự án đang theo dõi</span></div>
           <div class="${r.late.length ? 'bad' : ''}"><b>${r.late.length}</b><span>trễ so với baseline</span></div>
           <div><b>${r.overdue.length}</b><span>mốc quá hạn chưa xác nhận</span></div>
           <div><b>${L ? (L.util == null ? '—' : L.util + '%') : '—'}</b><span>tải fitter tuần này</span></div>

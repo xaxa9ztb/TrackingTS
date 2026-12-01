@@ -162,14 +162,15 @@
   <form method="dialog" id="formAssign">
     <h2 id="asTitle">Phân công</h2>
     <label class="fld">Fitter <select id="asFitter" required></select></label>
-    <label class="fld">Dự án
+    <label class="fld">Dự án / công việc
       <select id="asProject" required></select>
     </label>
-    <label class="fld" id="asNewWrap" hidden>Tên dự án mới <input id="asNewName" type="text" autocomplete="off"></label>
+    <label class="fld" id="asNewWrap" hidden>Tên công việc mới <input id="asNewName" type="text" autocomplete="off"></label>
     <label class="fld" id="asSharedWrap" hidden>Tìm trong dữ liệu dự án chung (gõ WBS hoặc tên)
       <input id="asShared" type="search" list="sharedProjects" autocomplete="off" placeholder="vd: E-1234 hoặc tên công trình">
       <span class="hint" id="asSharedHint"></span>
     </label>
+    <label class="chk" id="asPromoteWrap" hidden><input type="checkbox" id="asPromote"> Đưa vào <b>Lịch trình dự án</b> (thành dự án để theo dõi mốc hàng về, nhận hố, bàn giao…) — không tick: chỉ là công việc riêng của điều phối</label>
     <div class="fld"><span>Thời gian <small class="rc-help">— chạm ngày bắt đầu rồi ngày kết thúc</small></span>
       <div id="asCal" aria-label="Chọn khoảng ngày"></div>
       <input type="hidden" id="asFrom"><input type="hidden" id="asTo">
@@ -350,7 +351,7 @@
 <div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button type="button" id="toastAct" hidden></button><button type="button" id="toastX" aria-label="Đóng thông báo">✕</button></div>
 
 <script src="../../js/xlsx.full.min.js?v=36"></script>
-<script src="../timesheet/labor.js?v=40"></script>
+<script src="../timesheet/labor.js?v=41"></script>
 <script src="pmio.js?v=8"></script>
 <script src="insights.js?v=2"></script>
 <script src="actual.js?v=2"></script>
