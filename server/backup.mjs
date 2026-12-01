@@ -109,7 +109,7 @@ async function drive(h, env, payload) {
     r = await doFetch(String(env.BACKUP_DRIVE_URL).trim(), { method: 'POST', headers: { 'content-type': 'application/json' }, redirect: 'follow',
       body: JSON.stringify({ ...payload, token: String(env.BACKUP_DRIVE_TOKEN).trim() }) });
   } catch (e) { throw new h.HttpError(502, 'Không kết nối được Google Drive (Apps Script)'); }
-  const body = await r.text().catch(() => '');
+  const body = typeof r.text === 'function' ? await r.text().catch(() => '') : JSON.stringify(await r.json().catch(() => null));
   let d = null; try { d = JSON.parse(body); } catch (e) { /* không phải JSON */ }
   if (!r.ok || !d) throw new h.HttpError(502, 'Google Drive (Apps Script) trả lời không hợp lệ — ' + gasHint(r.status, body));
   if (d.error) throw new h.HttpError(502, 'Google Drive: ' + d.error);

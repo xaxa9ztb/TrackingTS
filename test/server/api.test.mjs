@@ -2552,6 +2552,10 @@ test('Sao lưu & khôi phục toàn bộ dữ liệu: chỉ Admin; đọc từng
     if (b.action === 'get') { const f = store.find(x => x.id === b.id); return { ok: true, json: async () => (f ? { name: f.name, b64: f.b64 } : { error: 'Không tìm thấy bản sao lưu' }) }; }
     return { ok: true, json: async () => ({ error: 'Thao tác không hợp lệ' }) };
   };
+  { const { gasHint } = await import('../../server/backup.mjs');
+    assert.match(gasHint(200, '<html><title>Google Accounts</title>Sign in</html>'), /Anyone|Bất kỳ ai/);
+    assert.match(gasHint(404, ''), /\/exec|địa chỉ/);
+    assert.match(gasHint(200, '<html>Script function not found: doPost</html>'), /doPost/); }
   const DRV = { BACKUP_DRIVE_URL: 'https://script.google.com/macros/s/ABCDEFGHIJKLMNOPQRSTUVWXYZ/exec', BACKUP_DRIVE_TOKEN: 'tok-0123456789abcdefghijklmn', BACKUP_FETCH: fakeGas };
   assert.equal((await call('GET', '/api/admin/backup/tables', { email: A, envOver: DRV })).data.drive, true);
   const { gzipSync, gunzipSync } = await import('node:zlib');
