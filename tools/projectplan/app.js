@@ -167,8 +167,16 @@
     try { [EE, SHARED] = await Promise.all([DB.getAll('employees'), DB.getAll('projects')]); EE = EE || []; SHARED = SHARED || []; } catch (e) { EE = []; SHARED = []; }
     $('eeNames').innerHTML = EE.filter(e => FITTER_RE.test(P.plain(e.position)))
       .map(e => `<option value="${esc(e.fullName + ' · ' + e.empId)}">${esc(e.position)}</option>`).join('');
-    $('sharedProjects').innerHTML = SHARED.slice(0, 3000).map(x => `<option value="${esc(x.wbs + ' — ' + x.projectName)}">`).join('');
+    // dự án nhiều thang (cùng Project Number) có thêm 1 lựa chọn "PN … — tên (n thang)" để liên kết cả dự án
+    const grp = PG ? PG.groups(SHARED).filter(g => g.rows.length > 1) : [];
+    $('sharedProjects').innerHTML = grp.slice(0, 1500).map(g => `<option value="${esc('PN ' + g.pn + ' — ' + PG.name(g.rows) + ' (' + g.rows.length + ' thang)')}">`).join('') +
+      SHARED.slice(0, 3000).map(x => `<option value="${esc(x.wbs + ' — ' + x.projectName)}">`).join('');
   }
+  // ---- gom theo Project Number (js/projgroup.js): các thang (WBS) cùng Project Number là một dự án ----
+  const PG = window.ProjGroup;
+  const grpRows = (p) => (PG && p && p.wbs ? PG.siblings(SHARED, p.wbs) : []);
+  const grpText = (p) => { const r = grpRows(p); return r.length ? PG.text(PG.summary(r)) : ''; };
+  const grpHtml = (p) => { const t = grpText(p); return t ? `<div class="pg-sum" title="Tóm tắt từ dữ liệu dự án chung (các thang cùng Project Number)">${esc(t)}</div>` : ''; };
   const eeById = (id) => EE.find(e => P.plain(e.empId) === P.plain(id));
   function renderShared() {
     const ok = typeof Cloud !== 'undefined' && Cloud.configured();
@@ -789,7 +797,7 @@
     list.forEach((p, i) => {
       if (p.fromGrid && (i === 0 || !list[i - 1].fromGrid)) h += grpRow;
       h += `<tr class="row" data-p="${esc(p.id)}" tabindex="0">
-        <td><div class="pn"><i class="sw" style="background:${safeColor(p.color)}"></i>${esc(p.name)}</div><div class="sub">${esc(p.address)}${p.wbs ? ` · <span class="${SHARED.length && !sharedByWbs(p.wbs) ? 'badge warn' : ''}" title="${SHARED.length && !sharedByWbs(p.wbs) ? 'WBS không có trong danh sách dự án chung' : 'WBS'}">${esc(p.wbs)}</span>` : ''}</div>${badges(p)}</td>
+        <td><div class="pn"><i class="sw" style="background:${safeColor(p.color)}"></i>${esc(p.name)}</div>${grpHtml(p)}<div class="sub">${esc(p.address)}${p.wbs ? ` · <span class="${SHARED.length && !sharedByWbs(p.wbs) ? 'badge warn' : ''}" title="${SHARED.length && !sharedByWbs(p.wbs) ? 'WBS không có trong danh sách dự án chung' : 'WBS'}">${esc(p.wbs)}</span>` : ''}</div>${badges(p)}</td>
         <td>${p.liftCount ? `<b>${esc(p.liftCount)} × ${esc(p.liftType)}</b>` : esc(p.liftType)}<div class="sub">${esc(liftInfo(p))}</div></td>
         <td>${msDl(p, ['factory', 'port', 'arrival'], t)}${p.transport ? `<div class="sub">${esc(p.transport)}</div>` : ''}</td>
         <td>${msDl(p, ['shaftReady', 'ownerStart', 'teamStart', 'mechDone', 'testReady', 'sais', 'inspect', 'handover'].filter(k => !['mechDone', 'testReady', 'sais', 'inspect'].includes(k) || p[k].date || p[k].done), t)}</td>
@@ -799,7 +807,7 @@
     h += '</tbody></table><div class="pl-cards">';
     list.forEach((p, i) => {
       if (p.fromGrid && (i === 0 || !list[i - 1].fromGrid)) h += `<p class="grp-card"><b>Tên chỉ có trong lưới nhân sự (${gridOnly})</b> — bấm để bổ sung thông tin hoặc gộp.</p>`;
-      h += `<div class="pl-card" data-p="${esc(p.id)}" tabindex="0" role="button"><div class="pn"><i class="sw" style="background:${safeColor(p.color)}"></i>${esc(p.name)}</div>
+      h += `<div class="pl-card" data-p="${esc(p.id)}" tabindex="0" role="button"><div class="pn"><i class="sw" style="background:${safeColor(p.color)}"></i>${esc(p.name)}</div>${grpHtml(p)}
         <div class="sub">${esc(p.address)}${p.supervisor ? ' · GS: ' + esc(p.supervisor) : ''}</div>${badges(p)}
         <div class="sub">${p.liftCount ? esc(p.liftCount) + ' × ' + esc(p.liftType) + ' · ' : ''}${esc(liftInfo(p))}</div>
         ${msDl(p, ['arrival', 'shaftReady', 'teamStart', 'handover'], t)}
@@ -836,7 +844,7 @@
       const team = [p.teamPlan ? esc(p.teamPlan) : '', fittersOf(p, t)].filter(Boolean).join(' ');
       return grp + `<tr class="row${p.done ? ' is-done' : ''}" data-p="${esc(p.id)}" tabindex="0">
         <td class="c-no">${++n}</td>
-        <td class="c-name"><div class="pn"><i class="sw" style="background:${safeColor(p.color)}"></i><span>${esc(p.name)}</span></div>${p.wbs ? `<div class="sub">${esc(p.wbs)}</div>` : ''}${p.fromGrid ? '<span class="badge" title="Tên ngắn trong sheet Nhân sự, chưa có trong Plan">Chỉ có trong lưới nhân sự</span>' : ''}</td>
+        <td class="c-name"><div class="pn"><i class="sw" style="background:${safeColor(p.color)}"></i><span>${esc(p.name)}</span></div>${p.wbs ? `<div class="sub">${esc(p.wbs)}</div>` : ''}${grpHtml(p)}${p.fromGrid ? '<span class="badge" title="Tên ngắn trong sheet Nhân sự, chưa có trong Plan">Chỉ có trong lưới nhân sự</span>' : ''}</td>
         <td class="c-addr" title="${esc(p.address)}">${esc(p.address)}</td>
         <td class="c-s">${p.province === true ? 'Có' : p.province === false ? 'Không' : ''}</td>
         <td class="c-s">${esc(p.liftCount)}</td><td class="c-m">${esc(p.liftType)}</td><td class="c-m">${esc(p.travel)}</td><td class="c-m">${esc(load)}</td><td class="c-s">${esc(p.stops)}</td>
@@ -932,7 +940,8 @@
   const shiftMonth = (m, n) => { const [y, mo] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1); };
   const pctCls = (v) => (v == null ? '' : v >= 90 ? 'g' : v >= 70 ? 'a' : 'r');
   const pctTxt = (v) => (v == null ? '—' : String(v).replace('.', ',') + '%');
-  const wbsMap = () => { const m = {}; data.projects.forEach(p => { if (p.wbs) m[A.norm(p.wbs)] = p; }); return m; };
+  // WBS → dự án: dự án liên kết 1 thang thì cả các thang cùng Project Number cũng tính vào dự án đó
+  const wbsMap = () => { const m = {}; data.projects.forEach(p => { if (!p.wbs) return; grpRows(p).forEach(r => { if (r.wbs && !m[A.norm(r.wbs)]) m[A.norm(r.wbs)] = p; }); }); data.projects.forEach(p => { if (p.wbs) m[A.norm(p.wbs)] = p; }); return m; };
 
   async function loadActualRows(force) {
     if (typeof DB === 'undefined') { act.rows = []; return; }
@@ -1078,13 +1087,17 @@
   function sharedHint(w) {
     const x = w ? sharedByWbs(w) : null;
     $('pjSharedHint').textContent = !w ? (SHARED.length ? 'Liên kết với dự án trong dữ liệu chung để điền sẵn tên, WBS, loại thang.' : '')
-      : x ? `Đã liên kết: ${x.wbs} — ${x.projectName}${x.customer ? ' · ' + x.customer : ''}` : (SHARED.length ? `WBS ${w} không có trong danh sách dự án chung.` : '');
+      : x ? `Đã liên kết: ${x.wbs} — ${x.projectName}${x.customer ? ' · ' + x.customer : ''}${grpText({ wbs: x.wbs }) ? ' · ' + grpText({ wbs: x.wbs }) : ''}` : (SHARED.length ? `WBS ${w} không có trong danh sách dự án chung.` : '');
   }
   $('pjShared').addEventListener('change', () => {
-    const v = $('pjShared').value, w = v.split(' — ')[0].trim(), x = sharedByWbs(w);
+    const v = $('pjShared').value, head = v.split(' — ')[0].trim();
+    const gr = PG && /^PN /.test(head) ? PG.byNumber(SHARED, head.slice(3)) : [];
+    const x = gr.length ? gr[0] : sharedByWbs(head);
     if (!x) return;
     $('pj_wbs').value = x.wbs;
-    if (!$('pj_name').value.trim() || (data.projects.find(p => p.id === pjId) || {}).fromGrid) $('pj_name').value = x.projectName;
+    const rows = grpRows(x), gname = rows.length > 1 ? PG.name(rows) : x.projectName;   // tên dự án = tên chung của các thang cùng Project Number
+    if (!$('pj_name').value.trim() || (data.projects.find(p => p.id === pjId) || {}).task) $('pj_name').value = gname;
+    if (rows.length > 1 && !$('pj_liftCount').value.trim()) $('pj_liftCount').value = rows.length;
     if (!$('pj_liftType').value.trim() && x.productLine) $('pj_liftType').value = x.productLine;
     if (!$('pj_supervisor').value.trim() && x.supervisor) $('pj_supervisor').value = x.supervisor;
     fillDialog(x, false);
