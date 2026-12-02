@@ -59,6 +59,9 @@ Dành cho **Quản lý dự án và Site Sup**. Thay cho file Excel "Quản lý 
   *Có phải dự án … ?* khi tên khớp duy nhất. Menu ⋯ → *Điền thông số thang từ dữ liệu dự án chung* để làm hàng loạt.
   (Cột thông số của dự án chung được nhận theo **từ khoá** — stops / điểm dừng, load / tải trọng, travel / hành trình, qty / số lượng.)
 
+## Xuất Excel bảng Lịch trình đang xem
+- Nút **⬇ Xuất Excel** ở thanh công cụ Lịch trình: `PMIO.buildPlanTable` — đúng danh sách đã lọc + sắp xếp (`planLast`), mô tả bộ lọc, mốc là ngày thật tô màu (xong / quá hạn / 7 ngày / cần kiểm tra), ghi chú mốc = chú thích ô, có AutoFilter.
+
 ## Subcon RFQ (`rfq.js`) — tab *Subcon RFQ*
 - Yêu cầu báo giá lắp đặt gửi nhà thầu phụ theo mẫu *RFQ Submission Template* + *Cost allocation*. Lưu ở `data.rfqs` (gộp theo id như baseline / subcon; máy chủ `pmStore` lưu kèm).
 - Tạo từ dự án trong Lịch trình hoặc dự án chung: bảng thang lấy từ các WBS cùng Project Number (`unitsFromShared`: gộp thang cùng toà, dòng sản phẩm, tải trọng, điểm dừng, hành trình; mã thang P1-P2).

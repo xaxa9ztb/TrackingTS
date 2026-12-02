@@ -773,6 +773,7 @@
       (!q || P.plain([p.name, p.address, p.supervisor, p.teamPlan, p.note, p.wbs, (p.aliases || []).join(' ')].join(' ')).includes(q)))
       .sort((a, b) => (a.fromGrid - b.fromGrid) || (sort === 'name' ? a.name.localeCompare(b.name, 'vi') : sort === 'asc' || sort === 'desc' ? byMs(a, b) || a.name.localeCompare(b.name, 'vi') : nextDate(a, t).localeCompare(nextDate(b, t)) || a.name.localeCompare(b.name, 'vi')));
     planSortInfo = { msKey, range, sort, per, n: list.length };
+    planLast = list;
 
     // sắp tới 14 ngày + đã qua chưa xác nhận
     const ev = [];
@@ -836,6 +837,39 @@
     return '<td class="c-ms"></td>';
   }
   let planSortInfo = {};
+  let planLast = [];
+  // ---- xuất bảng Lịch trình đang xem ra Excel: đúng bộ lọc + thứ tự hiện tại ----
+  function planFilterText() {
+    const sel = (id) => { const el = $(id); return el && el.value ? (el.selectedOptions[0] || {}).textContent || '' : ''; };
+    const parts = [];
+    if ($('planSearch').value.trim()) parts.push('Tìm: “' + $('planSearch').value.trim() + '”');
+    parts.push('Trạng thái: ' + (sel('planStatus') || 'Tất cả'));
+    if ($('planSup').value) parts.push('Giám sát: ' + sel('planSup'));
+    if ($('planMs').value) parts.push('Mốc: ' + sel('planMs') + ($('planMsCond').value ? ' – ' + sel('planMsCond') : ''));
+    const per = $('planPeriod').value;
+    if (per && per !== 'all') parts.push('Thời gian: ' + (per === 'custom' ? P.fmtVN($('planFrom').value) + ' – ' + P.fmtVN($('planTo').value) : sel('planPeriod')));
+    parts.push('Sắp xếp: ' + sel('planSort'));
+    return parts.join(' · ');
+  }
+  $('planXls').addEventListener('click', async () => {
+    const t = today(), list = planLast.length ? planLast : plans();
+    if (!list.length) { toast('Không có dự án nào trong bảng để xuất.'); return; }
+    const b = $('planXls'); b.disabled = true;
+    try {
+      await ensureExcelJS();
+      const team = (p) => { const runs = projectRuns(p.id, P.addDays(t, -14), P.addDays(t, 60)), by = {};
+        runs.forEach(r => { const x = by[r.f.id] || (by[r.f.id] = { f: r.f, from: r.from, to: r.to, t: r.t }); x.to = r.to; });
+        return [p.teamPlan || '', ...Object.values(by).map(x => `${x.f.name} ${P.fmtVN(x.from).slice(0, 5)}–${P.fmtVN(x.to).slice(0, 5)}${x.t ? ' (dk)' : ''}`)].filter(Boolean).join('; '); };
+      const I = window.PMInsights;
+      const wb = P.buildPlanTable(ExcelJS, list, { today: t, title: 'LỊCH TRÌNH DỰ ÁN', filter: planFilterText(), msKey: planSortInfo.msKey, team,
+        pct: I ? (p) => I.progressPct(p) : null, alerts: (p) => alertsOf(p, t).map(a => a.s) });
+      const blob = new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Lich_trinh_du_an_${t}.xlsx`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast(`Đã xuất Excel ${list.length} dự án (đúng bộ lọc, thứ tự đang xem).`);
+    } catch (err) { toast('Không xuất được Excel: ' + err.message); }
+    finally { b.disabled = false; }
+  });
   // dòng tóm tắt bộ lọc thời gian: "12 dự án có Team nhận hố trong Quý 1/2027 · xếp theo ngày, sớm trước"
   function sortSummary() {
     const S = planSortInfo; if (!S.range && S.sort !== 'asc' && S.sort !== 'desc') return '';

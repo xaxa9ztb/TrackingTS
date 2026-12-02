@@ -67,3 +67,18 @@ test('RFQ: file gửi nhà thầu không chứa giá nội bộ; file Cost alloc
   cw.worksheets[0].eachRow((r) => r.eachCell((c) => cv.push(c.value)));
   assert.ok(cv.includes(10000000) && cv.includes(14500000) && cv.includes(58000000) && cv.includes(R.CODE_INSTALL));
 });
+
+test('Lịch trình: xuất Excel bảng đang xem — đúng thứ tự, mốc là ngày thật tô màu, ghi bộ lọc', { skip: !ExcelJS && 'chưa cài exceljs' }, async () => {
+  const mk = (name, over) => Object.assign(P.newProject({ name, liftCount: 2, stops: 7 }), over || {});
+  const a = mk('B dự án', { arrival: { date: '2026-11-20', done: false, note: 'chờ tàu' } }), b = mk('A dự án', { factory: { date: '', done: true, note: '' }, done: true });
+  const wb = P.buildPlanTable(ExcelJS, [a, b], { today: '2026-12-02', filter: 'Sắp xếp: tuỳ chọn', alerts: () => ['quá hạn'], team: () => 'Fitter 1' });
+  const ws = wb.worksheets[0], hdr = ws.getRow(4).values.slice(1);
+  assert.equal(ws.getCell(5, 2).value, 'B dự án'); assert.equal(ws.getCell(6, 2).value, 'A dự án');
+  assert.ok(String(ws.getCell(2, 1).value).includes('Sắp xếp: tuỳ chọn') && String(ws.getCell(2, 1).value).includes('2 dự án'));
+  const ci = hdr.indexOf('Hàng về') + 1, c = ws.getCell(5, ci);
+  assert.ok(c.value instanceof Date && c.numFmt === 'dd/mm/yyyy' && c.note === 'chờ tàu');
+  assert.equal(c.fill.fgColor.argb, 'FFFDE2E1', 'quá hạn tô đỏ');
+  assert.equal(ws.getCell(6, hdr.indexOf('Xuất xưởng') + 1).value, 'xong');
+  assert.equal(ws.getCell(6, hdr.indexOf('Xong') + 1).value, 'Xong');
+  assert.equal(ws.getCell(5, hdr.indexOf('Cảnh báo') + 1).value, 'quá hạn');
+});
