@@ -322,6 +322,16 @@
     if (ens[li]) x = x.replace(/<\/w:p>$/, enRun(ens[li]) + '</w:p>');
     return { x, full };
   }
+  // dòng ngày tháng ("Hà Nội, ngày … tháng … năm 2026"): song ngữ ngay trong dòng — "ngày/date … tháng/month … năm/year …", địa danh giữ nguyên
+  const DATE_RE = /^([^,:]{0,40},\s*)?ngày\s+\S.*?\s+tháng\s+\S.*?\s+năm\s+\S+\.?$/i;
+  const isDateLine = (vi) => vi.length <= 90 && DATE_RE.test(vi) && !/\/(date|month|year)\b/i.test(vi);
+  function dateInline(px) {
+    const done = {};
+    return px.replace(/(<w:t(?=[\s>])[^>]*>)([^<]*)<\/w:t>/g, (m, o, t) => o + t.normalize('NFC').replace(/(^|[\s,])(ngày|tháng|năm)(?=\s|$)/gi, (w, pre, k) => {
+      const key = k.toLowerCase(); if (done[key]) return w; done[key] = 1;
+      return pre + k + '/' + ({ 'ngày': 'date', 'tháng': 'month', 'năm': 'year' })[key];
+    }) + '</w:t>');
+  }
   // xml: phần văn bản Word (document / header / footer); opts.user: bản dịch người dùng chốt cho các đoạn sửa tay
   function apply(xml, opts) {
     const o = opts || {};
@@ -340,6 +350,8 @@
       if (next && isEnLine(next) && HAS_VI.test(raw)) return px;
       const vi = norm(raw);
       if (!vi || !/[A-Za-zÀ-ỹ]/.test(vi)) return px;
+      if (!/\n/.test(raw) && isDateLine(vi)) { n++; return dateInline(px); }
+      if (/(ngày|tháng|năm)\/(date|month|year)\b/i.test(vi)) return px;   // đã ghi song ngữ trong dòng
       // ô / đoạn nhiều dòng: dịch được hết từng dòng → tiếng Anh nằm ngay dưới từng dòng (khối ký, ô xác nhận của khách)
       const il0 = /\n/.test(raw) ? interleave(px, raw, runProps(px), o.user) : null;
       if (il0 && il0.full) { n++; return il0.x; }
@@ -380,7 +392,23 @@
       return px.replace(/<\/w:p>$/, enRuns(en, pr, inline) + '</w:p>');
     });
     if (o.report) o.report({ translated: n, missing: [...new Set(miss)] });
-    return out;
+    return dateOut(out);
+  }
+  // dòng ngày song ngữ dài hơn: nằm một mình trong ô hẹp (VD đầu công văn "Số … | Hà Nội, ngày …") → không đủ chỗ cho 1 dòng
+  // → chuyển xuống thành đoạn căn phải ngay dưới bảng (ô giữ đoạn trống), để "ngày/date … năm/year …" vẫn nằm trên 1 dòng
+  function dateOut(xml) {
+    return xml.replace(/<w:tbl>(?:(?!<w:tbl>|<\/w:tbl>)[\s\S])*<\/w:tbl>/g, (tb) => {
+      let moved = '';
+      const t2 = tb.replace(/(<w:tc>(?:(?!<\/w:tc>)[\s\S])*?<w:tcW w:w="(\d+)"(?:(?!<\/w:tc>)[\s\S])*?<\/w:tcPr>)\s*(<w:p(?=[\s>])[^>]*>(?:(?!<\/w:p>)[\s\S])*<\/w:p>)\s*<\/w:tc>/g, (m, head, w, px) => {
+        if (moved || !/(ngày|tháng|năm)\/(date|month|year)/i.test(px)) return m;
+        const txt = paraText(px), sz = +((px.match(/<w:sz w:val="(\d+)"/) || [])[1] || 22);
+        if (txt.length * sz * 5 <= +w - 200) return m;
+        moved = px.replace(/<w:spacing\b[^>]*\/>/, '').replace(/(<w:pPr>)/, '$1<w:spacing w:before="40" w:after="0"/>');
+        if (!/<w:pPr>/.test(moved)) moved = moved.replace(/^(<w:p(?=[\s>])[^>]*>)/, '$1<w:pPr><w:spacing w:before="40" w:after="0"/><w:jc w:val="right"/></w:pPr>');
+        return head + (px.match(/^<w:p(?=[\s>])[^>]*>(<w:pPr>[\s\S]*?<\/w:pPr>)?/) || ['<w:p>'])[0] + '</w:p></w:tc>';
+      });
+      return moved ? t2 + moved : tb;
+    });
   }
   // thu nhỏ cả văn bản: cỡ chữ w:sz / w:szCs × f, khoảng cách đoạn × f, giãn dòng (auto) × lf
   function shrink(xml, f, lf) {
@@ -555,6 +583,7 @@
     page.querySelectorAll('.pv-p').forEach((el) => {
       const vi = norm(el.innerText || el.textContent);
       if (!vi || !/[A-Za-zÀ-ỹ]/.test(vi)) return;
+      if (isDateLine(vi) || /(ngày|tháng|năm)\/(date|month|year)\b/i.test(vi)) return;   // ngày tháng: tiếng Anh ghi ngay trong dòng khi xuất (ngày/date …)
       const edited = el.classList.contains('ed'), mine = user[vi] != null;
       const en = tr(vi, user);
       const box = document.createElement('div'); box.className = 'pv-en'; box.contentEditable = 'false';

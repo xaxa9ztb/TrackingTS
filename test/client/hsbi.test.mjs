@@ -137,3 +137,21 @@ test('dòng "- Ông/Bà: … ⇥ Chức vụ: …": dòng tiếng Anh giữ tab 
   const out = B.apply(p), en = out.slice(out.indexOf('<w:br/>'));
   assert.ok(/Mr\.: Trần Văn B<\/w:t>(?:<\/w:r><w:r>[\s\S]*?)?<w:tab\/>[\s\S]*Position: M&amp;E Supervisor|Mr\.: Trần Văn B[\s\S]*<w:tab\/>[\s\S]*Position: M&amp;E Supervisor/.test(en), en);
 });
+
+test('dòng ngày tháng: song ngữ ngay trong dòng (ngày/date … tháng/month … năm/year …), địa danh giữ nguyên, không thêm dòng tiếng Anh', () => {
+  const p = '<w:p><w:r><w:rPr><w:i/></w:rPr><w:t xml:space="preserve">Hà Nội, ngày ..... tháng ..... năm 2026</w:t></w:r></w:p>';
+  const out = B.apply(p);
+  assert.ok(out.includes('Hà Nội, ngày/date ..... tháng/month ..... năm/year 2026'), out);
+  assert.ok(!out.includes('<w:br/>') && !/Hanoi/.test(out));
+  assert.equal(B.apply(out), out, 'chạy lại không lặp "/date"');
+  const q = '<w:p><w:r><w:t xml:space="preserve">Ngày ....... tháng ....... năm .......</w:t></w:r></w:p>';
+  assert.ok(B.apply(q).includes('Ngày/date ....... tháng/month ....... năm/year .......'));
+});
+
+test('dòng ngày song ngữ trong ô hẹp (đầu công văn): chuyển xuống dưới bảng, căn phải, vẫn 1 dòng', () => {
+  const tb = '<w:tbl><w:tr><w:tc><w:tcPr><w:tcW w:w="5200" w:type="dxa"/></w:tcPr><w:p><w:r><w:t>Số: 1/2026</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="3826" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">Hà Nội, ngày 01 tháng 12 năm 2026</w:t></w:r></w:p></w:tc></w:tr></w:tbl>';
+  const out = B.apply(tb), end = out.indexOf('</w:tbl>');
+  assert.ok(end > 0 && out.slice(end).includes('ngày/date 01 tháng/month 12 năm/year 2026'), out);
+  assert.ok(!out.slice(0, end).includes('ngày/date'));
+  assert.ok(/<w:tcW w:w="3826"[^>]*\/><\/w:tcPr><w:p>/.test(out), 'ô vẫn có đoạn (trống)');
+});
