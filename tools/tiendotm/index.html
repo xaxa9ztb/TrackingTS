@@ -32,7 +32,7 @@
 <script src="docread.js?v=1"></script>
 <script src="parties.js?v=1"></script>
 <script src="hsbi-tm.js?v=4"></script>
-<script src="hsbi.js?v=7"></script>
+<script src="hsbi.js?v=8"></script>
 <script src="hspreview.js?v=3"></script>
 <script src="hsletters.js?v=12"></script>
 <script src="hslegal.js?v=2"></script>
@@ -3543,7 +3543,19 @@ function bgFill(e,k){
   });
   // số biên bản: chân trang mẫu cũ đã thay bằng chân trang công văn → in dưới tiêu đề "LIFT HANDOVER CERTIFICATE"
   const soBB=t=>/<w:body>/.test(t)?t.replace(/(<w:p(?=[\s>])[^>]*>(?:(?!<\/w:p>)[\s\S])*?LIFT HANDOVER CERTIFICATE[\s\S]*?<\/w:p>)/,'$1<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t xml:space="preserve">Số / No.: {{SO_BB}}</w:t></w:r></w:p>'):t;
-  return t=>fillMap(applyOptional(bgViOnly(soBB(t)),OPT),M);
+  return t=>bgAddrEn(fillMap(applyOptional(bgViOnly(soBB(t)),OPT),M),[M["{{DIA_DIEM}}"],M["{{CDT_DIACHI}}"],M["{{NT_DIACHI}}"]]);
+}
+// mẫu BB bàn giao vốn song ngữ: ô địa chỉ (công trình, Bên Mua, Bên Bán) chỉ có tiếng Việt → bản song ngữ thêm dòng địa chỉ tiếng Anh ngay dưới
+function bgAddrEn(t,addrs){
+  if(!/<w:body>/.test(t)||!(window.HS&&HS.isBi())||!window.HsBi||!HsBi.addrEn)return t;
+  addrs.forEach(a=>{
+    const v=String(a||"").trim(),en=v&&HsBi.addrEn(v);if(!en)return;
+    const k=">"+xescQ(v)+"</w:t></w:r>",i=t.indexOf(k);if(i<0)return;
+    const r0=t.lastIndexOf("<w:r>",i),r1=t.lastIndexOf("<w:r ",i),rs=Math.max(r0,r1),rp=(t.slice(rs,i).match(/<w:rPr>[\s\S]*?<\/w:rPr>/)||["<w:rPr></w:rPr>"])[0];
+    const rpEn=rp.replace(/<w:b\/>|<w:bCs\/>|<w:i\/>|<w:iCs\/>|<w:color [^>]*\/>/g,"").replace("</w:rPr>",'<w:i/><w:iCs/><w:color w:val="404040"/></w:rPr>');
+    t=t.slice(0,i+k.length)+"<w:r>"+rpEn+'<w:br/><w:t xml:space="preserve">'+xescQ(en)+"</w:t></w:r>"+t.slice(i+k.length);
+  });
+  return t;
 }
 // mẫu BB bàn giao vốn song ngữ: bản tiếng Việt bỏ hết phần tiếng Anh — đoạn tiếng Anh riêng ("Project:", "On behalf of the Seller"…)
 // và phần "/ English" trong cùng dòng ("* Số điểm dừng / No. of Stop", "Khác / Others:", "ĐẠI DIỆN BÊN BÁN/")

@@ -15,7 +15,7 @@ test('bộ nhớ dịch: câu y hệt, chữ dạng dấu tổ hợp (NFD) trong
 });
 
 test('nhãn: giá trị — dịch nhãn, giữ tên / địa chỉ, dịch giá trị khi có trong bộ nhớ dịch', () => {
-  assert.equal(B.tr('Địa chỉ: Số 1 Đường Mẫu'), 'Address: Số 1 Đường Mẫu');
+  assert.equal(B.tr('Địa chỉ: Số 1 Đường Mẫu'), 'Address: No 1, Mau Street');   // địa chỉ: dịch sang tiếng Anh
   assert.equal(B.tr('a. Đại diện Chủ đầu tư: Công ty Cổ phần Mẫu'), "a. Owner's representative: Công ty Cổ phần Mẫu");
   assert.equal(B.tr('Bên giao: CHI NHÁNH CÔNG TY TNHH SCHINDLER VIỆT NAM TẠI HÀ NỘI'), 'Handed over by: SCHINDLER VIETNAM LTD. – HANOI BRANCH');
   assert.match(B.tr('HẠNG MỤC: CUNG CẤP VÀ THI CÔNG LẮP ĐẶT THANG MÁY'), /^WORK ITEM: SUPPLY AND INSTALLATION OF LIFTS$/);
@@ -163,4 +163,21 @@ test('dòng điền giờ / ngày: song ngữ ngay trong dòng (Bắt đầu/Sta
   assert.equal(one('Thời gian huấn luyện: ……h…… đến ……h……, ngày 01 tháng 12 năm 2026.'), 'Thời gian huấn luyện/Training time: ……h…… đến/to ……h……, ngày/date 01 tháng/month 12 năm/year 2026.');
   assert.equal(one('..... giờ .....'), '..... giờ/hour .....');
   assert.ok(one('- Hợp đồng số HĐ-1 ký ngày 01 tháng 3 năm 2026').includes('Contract No.'), 'câu văn có ngày: vẫn dịch dòng riêng');
+});
+
+test('địa chỉ / địa điểm: dịch sang tiếng Anh (tên riêng bỏ dấu, đơn vị hành chính đặt sau tên)', () => {
+  const cases = {
+    'Địa điểm: Số 1 Đường Mẫu, Quận Mẫu, Hà Nội': 'Location: No 1, Mau Street, Mau District, Ha Noi City',
+    'Số 1 Đường Mẫu, Quận Mẫu, Hà Nội': 'No 1, Mau Street, Mau District, Ha Noi City',
+    'Địa chỉ: Tầng 5, Toà nhà Mẫu B, Hà Nội': 'Address: Floor 5, Mau B Building, Ha Noi City',
+    'Số 2 đường Ngô Đức Kế, P. Sài Gòn, Tp. Hồ Chí Minh, Việt Nam': 'No 2, Ngo Duc Ke Street, Sai Gon Ward, Ho Chi Minh City, Vietnam',
+    'Lô A1, KCN Quế Võ, Phường Phương Liễu, Thị xã Quế Võ, Tỉnh Bắc Ninh': 'Lot A1, Que Vo Industrial Park, Phuong Lieu Ward, Que Vo Town, Bac Ninh Province',
+    'Số 10 ngõ 5 phố Huế, Quận Hai Bà Trưng, Thành phố Hà Nội': 'No 10, Lane 5, Hue Street, Hai Ba Trung District, Ha Noi City',
+    'Quận 1, TP. Hồ Chí Minh': 'District 1, Ho Chi Minh City',
+  };
+  for (const [vi, en] of Object.entries(cases)) assert.equal(B.tr(vi), en, vi);
+  for (const vi of ['Toà nhà Văn phòng Mẫu A', 'Công ty Cổ phần Đầu tư Mẫu']) assert.equal(B.addrEn(vi), null, vi);
+  // chân trang (địa chỉ trụ sở in sẵn): không thêm dòng tiếng Anh
+  const f = '<w:ftr><w:p><w:r><w:t>Số 2 đường Ngô Đức Kế, P. Sài Gòn, Tp. Hồ Chí Minh, Việt Nam</w:t></w:r></w:p></w:ftr>';
+  assert.equal(B.apply(f, { part: 'word/footer2.xml' }), f);
 });

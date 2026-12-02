@@ -122,11 +122,68 @@
     }
     return null;
   }
+
+  // ---------- địa chỉ (VD "Số 1 Đường Mẫu, Quận Mẫu, Hà Nội" → "No 1, Mau Street, Mau District, Ha Noi City") ----------
+  // tên riêng bỏ dấu; từ chỉ đơn vị hành chính / đường phố dịch và đặt sau tên ("Quận Mẫu" → "Mau District"), tên là số thì đặt trước ("Quận 1" → "District 1")
+  const ADDR_KW = [
+    ['khu đô thị', 'Urban Area'], ['khu công nghiệp', 'Industrial Park'], ['khu phố', 'Quarter'], ['thành phố', 'City'], ['thị xã', 'Town'], ['thị trấn', 'Township'],
+    ['tòa nhà', 'Building'], ['toà nhà', 'Building'], ['cao ốc', 'Building'], ['chung cư', 'Apartment'], ['đại lộ', 'Avenue'], ['quốc lộ', 'National Road'], ['tỉnh lộ', 'Provincial Road'],
+    ['đường', 'Street'], ['phố', 'Street'], ['ngõ', 'Lane'], ['ngách', 'Alley'], ['hẻm', 'Alley'], ['kiệt', 'Alley'], ['phường', 'Ward'], ['xã', 'Commune'],
+    ['quận', 'District'], ['huyện', 'District'], ['tỉnh', 'Province'], ['thôn', 'Hamlet'], ['ấp', 'Hamlet'], ['bản', 'Village'], ['tổ', 'Group'], ['tầng', 'Floor'], ['lầu', 'Floor'],
+    ['lô', 'Lot'], ['kcn', 'Industrial Park'], ['kđt', 'Urban Area'], ['khu', 'Zone'], ['cụm', 'Cluster'], ['tp.', 'City'], ['tp', 'City'], ['p.', 'Ward'], ['q.', 'District'], ['số', 'No'],
+  ];
+  const ADDR_ADMIN = /^(đường|phố|ngõ|ngách|hẻm|kiệt|phường|xã|quận|huyện|tỉnh|thành phố|tp\.?|thị xã|thị trấn|p\.|q\.|kcn|khu công nghiệp|đại lộ|quốc lộ)$/i;
+  const CITY5 = { 'hà nội': 'Ha Noi', 'hồ chí minh': 'Ho Chi Minh', 'hcm': 'Ho Chi Minh', 'đà nẵng': 'Da Nang', 'hải phòng': 'Hai Phong', 'cần thơ': 'Can Tho', 'huế': 'Hue' };
+  const COUNTRY = { 'việt nam': 'Vietnam' };
+  const deacc = (t) => norm(t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/Đ/g, 'D').replace(/đ/g, 'd');
+  const ADDR_RE = new RegExp('(^|\\s)(' + ADDR_KW.map(([k]) => escRe(k)).join('|') + ')(?=\\s|$|\\d)', 'gi');
+  function addrPart(part) {
+    const p = norm(part).replace(/[.;]$/, '');
+    if (!p) return { en: '', admin: false };
+    const lo = p.toLowerCase();
+    if (CITY5[lo]) return { en: CITY5[lo] + ' City', admin: true, city: true };
+    if (COUNTRY[lo]) return { en: COUNTRY[lo], admin: true };
+    // tách theo từ khoá: [tên không từ khoá?] [từ khoá tên]…
+    const segs = []; let last = 0, m, admin = false; ADDR_RE.lastIndex = 0;
+    const hits = [];
+    while ((m = ADDR_RE.exec(p))) hits.push({ i: m.index + m[1].length, k: m[2] });
+    if (!hits.length) {
+      // tên riêng không từ khoá (VD "Melinh Point", "Mẫu B"): mọi từ viết hoa / số
+      if (!p.split(' ').every((w) => /^[\p{Lu}\d(]/u.test(w))) return null;
+      return { en: deacc(p), admin: false };
+    }
+    if (hits[0].i > 0) { const head = p.slice(0, hits[0].i).trim(); if (!head.split(' ').every((w) => /^[\p{Lu}\d(]/u.test(w))) return null; segs.push(deacc(head)); }
+    for (let j = 0; j < hits.length; j++) {
+      const h = hits[j], end = j + 1 < hits.length ? hits[j + 1].i : p.length;
+      const kwl = h.k.toLowerCase(), kw = ADDR_KW.find(([k]) => k === kwl)[1];
+      const name = p.slice(h.i + h.k.length, end).trim();
+      if (ADDR_ADMIN.test(kwl)) admin = true;
+      if (!name) return null;
+      if (!name.split(' ').every((w) => /^[\p{Lu}\d(]/u.test(w) || /^[\d\w/-]+$/.test(w))) return null;   // "đường X" phải là tên riêng
+      const nl = name.toLowerCase();
+      if (kw === 'City' && CITY5[nl]) { segs.push(CITY5[nl] + ' City'); continue; }
+      if (kw === 'No' || /^[\d]/.test(name) || /^[A-Z]{0,2}\d/.test(name)) segs.push(kw + ' ' + deacc(name));
+      else segs.push(deacc(name) + ' ' + kw);
+    }
+    return { en: segs.join(', '), admin };
+  }
+  let ADDR_OFF = false;
+  function addrEn(v) {
+    if (ADDR_OFF) return null;
+    const s = norm(v).replace(/[.;]$/, ''); if (!s || s.length > 200 || !HAS_VI.test(s) || /:/.test(s)) return null;
+    const parts = s.split(/\s*,\s*/).filter(Boolean);
+    const out = parts.map(addrPart); if (out.some((x) => !x)) return null;
+    const admin = out.some((x) => x.admin);
+    if (!admin || (parts.length < 2 && !/^số\s/i.test(s))) return null;
+    const en = out.map((x) => x.en).filter(Boolean).join(', ');
+    return HAS_VI.test(en) ? null : en;
+  }
   let capDepth = 0;
   function capEn(v) {
     if (!v || !HAS_VI.test(v)) return v;
     const k = norm(v); let e = exactCi(k); if (e) return e;
     e = jobEn(k); if (e) return e;
+    e = addrEn(k); if (e) return e;
     if (capDepth < 3) { capDepth++; try { e = tr(k); } finally { capDepth--; } if (e && !HAS_VI.test(e)) return e; }
     let x = k; FRAG.forEach(([re, to]) => { x = x.replace(re, to); }); if (!HAS_VI.test(x)) return x;
     // "Tên – Chức vụ", "A, B": dịch từng phần
@@ -163,7 +220,7 @@
     }
     // chữ IN HOA không có trong bộ nhớ dịch: thử dạng thường rồi in hoa bản dịch
     if (k === k.toUpperCase() && HAS_VI.test(k) && !/:/.test(k)) { const c = k.charAt(0) + k.slice(1).toLowerCase(); const e = c !== k ? tr(c, user) : null; if (e) return e.toUpperCase(); }
-    return listEn(k, user) || labelValue(k, user) || jobEn(k);
+    return listEn(k, user) || labelValue(k, user) || jobEn(k) || addrEn(k);
   }
   // danh sách ngăn cách "; " (VD "(Thang máy P1 – …; Thang máy P2 – …)", "04 thang …; 2 Bộ đà thép …"): dịch từng mục, đủ hết mới nhận
   function listEn(k, user) {
@@ -363,6 +420,7 @@
   // xml: phần văn bản Word (document / header / footer); opts.user: bản dịch người dùng chốt cho các đoạn sửa tay
   function apply(xml, opts) {
     const o = opts || {};
+    const addrPrev = ADDR_OFF; ADDR_OFF = /header|footer/.test(o.part || '');
     let n = 0, miss = [];
     const src = String(xml), paras = [];
     let mm; P_RE.lastIndex = 0;
@@ -421,6 +479,7 @@
       return px.replace(/<\/w:p>$/, enRuns(en, pr, inline) + '</w:p>');
     });
     if (o.report) o.report({ translated: n, missing: [...new Set(miss)] });
+    ADDR_OFF = addrPrev;
     return dateOut(out);
   }
   // dòng ngày song ngữ dài hơn: nằm một mình trong ô hẹp (VD đầu công văn "Số … | Hà Nội, ngày …") → không đủ chỗ cho 1 dòng
@@ -588,7 +647,7 @@
     const st = z.file('word/styles.xml'), styles = st ? await st.async('string') : '';
     let vnDoc = '', biDoc = '';
     for (const n of parts) {
-      const x = await z.file(n).async('string'), y = apply(x, o);
+      const x = await z.file(n).async('string'), y = apply(x, Object.assign({}, o, { part: n }));
       if (n === 'word/document.xml') { vnDoc = x; biDoc = y; } else z.file(n, y);
     }
     let lv = { k: 1, lf: 1 };
@@ -652,7 +711,7 @@
     page._enSet = (vi, en) => { if (o.onSet) o.onSet(vi, en); };
   }
 
-  const api = { fitVn, dropNum, _compat: compatFix, _viNum: viWordsToNum, _enNum: numToEn, isData, estimate, tr, suggest, apply, shrink, zip, decorate, text, both, norm, byTerms, _compile: compile, _reset: () => { COMPILED = null; } };
+  const api = { addrEn, fitVn, dropNum, _compat: compatFix, _viNum: viWordsToNum, _enNum: numToEn, isData, estimate, tr, suggest, apply, shrink, zip, decorate, text, both, norm, byTerms, _compile: compile, _reset: () => { COMPILED = null; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HsBi = api;
 })(typeof self !== 'undefined' ? self : this);
