@@ -114,3 +114,26 @@ test('mã hồ sơ in hoa (SCH/YCNT/HTHM/01) không bị coi là dòng tiếng A
   for (const l of ['Schindler Việt Nam Ltd.', 'Lầu 18, Tòa nhà Melinh Point', 'Số 2 đường Ngô Đức Kế, P. Sài Gòn,', 'Tp. Hồ Chí Minh, Việt Nam', 'www.schindler.vn'])
     assert.doesNotMatch(B.apply(`<w:ftr><w:p><w:r><w:t>${l}</w:t></w:r></w:p></w:ftr>`), /404040/, l);
 });
+
+test('chức vụ người tham gia: dịch theo vai trò + phần bổ nghĩa; danh xưng Ông / Bà', () => {
+  const cases = {
+    'Chức vụ: Trưởng phòng Dịch vụ Kỹ thuật Nhà máy': 'Position: Head of Factory Technical Service Department',
+    'Chức vụ: Giám Đốc Dự Án': 'Position: Project Director',
+    'Chức vụ: Giám Sát trưởng': 'Position: Chief Supervisor',
+    'Chức vụ: Kỹ sư dự án toà nhà': 'Position: Building Project Engineer',
+    'Chức vụ: Giám Sát cơ điện': 'Position: M&E Supervisor',
+    'Chức vụ: Phó Giám đốc Chi nhánh': 'Position: Deputy Branch Director',
+    'Chức vụ: Chỉ huy trưởng công trường': 'Position: Site Manager',
+    '- Ông/Bà: Nguyễn Văn A': '- Mr./Ms.: Nguyễn Văn A',
+    '- Ông: Trần Văn B': '- Mr.: Trần Văn B',
+    '- Bà: Lê Thị C': '- Ms.: Lê Thị C',
+  };
+  for (const [vi, en] of Object.entries(cases)) assert.equal(B.tr(vi), en, vi);
+  assert.equal(B.tr('Chức vụ: Nguyễn văn'), 'Position: Nguyễn văn', 'không phải chức vụ → giữ nguyên');
+});
+
+test('dòng "- Ông/Bà: … ⇥ Chức vụ: …": dòng tiếng Anh giữ tab → "Position" thẳng cột với "Chức vụ"', () => {
+  const p = '<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="3600"/></w:tabs></w:pPr><w:r><w:t xml:space="preserve">- Ông: Trần Văn B</w:t></w:r><w:r><w:tab/><w:t xml:space="preserve">Chức vụ: Giám Sát cơ điện</w:t></w:r></w:p>';
+  const out = B.apply(p), en = out.slice(out.indexOf('<w:br/>'));
+  assert.ok(/Mr\.: Trần Văn B<\/w:t>(?:<\/w:r><w:r>[\s\S]*?)?<w:tab\/>[\s\S]*Position: M&amp;E Supervisor|Mr\.: Trần Văn B[\s\S]*<w:tab\/>[\s\S]*Position: M&amp;E Supervisor/.test(en), en);
+});

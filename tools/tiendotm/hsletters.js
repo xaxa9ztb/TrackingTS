@@ -593,7 +593,7 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
   // các văn bản đã có sẵn trong công cụ (dữ liệu ở phần Tiến độ & nghiệm thu) — chỉ để liệt kê / gọi
   const EXISTING = [
     { id: 'bbxn', name: 'Biên bản xác nhận thiết bị đến công trường', fn: 'exportBBXN' },
-    { id: 'bangiao', name: 'Biên bản bàn giao thang máy (song ngữ)', fn: 'exportBanGiao' },
+    { id: 'bangiao', name: 'Biên bản bàn giao thang máy', fn: 'exportBanGiao' },
   ];
   // thân văn bản (XML) từ ô thông tin — chưa áp sửa tay; xem trước dùng cái này
   const compose = (def, I, f) => def.body({ I, f: f || {}, K });

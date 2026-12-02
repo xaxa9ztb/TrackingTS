@@ -54,10 +54,79 @@
     e = T.exact.get(alt); if (e) return c0 === c0.toLowerCase() ? e.charAt(0).toLowerCase() + e.slice(1) : e.charAt(0).toUpperCase() + e.slice(1);
     return '';
   }
+
+  // ---------- chức vụ (VD "Trưởng phòng Dịch vụ Kỹ thuật Nhà máy" → "Head of Factory Technical Service Department") ----------
+  // tiếng Việt: vai trò + phần bổ nghĩa (đứng sau, cụm sau bổ nghĩa cho cụm trước) → tiếng Anh: phần bổ nghĩa (đảo thứ tự cụm) + vai trò
+  const JOB_FULL = {
+    'tổng giám đốc': 'General Director', 'phó tổng giám đốc': 'Deputy General Director', 'giám đốc điều hành': 'Chief Executive Officer',
+    'giám đốc': 'Director', 'phó giám đốc': 'Deputy Director', 'giám sát trưởng': 'Chief Supervisor', 'kỹ sư trưởng': 'Chief Engineer',
+    'kế toán trưởng': 'Chief Accountant', 'chỉ huy trưởng': 'Site Manager', 'chỉ huy trưởng công trường': 'Site Manager', 'chỉ huy trưởng công trình': 'Site Manager', 'chỉ huy công trường': 'Site Manager', 'chỉ huy phó': 'Deputy Site Manager', 'chủ tịch': 'Chairman',
+    'phó chủ tịch': 'Vice Chairman', 'chủ nhiệm dự án': 'Project Manager', 'chủ trì thiết kế': 'Lead Designer', 'kỹ thuật viên': 'Technician',
+    'thủ kho': 'Storekeeper', 'kế toán': 'Accountant', 'thư ký': 'Secretary', 'tổ trưởng': 'Team Leader', 'đội trưởng': 'Team Leader',
+    'trưởng nhóm': 'Team Leader', 'nhóm trưởng': 'Team Leader', 'bảo vệ': 'Security Guard', 'thợ lắp đặt': 'Installer', 'thợ điện': 'Electrician',
+    'đại diện': 'Representative', 'trưởng ban quản lý dự án': 'Head of Project Management Board', 'trưởng ban qlda': 'Head of PMB',
+    'phó ban quản lý dự án': 'Deputy Head of Project Management Board', 'phó ban qlda': 'Deputy Head of PMB',
+  };
+  // vai trò đứng đầu: [tiếng Việt, tiếng Anh, kiểu ghép] — 'pre': "X Engineer"; 'dept': "Head of X Department"; 'of': "Head of X"
+  const JOB_HEAD = [
+    ['phó tổng giám đốc', 'Deputy General Director', 'pre'], ['tổng giám đốc', 'General Director', 'pre'], ['phó giám đốc', 'Deputy Director', 'pre'], ['giám đốc', 'Director', 'pre'],
+    ['trưởng phòng', 'Head of', 'dept'], ['phó phòng', 'Deputy Head of', 'dept'], ['trưởng bộ phận', 'Head of', 'dept'], ['trưởng ban', 'Head of', 'board'], ['phó ban', 'Deputy Head of', 'board'],
+    ['trưởng nhóm', 'Team Leader', 'pre'], ['trưởng đội', 'Team Leader', 'pre'], ['đội trưởng', 'Team Leader', 'pre'], ['tổ trưởng', 'Team Leader', 'pre'], ['trưởng', 'Head of', 'of'],
+    ['kỹ sư', 'Engineer', 'pre'], ['kĩ sư', 'Engineer', 'pre'], ['giám sát', 'Supervisor', 'pre'], ['quản lý', 'Manager', 'pre'], ['chỉ huy', 'Manager', 'pre'],
+    ['chuyên viên', 'Specialist', 'pre'], ['chuyên gia', 'Expert', 'pre'], ['nhân viên', 'Staff', 'pre'], ['cán bộ', 'Officer', 'pre'], ['trợ lý', 'Assistant', 'pre'],
+    ['điều phối viên', 'Coordinator', 'pre'], ['kỹ thuật viên', 'Technician', 'pre'], ['tư vấn', 'Consultant', 'pre'], ['thiết kế', 'Designer', 'pre'], ['kế toán', 'Accountant', 'pre'],
+    ['thợ', 'Technician', 'pre'],
+  ];
+  const JOB_MOD = {
+    'dịch vụ kỹ thuật': 'Technical Service', 'dịch vụ khách hàng': 'Customer Service', 'quản lý dự án': 'Project Management', 'quản lý chất lượng': 'Quality Management',
+    'an toàn lao động': 'HSE', 'phòng cháy chữa cháy': 'Fire Protection', 'kinh doanh': 'Sales', 'xây dựng': 'Construction', 'hành chính': 'Administration',
+    'hành chính nhân sự': 'HR & Administration', 'nhân sự': 'Human Resources', 'tài chính': 'Finance', 'kế toán': 'Accounting', 'kế hoạch': 'Planning', 'vật tư': 'Materials',
+    'mua hàng': 'Purchasing', 'cung ứng': 'Procurement', 'thiết kế': 'Design', 'kỹ thuật': 'Technical', 'kĩ thuật': 'Technical', 'dịch vụ': 'Service', 'khách hàng': 'Customer',
+    'dự án': 'Project', 'nhà máy': 'Factory', 'tòa nhà': 'Building', 'toà nhà': 'Building', 'cơ điện': 'M&E', 'điện': 'Electrical', 'nước': 'Plumbing', 'cơ khí': 'Mechanical',
+    'kết cấu': 'Structural', 'kiến trúc': 'Architectural', 'hạ tầng': 'Infrastructure', 'bảo trì': 'Maintenance', 'bảo dưỡng': 'Maintenance', 'sửa chữa': 'Repair',
+    'lắp đặt': 'Installation', 'thi công': 'Construction', 'vận hành': 'Operations', 'an toàn': 'Safety', 'chất lượng': 'Quality', 'giám sát': 'Supervision',
+    'công trường': 'Site', 'hiện trường': 'Site', 'thang máy': 'Lift', 'thang cuốn': 'Escalator', 'pccc': 'Fire Protection', 'qlda': 'Project Management', 'm&e': 'M&E', 'mep': 'MEP',
+    'chi nhánh': 'Branch', 'văn phòng': 'Office', 'khu vực': 'Area', 'miền bắc': 'Northern', 'miền nam': 'Southern', 'miền trung': 'Central', 'tư vấn': 'Consulting',
+    'điều hành': 'Executive', 'đầu tư': 'Investment', 'pháp chế': 'Legal', 'pháp lý': 'Legal', 'tổng hợp': 'General', 'kho': 'Warehouse', 'hệ thống': 'Systems',
+    'công nghệ thông tin': 'IT', 'cntt': 'IT', 'marketing': 'Marketing', 'nội thất': 'Interior', 'ban quản lý': 'Management Board', 'ban': 'Board', 'phòng': 'Department',
+    'chủ đầu tư': "Employer's", 'nhà thầu': "Contractor's", 'tổng thầu': 'Main Contractor', 'cao cấp': 'Senior', 'chính': 'Lead', 'phụ trách': 'in charge',
+  };
+  const JOB_MOD_KEYS = Object.keys(JOB_MOD).sort((a, b) => b.split(' ').length - a.split(' ').length || b.length - a.length);
+  function jobMods(rest) {
+    const w = rest.split(' '), out = [];
+    for (let i = 0; i < w.length;) {
+      let hit = null;
+      for (const k of JOB_MOD_KEYS) { const n = k.split(' ').length; if (w.slice(i, i + n).join(' ') === k) { hit = [k, n]; break; } }
+      if (!hit) { if (/^[a-z0-9&.\-]+$/i.test(w[i]) && !HAS_VI.test(w[i])) { out.push(w[i].toUpperCase() === w[i] ? w[i] : w[i].charAt(0).toUpperCase() + w[i].slice(1)); i++; continue; } return null; }
+      out.push(JOB_MOD[hit[0]]); i += hit[1];
+    }
+    return out.reverse().join(' ');
+  }
+  function jobEn(v) {
+    const s = norm(v).replace(/[.,;:]+$/, ''); if (!s || s.length > 70 || !HAS_VI.test(s)) return null;
+    const k = s.toLowerCase().replace(/\s*[-–]\s*/g, ' ').replace(/\s+/g, ' ');
+    if (JOB_FULL[k]) return JOB_FULL[k];
+    // "X trưởng" (Giám sát trưởng, Kỹ sư trưởng điện…) → "Chief …"
+    let m = /^(kỹ sư|kĩ sư|giám sát|kế toán|kiến trúc sư) trưởng(?: (.+))?$/.exec(k);
+    if (m) { const h = JOB_HEAD.find((x) => x[0] === m[1]); const base = h ? h[1] : m[1] === 'kiến trúc sư' ? 'Architect' : null; const md = m[2] ? jobMods(m[2]) : ''; if (base && md != null) return 'Chief ' + (md ? md + ' ' : '') + base; }
+    for (const [vi, en, kind] of JOB_HEAD) {
+      if (k !== vi && !k.startsWith(vi + ' ')) continue;
+      let rest = k.slice(vi.length).trim();
+      if (!rest) return kind === 'pre' ? en : null;
+      if ((kind === 'dept' || kind === 'board') && /^(phòng|ban|bộ phận) /.test(rest)) rest = rest.replace(/^(phòng|ban|bộ phận) /, '');
+      const md = jobMods(rest); if (md == null) continue;
+      if (kind === 'pre') return /^Deputy /.test(en) ? 'Deputy ' + md + ' ' + en.slice(7) : md + ' ' + en;
+      if (kind === 'dept') return en + ' ' + md + (/Department$/.test(md) ? '' : ' Department');
+      if (kind === 'board') return en + ' ' + md + (/Board$/.test(md) ? '' : ' Board');
+      return en + ' ' + md;
+    }
+    return null;
+  }
   let capDepth = 0;
   function capEn(v) {
     if (!v || !HAS_VI.test(v)) return v;
     const k = norm(v); let e = exactCi(k); if (e) return e;
+    e = jobEn(k); if (e) return e;
     if (capDepth < 3) { capDepth++; try { e = tr(k); } finally { capDepth--; } if (e && !HAS_VI.test(e)) return e; }
     let x = k; FRAG.forEach(([re, to]) => { x = x.replace(re, to); }); if (!HAS_VI.test(x)) return x;
     // "Tên – Chức vụ", "A, B": dịch từng phần
@@ -94,7 +163,7 @@
     }
     // chữ IN HOA không có trong bộ nhớ dịch: thử dạng thường rồi in hoa bản dịch
     if (k === k.toUpperCase() && HAS_VI.test(k) && !/:/.test(k)) { const c = k.charAt(0) + k.slice(1).toLowerCase(); const e = c !== k ? tr(c, user) : null; if (e) return e.toUpperCase(); }
-    return listEn(k, user) || labelValue(k, user);
+    return listEn(k, user) || labelValue(k, user) || jobEn(k);
   }
   // danh sách ngăn cách "; " (VD "(Thang máy P1 – …; Thang máy P2 – …)", "04 thang …; 2 Bộ đà thép …"): dịch từng mục, đủ hết mới nhận
   function listEn(k, user) {
@@ -141,11 +210,14 @@
     if (!m || !HAS_VI.test(m[2])) return null;
     const T = tm(), lab = norm(m[2]);
     const up = lab === lab.toUpperCase(), cap = up ? lab.charAt(0) + lab.slice(1).toLowerCase() : lab;
-    let le = [lab + ':', lab, m[1] + lab + ':', norm(m[1] + lab), cap + ':', cap].map((x) => T.exact.get(x) || T.labels.get(x)).find((x) => x);
+    const SAL = { 'ông': 'Mr.', 'bà': 'Ms.', 'ông/bà': 'Mr./Ms.', 'ông (bà)': 'Mr./Ms.' };
+    let le = SAL[lab.toLowerCase()] || [lab + ':', lab, m[1] + lab + ':', norm(m[1] + lab), cap + ':', cap].map((x) => T.exact.get(x) || T.labels.get(x)).find((x) => x);
     if (!le) return null;
     if (up) le = le.toUpperCase();
     le = le.replace(/^[-–•+□]\s*/, '').replace(/\s*:\s*$/, '');
-    const v = m[3], ve = v ? (HAS_VI.test(v) && !/:/.test(v) ? (tr(v, user) || v) : v) : '';
+    const v = m[3].replace(/^(Ông|Bà)\s*[:.]?\s+(?=\S)/i, (x, g) => (/^ô/i.test(g) ? 'Mr. ' : 'Ms. '));
+    let ve = v ? (HAS_VI.test(v) && !/:/.test(v) ? (tr(v, user) || v) : v) : '';
+    if (ve && HAS_VI.test(ve) && /^(Position|Title|Job title)$/i.test(le)) ve = jobEn(ve) || ve;   // "Chức vụ: Trưởng phòng …"
     return m[1] + le + ':' + (ve ? ' ' + ve : '');
   }
 
@@ -455,7 +527,7 @@
   // o.shrink: cố định hệ số cỡ chữ (bỏ qua tự chọn); o.fit === false: không thu gọn; o.headerH: chiều cao đầu trang (twip); o.calib: xem caps()
   async function zip(z, opts) {
     const o = opts || {};
-    const parts = Object.keys(z.files).filter((n) => /^word\/(document|header\d*|footer\d*)\.xml$/.test(n));
+    const parts = Object.keys(z.files).filter((n) => /^word\/(document|header\w*|footer\w*)\.xml$/.test(n));
     const st = z.file('word/styles.xml'), styles = st ? await st.async('string') : '';
     let vnDoc = '', biDoc = '';
     for (const n of parts) {

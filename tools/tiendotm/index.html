@@ -31,13 +31,13 @@
 <script src="gantt.js?v=7"></script>
 <script src="docread.js?v=1"></script>
 <script src="parties.js?v=1"></script>
-<script src="hsbi-tm.js?v=3"></script>
-<script src="hsbi.js?v=4"></script>
+<script src="hsbi-tm.js?v=4"></script>
+<script src="hsbi.js?v=5"></script>
 <script src="hspreview.js?v=3"></script>
-<script src="hsletters.js?v=11"></script>
+<script src="hsletters.js?v=12"></script>
 <script src="hslegal.js?v=2"></script>
 <script src="hsdrawing.js?v=3"></script>
-<script src="hoso.js?v=25"></script>
+<script src="hoso.js?v=26"></script>
 <style>
 :root{
   --navy:#1F3864; --navy-2:#2E74B5; --red:#DC0000; --green:#00B050;
@@ -1024,7 +1024,7 @@ table.edit td.c{text-align:center}
     </div>
     <div class="hs-bbpv" id="bxPvWrap" data-hs-nosave hidden><div class="bb-pvhost"></div></div>
 
-    <h3 style="font-size:14px;margin:18px 0 6px" id="hsBanGiaoH">Biên bản bàn giao thang máy (song ngữ)</h3>
+    <h3 style="font-size:14px;margin:18px 0 6px" id="hsBanGiaoH">Biên bản bàn giao thang máy</h3>
     <p class="hint" style="margin:0 0 6px">Mỗi thang một biên bản (đúng mẫu: số hiệu thang, model, số điểm dừng, vận tốc, tải trọng). Nhiều thang thì tải về 1 file .zip. Thông tin Bên Mua / Bên Bán lấy ở mục B2 bên dưới; thang máy lấy ở Hồ sơ chất lượng (mục D).</p>
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
       <button class="btn pri sm" onclick="exportBanGiao()">⬇ Xuất BB bàn giao thang máy (.docx)</button>
@@ -2486,6 +2486,14 @@ function wPar(inner,pPr){return "<w:p>"+(pPr||"")+(inner||"")+"</w:p>";}
 const PCEN='<w:pPr><w:spacing w:line="264" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>';
 const PLIST='<w:pPr><w:spacing w:after="20" w:line="264" w:lineRule="auto"/></w:pPr>';
 const PPERS='<w:pPr><w:tabs><w:tab w:val="left" w:pos="3600"/></w:tabs><w:spacing w:after="20" w:line="264" w:lineRule="auto"/></w:pPr>';
+// tên người không kèm danh xưng ("Ông: Trần Văn B" → "Trần Văn B") — mẫu đã có sẵn "Ông/Bà:"
+const bareName=n=>String(n||"").trim().replace(/^(Ông|Bà)\s*[:.]?\s+(?=\S)/i,"");
+// dòng "- Ông/Bà: tên ⇥ Chức vụ: …"; tên đã ghi sẵn "Ông …" / "Bà: …" thì dùng luôn danh xưng đó (không lặp "Ông/Bà: Ông: …")
+function perRow(pe){
+  const n=String(pe&&pe.n||"").trim(),m=/^(Ông|Bà)\s*[:.]?\s+(\S.*)$/i.exec(n);
+  const lab=m?(m[1].charAt(0).toUpperCase()+m[1].slice(1).toLowerCase()):"Ông/Bà",nm=m?m[2]:n;
+  return "<w:p>"+PPERS+'<w:r><w:t xml:space="preserve">- '+lab+': '+xescQ(nm||DOTS)+'</w:t></w:r><w:r><w:tab/><w:t xml:space="preserve">Chức vụ: '+xescQ((pe&&pe.p)||DOTL)+"</w:t></w:r></w:p>";
+}
 const TCMAR='<w:tcMar><w:top w:w="40" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tcMar>';
 function tblPr(widths){
   return '<w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblBorders>'
@@ -2558,7 +2566,7 @@ function sigYeuCau(parties){
   const pe=nt&&(nt.people||[]).find(z=>(z.n||"").trim());
   let inner=wPar(wRunLines(xuongDong("ĐƠN VỊ CUNG CẤP & THI CÔNG THANG MÁY",6438),true),PCEN)
            +wPar(wRun("(Ký, ghi rõ họ tên)"),PCEN)+SIGNP;
-  if(pe){inner+=wPar(wRun(pe.n,true),PCEN);if((pe.p||"").trim())inner+=wPar(wRun(pe.p),PCEN);}
+  if(pe){inner+=wPar(wRun(bareName(pe.n),true),PCEN);if((pe.p||"").trim())inner+=wPar(wRun(pe.p),PCEN);}
   else inner+=wPar("",PCEN);
   // ô ký rộng để tiêu đề nằm gọn 1 dòng
   return '<w:tbl>'+tblPr([3200,6438])
@@ -2581,7 +2589,7 @@ function sigTable(list,cols,kyText){
       let inner=wPar(wRunLines(heads[c],true),PCEN)+wPar(wRun(kyText),PCEN);
       inner+=SIGNP;for(let k=0;k<hMax-heads[c].length;k++)inner+=wPar("",PCEN);   // tiêu đề ngắn hơn: bù dòng để tên các bên thẳng hàng
       const pe=(pt.people||[]).find(z=>(z.n||"").trim());
-      if(pe){inner+=wPar(wRun(pe.n,true),PCEN);if((pe.p||"").trim())inner+=wPar(wRun(pe.p),PCEN);}
+      if(pe){inner+=wPar(wRun(bareName(pe.n),true),PCEN);if((pe.p||"").trim())inner+=wPar(wRun(pe.p),PCEN);}
       return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+TCMAR+'<w:vAlign w:val="top"/></w:tcPr>'+inner+'</w:tc>';
     }).join("");
     out.push("<w:tbl>"+tblPr(row.map(()=>w))+'<w:tr><w:trPr><w:cantSplit/></w:trPr>'+cells+"</w:tr></w:tbl>");
@@ -2641,6 +2649,74 @@ function splitSecs(tpl){
   return {pre:tpl.slice(0,at[0]),segs:segs};
 }
 // điền 1 bước nghiệm thu: si = bước gốc (0..6), k = thứ tự thực tế trong đợt
+/* ---------- Biên bản bàn giao bộ phận / hạng mục cho ĐƠN VỊ VẬN HÀNH (cuối PHẦN VII, sau BB nghiệm thu hoàn thành) ----------
+   Sinh toàn bộ bằng XML; section riêng, chân trang "Biên bản bàn giao vận hành số {{MA_HS}}/BGVH/{{DOT}} – Trang x/y"
+   (part footerBBG.xml của mẫu, nhân bản theo đợt như các biên bản khác). */
+const QBGVH={rid:null};
+function bgvhXml(p,parties,sectPr){
+  const se=stepElevs(p,6),names=se.map(e=>e.name).join(", ")||"…";
+  const P0='<w:pPr><w:spacing w:before="0" w:after="40" w:line="264" w:lineRule="auto"/></w:pPr>';
+  const PB='<w:pPr><w:keepNext/><w:spacing w:before="120" w:after="40" w:line="264" w:lineRule="auto"/></w:pPr>';
+  const PJ='<w:pPr><w:spacing w:before="0" w:after="40" w:line="264" w:lineRule="auto"/><w:ind w:left="284"/><w:jc w:val="both"/></w:pPr>';
+  const PJ2='<w:pPr><w:spacing w:before="0" w:after="40" w:line="264" w:lineRule="auto"/><w:ind w:left="567"/><w:jc w:val="both"/></w:pPr>';
+  const dots="……………………………………………";
+  const role=re=>parties.find(z=>re.test(z.role||""));
+  const pQL=role(/quản lý dự án|ban qlda|chủ đầu tư/i),pVH=role(/vận hành/i),pNT=role(/nhà thầu|thi công thang|đơn vị thi công/i);
+  const persons=(pt)=>{const ps=(pt&&pt.people||[]).filter(z=>(z.n||"").trim());const L=ps.length?ps:[{n:"",p:""}];
+    return L.map(perRow).join("");};
+  const hdr='<w:tbl>'+tblPr([3800,5838])+'<w:tr><w:tc><w:tcPr><w:tcW w:w="3800" w:type="dxa"/></w:tcPr>'+wPar(wRun("{{BLOCK_HDR}}"))+wPar(wRun("———"),PCEN)+'</w:tc>'
+    +'<w:tc><w:tcPr><w:tcW w:w="5838" w:type="dxa"/></w:tcPr>'+wPar(wRun("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",true),PCEN)+wPar(wRun("Độc lập – Tự do – Hạnh phúc",true),PCEN)+wPar(wRun("---oOo---"),PCEN)
+    +wPar('<w:r><w:rPr><w:i/></w:rPr><w:t xml:space="preserve">{{DIA_DANH}}, ngày ….. tháng ….. năm {{NAM}}</w:t></w:r>',PCEN)+'</w:tc></w:tr></w:tbl>';
+  let x=hdr+wPar("")+wPar(wRun("BIÊN BẢN SỐ: {{MA_HS}}/BGVH/{{DOT}}",true),PCEN)
+    +wPar('<w:r><w:rPr><w:b/><w:sz w:val="30"/></w:rPr><w:t>BIÊN BẢN BÀN GIAO BỘ PHẬN / HẠNG MỤC</w:t></w:r>',PCEN)
+    +wPar('<w:r><w:rPr><w:b/><w:sz w:val="30"/></w:rPr><w:t>CHO ĐƠN VỊ VẬN HÀNH</w:t></w:r>',PCEN)+wPar("");
+  x+=wPar(wRun("Công trình: ",true)+wRun("{{CONG_TRINH}}"),P0)+wPar(wRun("Gói thầu: ",true)+wRun("{{HANG_MUC}}"),P0)+wPar(wRun("Địa điểm: ",true)+wRun("{{DIA_DIEM}}"),P0);
+  x+=wPar(wRun("1. Đối tượng bàn giao:",true),PB)+wPar(wRun(unitPrefix(se[0]||{})+" "+names+" và các thiết bị, phụ kiện đi kèm."),PJ);
+  x+=wPar(wRun("2. Thành phần trực tiếp tham gia bàn giao:",true),PB);
+  x+=wPar(wRun("a. Đại diện Ban Quản lý dự án / Chủ đầu tư: "+((pQL&&pQL.name)||dots),true),PLIST)+persons(pQL);
+  x+=wPar(wRun("b. Đại diện Đơn vị vận hành: "+((pVH&&pVH.name)||dots),true),PLIST)+persons(pVH);
+  x+=wPar(wRun("c. Đại diện Nhà thầu thi công: "+((pNT&&pNT.name)||dots),true),PLIST)+persons(pNT);
+  x+=wPar(wRun("3. Thời gian bàn giao:",true),PB)
+    +wPar(wRun("Bắt đầu: ….. giờ ….. ngày ….. tháng ….. năm {{NAM}}"),PJ)+wPar(wRun("Kết thúc: ….. giờ ….. ngày ….. tháng ….. năm {{NAM}}"),PJ)
+    +wPar(wRun("Địa điểm: tại công trình {{DIA_DIEM}}"),PJ);
+  x+=wPar(wRun("4. Đánh giá bộ phận / hạng mục đã thực hiện:",true),PB)+wPar(wRun("a. Tài liệu làm căn cứ bàn giao:",true),PJ);
+  ["- Hợp đồng số {{SO_HD}} ký ngày {{NGAY_HD}} về việc {{HANG_MUC}};",
+   "- Hồ sơ thiết kế bản vẽ thi công được Chủ đầu tư phê duyệt và những thay đổi thiết kế đã được chấp thuận;",
+   "- Bản vẽ shop drawing được duyệt; chỉ dẫn kỹ thuật của dự án;",
+   "- Tiêu chuẩn, quy phạm được áp dụng:"].forEach(t=>x+=wPar(wRun(t),PJ));
+  ["+ TCVN 6396-20:2017 (EN 81-20:2014) – Yêu cầu an toàn về cấu tạo và lắp đặt thang máy – Phần 20: Thang máy chở người và hàng;",
+   "+ QCVN 02:2019/BLĐTBXH – Quy chuẩn kỹ thuật quốc gia về an toàn lao động đối với thang máy;",
+   "+ Nghị định 06/2021/NĐ-CP ngày 26/01/2021 quy định chi tiết một số nội dung về quản lý chất lượng, thi công xây dựng và bảo trì công trình xây dựng."].concat(se.some(isCuon)?["+ TCVN 6397-1:2010 (EN 115-1:2008) – Thang cuốn và băng tải chở người – Yêu cầu an toàn về cấu tạo và lắp đặt;"]:[]).forEach(t=>x+=wPar(wRun(t),PJ2));
+  x+=wPar(wRun("b. Hồ sơ kèm theo:",true),PJ);
+  ["- Các biên bản nghiệm thu vật liệu đầu vào, lắp đặt tĩnh, chạy thử đơn động và liên động không tải, có tải;",
+   "- Biên bản kiểm định kỹ thuật an toàn thang máy;",
+   "- Hướng dẫn sử dụng thang máy, biên bản hướng dẫn vận hành và cứu hộ."].forEach(t=>x+=wPar(wRun(t),PJ));
+  x+=wPar(wRun("c. Các thiết bị được bàn giao:",true),PJ);
+  // bảng thiết bị: kẻ khung
+  const W=[1150,1500,950,900,950,950,3238],B='<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(s2=>'<w:'+s2+' w:val="single" w:sz="4" w:space="0" w:color="000000"/>').join("")+'</w:tblBorders>';
+  const cell=(w,inner,o)=>'<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(o&&o.span?'<w:gridSpan w:val="'+o.span+'"/>':'')+(o&&o.fill?'<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>':'')+'<w:vAlign w:val="center"/></w:tcPr>'+inner+'</w:tc>';
+  const cp=t=>wPar(wRun(t),PCEN),lp=t=>wPar(wRun(t),'<w:pPr><w:spacing w:before="0" w:after="0" w:line="252" w:lineRule="auto"/></w:pPr>');
+  let tb='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:jc w:val="center"/>'+B+'<w:tblCellMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+W.map(w=>'<w:gridCol w:w="'+w+'"/>').join("")+'</w:tblGrid>';
+  tb+='<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>'+["Tên thang","Nhãn hiệu / Model","Tải trọng (kg)","Tốc độ (m/s)","Số điểm dừng","Số cửa tầng","Phụ kiện / thiết bị đi kèm"].map((h,i)=>cell(W[i],wPar(wRun(h,true),PCEN),{fill:1})).join("")+'</w:tr>';
+  const nsx=qv("q_nhasx")||"",dh=(S.qExtras||[]).some(e=>/điều hòa|điều hoà/i.test(e.name||""));
+  se.forEach(e=>{
+    const cuon=isCuon(e),st=cuon?"":(e.stops||"…");
+    const acc=cuon?["01 bộ chìa khóa vận hành / khởi động","01 bộ chìa khóa tủ điều khiển","Nút dừng khẩn cấp hai đầu thang"]
+      :["01 bảng điều khiển trong cabin (COP)",(st?pad2(+st||st)+" ":"")+"bảng gọi tầng (LOP)","01 bộ chìa khóa mở cửa tầng","01 bộ chìa khóa tủ điều khiển","01 màn hình hiển thị tầng","01 hệ thống liên lạc nội bộ (intercom)","Liên động báo cháy"].concat(dh?["01 điều hòa thang máy và bộ điều khiển"]:[]);
+    tb+='<w:tr>'+cell(W[0],cp(e.name||"…"))+cell(W[1],cp((e.model&&nsx&&e.model.toLowerCase().includes(nsx.toLowerCase())?e.model:[nsx,e.model].filter(Boolean).join(" "))||"…"))+cell(W[2],cp(cuon?"–":(e.load||"…")))
+      +cell(W[3],cp(e.speed||"…"))+cell(W[4],cp(cuon?"–":st))+cell(W[5],cp(cuon?"–":st))+cell(W[6],acc.map(a=>lp("- "+a)).join(""))+'</w:tr>';
+  });
+  tb+='<w:tr>'+cell(9638,lp("Các thiết bị / tài liệu khác:")+lp("- Tài liệu hướng dẫn sử dụng thang máy;")+lp("- "+DOTL),{span:7})+'</w:tr></w:tbl>';
+  x+=tb+wPar(wRun("d. Các ý kiến khác (nếu có):",true),PB)
+    +wPar(wRun("Thời gian bảo hành, bảo trì miễn phí: "+(qv("q_baohanh")||"12")+" tháng theo điều khoản Hợp đồng."),PJ)+wPar(wRun(DOTL+DOTL),PJ);
+  x+=wPar(wRun("5. Kết luận:",true),PB)
+    +wPar(wRun("☐ Đơn vị vận hành đồng ý nhận bàn giao bộ phận / hạng mục công trình và đưa vào sử dụng."),PJ)
+    +wPar(wRun("☐ Đơn vị vận hành không đồng ý nhận bàn giao. Lý do: "+DOTL),PJ)+wPar("");
+  const ky=[{role:"Ban Quản lý dự án",people:pQL?pQL.people:[]},{role:"Đơn vị vận hành",people:pVH?pVH.people:[]},{role:"Nhà thầu thi công",people:pNT?pNT.people:[]}];
+  x+=sigTable(ky,3,"(Ký, ghi rõ họ tên)");
+  // đoạn cuối mang section riêng (chân trang BGVH)
+  return x+'<w:p><w:pPr>'+sectPr+'</w:pPr></w:p>';
+}
 function fillSec(seg,si,k,p,parties){
   const se=stepElevs(p,si),extras=(si===0||si===1)?S.qExtras:[];
   let x=putBlock(seg,"{{BLOCK_TB"+(si+1)+"}}",tbRows(si+1,se,extras),true);
@@ -2650,7 +2726,17 @@ function fillSec(seg,si,k,p,parties){
   x=putBlock(x,"{{BLOCK_TCNT}}",tcNtList(se,qv("q_nhasx")));
   // bước 1: kiểm tra vật liệu hạng mục bổ sung; bước 2: kiểm tra lắp đặt (thang cuốn + hạng mục bổ sung)
   x=putBlock(x,"{{BLOCK_KT_HM}}",si===0?ktVatLieuRows(S.qExtras):(coCuon?ktCuonRows():"")+ktHangMucRows(S.qExtras),true);
-  if(si===6){x=x.split("{{KL_TEN}}").join(xescQ(klTen()));x=x.split("{{KL_SPEC}}").join(xescQ(klSpec(se)));}
+  if(si===6){x=x.split("{{KL_TEN}}").join(xescQ(klTen()));x=x.split("{{KL_SPEC}}").join(xescQ(klSpec(se)));
+    // BB bàn giao vận hành: thêm vào danh mục của bìa PHẦN VII và nối sau BB kiểm tra (section cuối của bước)
+    if(QBGVH.rid){
+      x=x.replace(/(<w:p(?=[\s>])(?:(?!<\/w:p>)[\s\S])*?Biên bản kiểm tra công tác nghiệm thu – số \{\{MA_HS\}\}\/BBKT\/HTHM\/\{\{DOT\}\}(?:(?!<\/w:p>)[\s\S])*?<\/w:p>)/,
+        (m)=>m+m.replace(/Biên bản kiểm tra công tác nghiệm thu – số \{\{MA_HS\}\}\/BBKT\/HTHM\/\{\{DOT\}\}/,"Biên bản bàn giao bộ phận / hạng mục cho đơn vị vận hành – số {{MA_HS}}/BGVH/{{DOT}}"));
+      const sp=(x.match(/<w:sectPr\b[\s\S]*?<\/w:sectPr>/g)||[]).pop();
+      // chèn ngay sau đoạn mang sectPr cuối (đoạn trống đệm phía sau thuộc trang bìa kế tiếp)
+      const iEnd=x.lastIndexOf("</w:sectPr>"),cut=iEnd<0?x.length:x.indexOf("</w:p>",iEnd)+6;
+      if(sp)x=x.slice(0,cut)+bgvhXml(p,parties,sp.replace(/(<w:footerReference[^>]*w:type="default"[^>]*r:id=")rId\d+"/,'$1'+QBGVH.rid+'"').replace(/(<w:footerReference[^>]*r:id=")rId\d+("[^>]*w:type="default")/,'$1'+QBGVH.rid+'$2'))+x.slice(cut);
+    }
+  }
   // ô "Tiêu chuẩn thi công – nghiệm thu áp dụng" trong Biên bản kiểm tra
   if(coCuon)x=x.split("TCVN 6396-50:2017 (EN 81-50:2014).")
                .join("TCVN 6396-50:2017 (EN 81-50:2014); TCVN 6397-1:2010 (EN 115-1:2008); QCVN 11:2012/BLĐTBXH.");
@@ -2792,10 +2878,11 @@ function buildDanhMuc(mahs,phases){
        ["BBKT","Biên bản kiểm tra công tác nghiệm thu công việc"]].forEach(d=>{
         out+=dmRow(++stt,d[0],d[1],mahs+"/"+d[0]+"/"+sc.ma+"/"+p.no);
       });
+      // sau nghiệm thu hoàn thành: biên bản bàn giao cho đơn vị vận hành
+      if(si===6)out+=dmRow(++stt,"BGVH","Biên bản bàn giao bộ phận / hạng mục cho đơn vị vận hành",mahs+"/BGVH/"+p.no);
     });
   });
   const dsAll=S.qElevs.filter(e=>(e.name||"").trim()).map(e=>e.name).join(", ");
-  const dsBBG=phases.filter(p=>stepOn(p,6));
   out+=dmGroup(ROMAN[7],"HỒ SƠ KIỂM ĐỊNH KỸ THUẬT AN TOÀN THANG MÁY");
   [["BBKĐ","Biên bản kiểm định kỹ thuật an toàn thang máy ("+dsAll+")"],
    ["GCNKĐ","Giấy chứng nhận kết quả kiểm định kỹ thuật an toàn"],
@@ -2807,15 +2894,6 @@ function buildDanhMuc(mahs,phases){
   out+='<w:tr>'+dmCell(DMW[0],String(++stt),1)+dmCell(DMW[1],"BVHC",1)
     +dmCell(DMW[2],"Bản vẽ hoàn công hệ thống thang máy "+dsAll+(OPT.hasEx?" và các hạng mục kèm theo":""))
     +dmCell(DMW[3],".....................",1)+dmCell(DMW[4],".....................",1)+dmCell(DMW[5],"")+'</w:tr>';
-  // Biên bản bàn giao nằm cuối bộ hồ sơ (PHẦN X)
-  if(dsBBG.length){
-    out+=dmGroup(ROMAN[9],"BIÊN BẢN BÀN GIAO THIẾT BỊ");
-    dsBBG.forEach(p=>{
-      const els2=stepElevs(p,6).map(e=>e.name).join(", ");
-      out+=dmRow(++stt,"BBBG","Biên bản bàn giao thiết bị"+(phases.length>1?" — "+(p.label||"Đợt "+p.no)+(els2?" ("+els2+")":""):""),
-                 mahs+"/BBBG/"+p.no);
-    });
-  }
   return out;
 }
 
@@ -3102,15 +3180,11 @@ async function buildQuality(){
     parties.filter(p=>p.kn!==false).forEach((pt,i)=>{
       tp+=wPar(wRun(abc[i]+". Đại diện "+(pt.role||"")+": "+(pt.name||""),true),PLIST);
       (pt.people&&pt.people.length?pt.people:[{n:"",p:""}]).forEach(pe=>{
-        tp+="<w:p>"+PPERS+'<w:r><w:t xml:space="preserve">- Ông/Bà: '+xescQ(pe.n||DOTS)+"</w:t></w:r>"
-           +'<w:r><w:tab/><w:t xml:space="preserve">Chức vụ: '+xescQ(pe.p||DOTL)+"</w:t></w:r></w:p>";
+        tp+=perRow(pe);
       });
     });
     doc=putBlock(doc,"{{BLOCK_TP}}",tp||wPar(""));
     doc=putBlock(doc,"{{BLOCK_KY}}",sigTable(parties.filter(p=>p.kn!==false),2,"(Ký, ghi rõ họ tên)"));
-    // biên bản bàn giao (PHẦN X): cùng thành phần tham gia và khối ký như các biên bản nghiệm thu
-    doc=putBlock(doc,"{{BLOCK_TP_BBG}}",tp||wPar(""));
-    doc=putBlock(doc,"{{BLOCK_KY_BBG}}",sigTable(parties.filter(p=>p.kn!==false),2,"(Ký, ghi rõ họ tên)"));
     doc=putBlock(doc,"{{BLOCK_KY_KT}}",sigTable(parties.filter(p=>p.kt),3,"(Ký, ghi rõ họ tên)"));
     const kg=parties.filter(p=>p.kg);
     doc=putBlock(doc,"{{BLOCK_KG}}",kg.map(pt=>wPar(wRun("- "+(pt.role||"")+": "+(pt.name||DOTL)),PLIST)).join("")||wPar(""));
@@ -3119,7 +3193,6 @@ async function buildQuality(){
     // ----- nhân bản phần I..VII cho từng đợt nghiệm thu -----
     const mB="{{PHASE_BEGIN}}",mE="{{PHASE_END}}";
     let footerParts={};                      // các part footer cần ghi lại
-    const bbgMap={};                         // số đợt -> rId footer biên bản bàn giao
     const iB=doc.indexOf(mB),iE=doc.indexOf(mE);
     if(iB>=0&&iE>iB){
       const pB=doc.lastIndexOf("<w:p",iB), pBe=doc.indexOf("</w:p>",iB)+6;
@@ -3132,14 +3205,18 @@ async function buildQuality(){
       const ftrMap={};                       // rId gốc + số đợt -> rId mới
       const ftrBody={};                       // nội dung các part footer gốc
       const ftrSrc={};                       // rId -> tên file footer gốc
-      for(const m of relsXml.matchAll(/<Relationship[^>]*Id="(rId\d+)"[^>]*Target="(footer\d+\.xml)"[^>]*\/>/g))
+      for(const m of relsXml.matchAll(/<Relationship[^>]*Id="(rId\d+)"[^>]*Target="(footer\w+\.xml)"[^>]*\/>/g))
         ftrSrc[m[1]]=m[2];
+      // chân trang của BB bàn giao vận hành: dùng part footerBBG.xml của mẫu (đổi chữ), nhân bản theo đợt như các biên bản khác
+      QBGVH.rid=Object.keys(ftrSrc).find(r=>ftrSrc[r]==="footerBBG.xml")||null;
       let maxRid=0;
       for(const m of relsXml.matchAll(/Id="rId(\d+)"/g))maxRid=Math.max(maxRid,+m[1]);
       for(const rid in ftrSrc){
         const f=zip.file("word/"+ftrSrc[rid]);
         if(f)ftrBody["word/"+ftrSrc[rid]]=await f.async("string");
       }
+      if(ftrBody["word/footerBBG.xml"])ftrBody["word/footerBBG.xml"]=ftrBody["word/footerBBG.xml"]
+        .replace(/Biên bản bàn giao số/g,"Biên bản bàn giao vận hành số").replace(/\/BBBG\//g,"/BGVH/");
       const newParts=footerParts;
       let body="";
       phases.forEach((p,pi)=>{
@@ -3187,80 +3264,7 @@ async function buildQuality(){
       zip.file(relsPath,relsXml);
       zip.file("[Content_Types].xml",ctXml);
     }
-    // ----- Biên bản bàn giao: 1 bản cho mỗi đợt có nghiệm thu hoàn thành -----
-    const iBB=doc.indexOf("{{BBG_BEGIN}}"),iBE=doc.indexOf("{{BBG_END}}");
-    if(iBB>=0&&iBE>iBB){
-      const a0=doc.lastIndexOf("<w:p>",iBB),a1=doc.indexOf("</w:p>",iBB)+6;
-      const b0=doc.lastIndexOf("<w:p>",iBE),b1=doc.indexOf("</w:p>",iBE)+6;
-      const tpl=doc.slice(a1,b0);
-      // đoạn mốc {{BBG_BEGIN}} mang sectPr của phần trước -> giữ lại để đóng section đó
-      const pPrA=(doc.slice(a0,a1).match(/<w:pPr>[\s\S]*?<\/w:pPr>/)||[""])[0];
-      const brkPrev=pPrA?"<w:p>"+pPrA+"</w:p>":"";
-      const dsBBG=phases.filter(p=>stepOn(p,6));
-      // footer của biên bản bàn giao: mỗi đợt một bản mang số đợt riêng
-      let relsB=await zip.file("word/_rels/document.xml.rels").async("string");
-      let ctB=await zip.file("[Content_Types].xml").async("string");
-      const mB2=relsB.match(/<Relationship[^>]*Id="(rId\d+)"[^>]*Target="footerBBG\.xml"[^>]*\/>/);
-      const ridBBG=mB2?mB2[1]:null;
-      const srcBBG=zip.file("word/footerBBG.xml")?await zip.file("word/footerBBG.xml").async("string"):"";
-      // bản gốc không còn được tham chiếu -> vẫn phải thay token để file không sót {{...}}
-      if(srcBBG)footerParts["word/footerBBG.xml"]=srcBBG.split("{{DOT}}").join(xescQ((dsBBG[0]&&dsBBG[0].no)||"01"));
-      let maxB=0;for(const m of relsB.matchAll(/Id="rId(\d+)"/g))maxB=Math.max(maxB,+m[1]);
-      let bbg="";
-      dsBBG.forEach((p,k)=>{
-        const pe=stepElevs(p,6);
-        const uniq=a=>a.filter((v,i)=>v&&a.indexOf(v)===i).join("; ")||"…";
-        let y=tpl;
-        if(!pe.some(isCuon))y=dropRows(y,t=>/Travel Height/.test(t));
-        const M={
-          "{{BBG_PHAN}}":"PHẦN "+ROMAN[9],
-          "{{BBG_TENTB}}":(pe.map(e=>unitPrefix(e)+" "+e.name+(e.model?" "+e.model:"")).join("; ")||"…")+".",
-          "{{BBG_TENTB_EN}}":(pe.map(e=>(e.model||"Lift")+" No. "+e.name).join("; ")||"…"),
-          "{{BBG_SL}}":pad2(pe.length),
-          "{{BBG_MODEL}}":uniq(pe.map(e=>e.model)),
-          "{{BBG_STOPS}}":uniq(pe.map(e=>isCuon(e)?"":e.stops)),
-          "{{BBG_SPEED}}":uniq(pe.map(e=>e.speed)),
-          "{{BBG_TRAVEL}}":uniq(pe.map(e=>isCuon(e)?e.rise:"")),
-          "{{BBG_LOAD}}":uniq(pe.map(e=>isCuon(e)?"":e.load)),
-          "{{BBG_BH}}":(qv("q_baohanh")||"12")+" tháng",
-          "{{BBG_BH_EN}}":(qv("q_baohanh")||"12")+" months",
-          "{{DOT}}":p.no||pad2(k+1)
-        };
-        for(const t in M)y=y.split(t).join(xescQ(M[t]));
-        if(ridBBG&&srcBBG){
-          const nm="footerBBG"+(p.no||pad2(k+1)).replace(/\W/g,"")+".xml";
-          if(footerParts["word/"+nm]===undefined){
-            footerParts["word/"+nm]=srcBBG.split("{{DOT}}").join(xescQ(p.no||pad2(k+1)));
-            maxB+=1;
-            relsB=relsB.replace("</Relationships>",
-              '<Relationship Id="rId'+maxB+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="'+nm+'"/></Relationships>');
-            ctB=ctB.replace("</Types>",
-              '<Override PartName="/word/'+nm+'" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>');
-            bbgMap[p.no||pad2(k+1)]="rId"+maxB;
-          }
-          const nid=bbgMap[p.no||pad2(k+1)];
-          y=y.replace(new RegExp('(<w:footerReference[^>]*)r:id="'+ridBBG+'"','g'),'$1r:id="'+nid+'"');
-        }
-        if(dsBBG.length>1)y=y.replace(/(<w:t[^>]*>)BIÊN BẢN BÀN GIAO THIẾT BỊ(<\/w:t>)/g,
-            (m,a2,c2)=>a2+"BIÊN BẢN BÀN GIAO THIẾT BỊ – "+xescQ((p.label||"ĐỢT "+p.no).toUpperCase())+c2);
-        bbg+=y;
-      });
-      // biên bản bàn giao cuối cùng: đưa sectPr của nó thành sectPr của body,
-      // tránh sinh thêm một section rỗng (một trang trắng) ở cuối tài liệu
-      let lastSect="";
-      const PK="<w:p><w:pPr>",SK="</w:pPr></w:p>",iL=bbg.lastIndexOf(PK+"<w:sectPr");
-      if(iL>=0&&bbg.endsWith(SK)){
-        lastSect=bbg.slice(iL+PK.length,bbg.length-SK.length);
-        bbg=bbg.slice(0,iL);
-      }
-      doc=doc.slice(0,a0)+(bbg?brkPrev:"")+bbg+doc.slice(b1);
-      if(lastSect){
-        const ib=doc.lastIndexOf("</w:body>"),is=doc.lastIndexOf("<w:sectPr",ib);
-        if(is>0)doc=doc.slice(0,is)+lastSect+doc.slice(doc.indexOf("</w:sectPr>",is)+11);
-      }
-      zip.file("word/_rels/document.xml.rels",relsB);
-      zip.file("[Content_Types].xml",ctB);
-    }
+    // Biên bản bàn giao thiết bị (PHẦN X cũ) đã bỏ khỏi hồ sơ chất lượng — xuất riêng ở mục Biên bản; thay bằng BB bàn giao vận hành (PHẦN VII)
     // danh mục tiêu chuẩn áp dụng: theo loại thiết bị thực có trong hồ sơ
     // header các biểu mẫu mang tên nhà thầu thi công thang máy
     doc=putBlock(doc,"{{BLOCK_HDR}}",hdrCty(nhaThau));
@@ -3329,11 +3333,11 @@ function qSections(doc){
       const kind=head.find(t=>/^(PHIẾU ĐỀ NGHỊ NGHIỆM THU|BIÊN BẢN KIỂM TRA|BIÊN BẢN BÀN GIAO|CĂN CỨ LẬP HỒ SƠ)/.test(t));
       const isBBNT=!kind&&head.some(t=>/^BIÊN BẢN SỐ/.test(t));
       const sub=head.find(t=>caps(t)&&t!==kind);
-      title=kind?kind.replace(/\s*\/.*$/,""):isBBNT?"BIÊN BẢN NGHIỆM THU"+(sub?" – "+sub:""):(head.find(caps)||ps[0]||"Phần "+(i+1));
+      title=kind?(/^BIÊN BẢN BÀN GIAO BỘ PHẬN/.test(kind)?"BIÊN BẢN BÀN GIAO VẬN HÀNH":kind.replace(/\s*\/.*$/,"")):isBBNT?"BIÊN BẢN NGHIỆM THU"+(sub?" – "+sub:""):(head.find(caps)||ps[0]||"Phần "+(i+1));
     }
     const CODE=/\b[A-Z]{1,6}\/[A-ZĐ]{2,8}\/[A-ZĐ0-9-]+\/\d+\b/;
     const codeLine=head.find(t=>/(số|SỐ|No\.?|MÃ HIỆU)[^:]*:?\s*[A-Z]{1,6}\/[A-ZĐ]{2,8}\//.test(t))||head.find(t=>CODE.test(t))||"";
-    const code=(iPhan>=0||i===0||/^CĂN CỨ/.test(title))?"":(codeLine.match(CODE)||[""])[0];
+    const code=(iPhan>=0||i===0||/^CĂN CỨ/.test(title))?"":((codeLine.match(CODE)||head.join(" ").match(/\b[A-Z]{1,6}\/BGVH\/\d+\b/)||[""])[0]);
     title=title.slice(0,90);
     let key=title+(code?" · "+code:"");seen[key]=(seen[key]||0)+1;if(seen[key]>1)key+=" #"+seen[key];
     sc.title=title;sc.code=code;sc.key=key;
@@ -3387,7 +3391,7 @@ async function qPreview(){
    Mẫu Word có {{TOKEN}} (tools_make_templates.py) — dựng bằng cách thay token, giống bộ hồ sơ.
    ================================================================ */
 const partyOf=re=>S.qParties.find(z=>re.test(z.role||""))||null;
-const person=(pt,i)=>{const pe=pt&&pt.people&&pt.people[i];return {n:(pe&&pe.n||"").trim(),p:(pe&&pe.p||"").trim()};};
+const person=(pt,i)=>{const pe=pt&&pt.people&&pt.people[i];return {n:bareName(pe&&pe.n),p:(pe&&pe.p||"").trim()};};
 const DOTS6="………………";
 // thông tin chung dùng cho 3 tài liệu
 function qCommon(){
@@ -3539,7 +3543,37 @@ function bgFill(e,k){
   });
   // số biên bản: chân trang mẫu cũ đã thay bằng chân trang công văn → in dưới tiêu đề "LIFT HANDOVER CERTIFICATE"
   const soBB=t=>/<w:body>/.test(t)?t.replace(/(<w:p(?=[\s>])[^>]*>(?:(?!<\/w:p>)[\s\S])*?LIFT HANDOVER CERTIFICATE[\s\S]*?<\/w:p>)/,'$1<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t xml:space="preserve">Số / No.: {{SO_BB}}</w:t></w:r></w:p>'):t;
-  return t=>fillMap(applyOptional(soBB(t),OPT),M);
+  return t=>fillMap(applyOptional(bgViOnly(soBB(t)),OPT),M);
+}
+// mẫu BB bàn giao vốn song ngữ: bản tiếng Việt bỏ hết phần tiếng Anh — đoạn tiếng Anh riêng ("Project:", "On behalf of the Seller"…)
+// và phần "/ English" trong cùng dòng ("* Số điểm dừng / No. of Stop", "Khác / Others:", "ĐẠI DIỆN BÊN BÁN/")
+const BG_VI=/[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
+function bgViOnly(t){
+  if(!/<w:body>/.test(t)||(window.HS&&HS.isBi()))return t;
+  const ptext=px=>(px.match(/<w:t(?=[\s>])[^>]*>[\s\S]*?<\/w:t>/g)||[]).map(m=>m.replace(/<[^>]+>/g,"")).join("");
+  let prevVi=false;
+  t=t.replace(/<w:p(?=[\s>])[^>]*>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g,px=>{
+    const x=ptext(px).replace(/\{\{[A-Z0-9_]+\}\}/g,"").trim();
+    const en=!!x&&!BG_VI.test(x)&&(/[a-z]{2}/.test(x)||(prevVi&&/[A-Z]{3,}\s+[A-Z]{3,}/.test(x)))&&/^[A-Z"“(]/.test(x);
+    if(x)prevVi=BG_VI.test(x);
+    if(!en||/<w:sectPr\b/.test(px))return px;
+    return "";
+  });
+  // ô bảng không còn đoạn nào → thêm đoạn trống (Word bắt buộc)
+  t=t.replace(/(<w:tc>(?:(?!<\/w:tc>)[\s\S])*?)<\/w:tc>/g,(m,c)=>/<w:p[\s>]/.test(c)?m:c+"<w:p/></w:tc>");
+  // "/ English" trong cùng dòng (có thể nằm rải trên nhiều run): cắt đúng đoạn ký tự đó trong các w:t
+  t=t.replace(/<w:p(?=[\s>])[^>]*>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g,px=>{
+    const TT=/(<w:t(?=[\s>])[^>]*>)([^<]*)<\/w:t>/g,parts=[];let m,all="";
+    while((m=TT.exec(px)))parts.push({i:m.index,o:m[1],x:m[2],a:all.length}),all+=m[2];
+    const r=/(\S)\s*\/\s*(?:[A-Z][A-Za-z.()/ ]*[A-Za-z.)])?(?=\s*:|\s*$)/.exec(all);
+    if(!r||!BG_VI.test(all.slice(0,r.index+1)))return px;
+    const s0=r.index+1,s1=r.index+r[0].length;
+    let out="",last=0;
+    parts.forEach(q=>{const a0=q.a,a1=q.a+q.x.length;const keep=q.x.slice(0,Math.max(0,Math.min(q.x.length,s0-a0)))+q.x.slice(Math.max(0,Math.min(q.x.length,s1-a0)));
+      out+=px.slice(last,q.i)+q.o+(a1<=s0||a0>=s1?q.x:keep)+"</w:t>";last=q.i+q.o.length+q.x.length+6;});
+    return out+px.slice(last);
+  });
+  return t;
 }
 async function exportBanGiao(){
   const st=document.getElementById("bg_status");st.textContent="Đang tạo biên bản…";
@@ -3636,7 +3670,7 @@ async function exportNhatKy(){
     const ppl=(nt&&nt.people||[]).filter(x=>(x.n||"").trim());
     for(let i=1;i<=4;i++){
       const x=ppl[i-1];
-      M["{{NK_CB"+i+"_TEN}}"]=x?x.n:"";M["{{NK_CB"+i+"_CV}}"]=x?(x.p||""):"";M["{{NK_CB"+i+"_NV}}"]="";M["{{NK_CB"+i+"_DT}}"]="";
+      M["{{NK_CB"+i+"_TEN}}"]=x?bareName(x.n):"";M["{{NK_CB"+i+"_CV}}"]=x?(x.p||""):"";M["{{NK_CB"+i+"_NV}}"]="";M["{{NK_CB"+i+"_DT}}"]="";
     }
     let doc=await zip.file("word/document.xml").async("string");
     // nhân bản khối ngày
