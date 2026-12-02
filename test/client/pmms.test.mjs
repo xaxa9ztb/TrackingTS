@@ -70,3 +70,19 @@ test('lọc theo khoảng thời gian của mốc (quý / tháng / năm / tự c
   const res = list.filter((x) => P.msDateIn(x, 'teamStart', q1)).sort((a, b) => P.msDateIn(a, 'teamStart', q1).localeCompare(P.msDateIn(b, 'teamStart', q1))).map((x) => x.n);
   assert.deepEqual(res, ['A', 'B', 'C']);
 });
+
+test('lọc theo giai đoạn (hàng về / lắp đặt → bàn giao / toàn dự án) giao với khoảng thời gian', async () => {
+  const { createRequire } = await import('node:module');
+  const P = createRequire(import.meta.url)('../../tools/projectplan/pmio.js');
+  const t = '2026-12-02', q1 = P.periodRange('Q:2027-1', t), q2 = P.periodRange('Q:2027-2', t);
+  const a = { factory: { date: '2027-01-02' }, arrival: { date: '2027-02-20' }, teamStart: { date: '2027-03-15' }, handover: { date: '2027-05-10' } };
+  const b = { teamStart: { date: '2027-07-01' } };
+  assert.deepEqual(P.phaseSpan(a, 'ph:install'), ['2027-03-15', '2027-05-10']);
+  assert.deepEqual(P.phaseSpan(b, 'ph:install'), ['2027-07-01', '2027-07-31'], 'chưa có ngày bàn giao: +30 ngày như thanh Gantt');
+  assert.equal(P.msDateIn(a, 'ph:install', q2), '2027-03-15', 'lắp từ tháng 3 tới tháng 5 → có trong Quý 2');
+  assert.equal(P.msDateIn(b, 'ph:install', q2), '', 'bắt đầu lắp tháng 7 → không thuộc Quý 2');
+  assert.equal(P.msDateIn(a, 'ph:goods', q1), '2027-01-02');
+  assert.equal(P.msDateIn(a, 'ph:goods', q2), '');
+  assert.deepEqual(P.phaseSpan(a, 'ph:all'), ['2027-01-02', '2027-05-10']);
+  assert.ok(P.msMatch(a, 'ph:install', '', t) && !P.msMatch({}, 'ph:install', '', t) && P.msMatch({}, 'ph:install', 'nodate', t));
+});

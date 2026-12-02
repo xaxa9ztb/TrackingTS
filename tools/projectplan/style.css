@@ -416,3 +416,7 @@ main.pp-wrap { padding-block: 16px 40px; }
 .xs td.ms-sel { background: #eff6ff; font-weight: 600; }
 .pp-sortsum { margin: 4px 0 8px; font-size: 13px; color: #1e3a8a; }
 #planRange input { font: inherit; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; }
+/* Gantt lọc theo khoảng thời gian / giai đoạn */
+.gt .gt-band { position: absolute; background: rgba(37, 99, 235, .08); border-left: 2px dashed rgba(37, 99, 235, .55); border-right: 2px dashed rgba(37, 99, 235, .55); pointer-events: none; z-index: 0; }
+.gt.gt-focus-goods .seg:not(.goods), .gt.gt-focus-inst .seg:not(.inst):not(.base) { opacity: .25; }
+.gt.gt-focus-goods .seg.goods, .gt.gt-focus-inst .seg.inst { box-shadow: 0 0 0 1.5px #1e3a8a inset; }

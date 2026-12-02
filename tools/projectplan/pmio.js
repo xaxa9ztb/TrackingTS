@@ -50,6 +50,14 @@
         ['overdue', 'Đã qua, chưa xác nhận'], ['pending', 'Có ngày, chưa xong'], ['done', 'Đã xong'], ['nodate', 'Chưa có ngày']];
     function msMatch(p, key, cond, t) {
         if (!key && !cond) return true;
+        if (/^ph:/.test(key || '')) {                                        // giai đoạn: tình trạng xét theo ngày kết thúc giai đoạn
+            const sp = phaseSpan(p, key); if (cond === 'nodate') return !sp; if (!sp) return false;
+            if (!cond || cond === 'pending' || cond === 'done') return true;
+            const plus = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+            if (cond === 'month') return sp[0].slice(0, 7) <= t.slice(0, 7) && sp[1].slice(0, 7) >= t.slice(0, 7);
+            if (cond === 'overdue') return sp[1] < t;
+            const n = cond === 'next7' ? 7 : 30; return sp[0] <= plus(t, n) && sp[1] >= t;
+        }
         const plus = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
         const ok = (v) => {
             v = v || {};
@@ -95,8 +103,26 @@
         if (code === 'custom') { const a = from || '0000-01-01', b = to || '9999-12-31'; return a <= b ? [a, b] : [b, a]; }
         return null;
     }
+    // GIAI ĐOẠN (khớp thanh Gantt): hàng = xuất xưởng → hàng về; lắp đặt = nhận hố → bàn giao (chưa có ngày bàn giao: kiểm định /
+    // SAIS / sẵn sàng test / xong cơ khí, cuối cùng +30 ngày); toàn dự án = mốc sớm nhất → mốc muộn nhất
+    const PHASES = [
+        { key: 'ph:goods', label: 'Giai đoạn hàng (xuất xưởng → hàng về)', short: 'Giai đoạn hàng', a: ['factory', 'port', 'arrival'], b: ['arrival', 'port', 'factory'] },
+        { key: 'ph:install', label: 'Giai đoạn lắp đặt → bàn giao (nhận hố → bàn giao)', short: 'Lắp đặt → bàn giao', a: ['teamStart', 'ownerStart', 'shaftReady'], b: ['handover', 'inspect', 'sais', 'testReady', 'mechDone'], plus: 30 },
+        { key: 'ph:all', label: 'Toàn dự án (xuất xưởng → bàn giao)', short: 'Toàn dự án' },
+    ];
+    function phaseSpan(p, key) {
+        const d = (k) => (p[k] && p[k].date) || '';
+        if (key === 'ph:all') { const ds = MILESTONES.map(m => d(m.key)).filter(Boolean).sort(); return ds.length ? [ds[0], ds[ds.length - 1]] : null; }
+        const ph = PHASES.find(x => x.key === key); if (!ph) return null;
+        const a = ph.a.map(d).find(Boolean); if (!a) return null;
+        let b = ph.b.map(d).find(Boolean) || (ph.plus ? addDays(a, ph.plus) : a);
+        if (b < a) b = a;
+        return [a, b];
+    }
     // ngày của mốc key (key '' = mốc sớm nhất nằm trong khoảng, hoặc mốc sớm nhất có ngày nếu không có khoảng)
+    // key là giai đoạn (ph:…): giai đoạn có giao với khoảng → trả ngày bắt đầu giai đoạn (để sắp xếp)
     function msDateIn(p, key, range) {
+        if (/^ph:/.test(key || '')) { const sp = phaseSpan(p, key); return sp && (!range || (sp[0] <= range[1] && sp[1] >= range[0])) ? sp[0] : ''; }
         const keys = key ? [key] : MILESTONES.map(m => m.key);
         const ds = keys.map(k => (p[k] && p[k].date) || '').filter(d => d && (!range || (d >= range[0] && d <= range[1]))).sort();
         return ds[0] || '';
@@ -686,7 +712,7 @@
         return out.sort((a, b) => a.localeCompare(b, 'vi'));
     }
 
-    const api = { merge, same, applyImport, fix, MODES, MS_CONDS, msMatch, periodOptions, periodRange, msDateIn, parseMode, snapshotProject, baselineOf, variance, allocByProject, subconNames, dayDiff, assignColors, MILESTONES, PLAN_COLUMNS, TENTATIVE_FILL, PALETTE, newProject, emptyData, emptyMs, parseWorkbook, buildWorkbook, matchProject,
+    const api = { merge, same, applyImport, fix, MODES, MS_CONDS, msMatch, periodOptions, periodRange, msDateIn, PHASES, phaseSpan, parseMode, snapshotProject, baselineOf, variance, allocByProject, subconNames, dayDiff, assignColors, MILESTONES, PLAN_COLUMNS, TENTATIVE_FILL, PALETTE, newProject, emptyData, emptyMs, parseWorkbook, buildWorkbook, matchProject,
         parseMilestone, plain, uid, iso, isISO, addDays, daysBetween, fmtVN, serialToISO, isoToUTCDate, allocRange, isGray };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.PMIO = api;

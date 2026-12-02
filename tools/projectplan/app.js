@@ -837,9 +837,10 @@
   // dòng tóm tắt bộ lọc thời gian: "12 dự án có Team nhận hố trong Quý 1/2027 · xếp theo ngày, sớm trước"
   function sortSummary() {
     const S = planSortInfo; if (!S.range && S.sort !== 'asc' && S.sort !== 'desc') return '';
-    const m = P.MILESTONES.find(x => x.key === S.msKey), opt = P.periodOptions(today()).find(o => o[0] === S.per);
+    const m = P.MILESTONES.find(x => x.key === S.msKey) || P.PHASES.find(x => x.key === S.msKey), opt = P.periodOptions(today()).find(o => o[0] === S.per);
+    const isPh = /^ph:/.test(S.msKey || '');
     const per = !S.range ? '' : S.per === 'custom' ? ` từ ${P.fmtVN(S.range[0])} đến ${P.fmtVN(S.range[1])}` : ` trong ${opt ? opt[1].replace(/^Tự chọn.*/, '') : ''}`;
-    return `<p class="pp-sortsum"><b>${S.n}</b> dự án${S.range ? ` có <b>${esc(m ? m.short : 'mốc bất kỳ')}</b>${esc(per)}` : ''} · ${S.sort === 'desc' ? 'xếp theo ngày ' + esc(m ? m.short : 'mốc') + ', muộn trước' : S.sort === 'name' ? 'xếp theo tên' : 'xếp theo ngày ' + esc(m ? m.short : 'mốc') + ', sớm trước'}${m ? '' : ' (mốc sớm nhất của từng dự án)'}</p>`;
+    return `<p class="pp-sortsum"><b>${S.n}</b> dự án${S.range ? (isPh ? ` có <b>${esc(m.label)}</b> diễn ra${esc(per)}` : ` có <b>${esc(m ? m.short : 'mốc bất kỳ')}</b>${esc(per)}`) : ''} · ${S.sort === 'desc' ? (isPh ? 'xếp theo ngày bắt đầu giai đoạn, muộn trước' : 'xếp theo ngày ' + esc(m ? m.short : 'mốc') + ', muộn trước') : S.sort === 'name' ? 'xếp theo tên' : (isPh ? 'xếp theo ngày bắt đầu giai đoạn, sớm trước' : 'xếp theo ngày ' + esc(m ? m.short : 'mốc') + ', sớm trước')}${m ? '' : ' (mốc sớm nhất của từng dự án)'}</p>`;
   }
   function renderSheet(list, t) {
     const I = window.PMInsights, ms = (k) => P.MILESTONES.find(m => m.key === k);
@@ -880,9 +881,14 @@
   // ---------- lịch trình dạng Gantt (giám sát xem lại nhanh) ----------
   if (!ui.sheet1) { ui.sheet1 = 1; if (!ui.planView || ui.planView === 'list') ui.planView = 'sheet'; }
   ui.planView = ui.planView || 'sheet';
-  const ganttSpan = () => ({ from: P.addDays(today(), -30), to: P.addDays(today(), 150) });
+  // khung thời gian Gantt: mặc định 30 ngày trước → 150 ngày sau hôm nay; lọc theo khoảng (VD Quý 2/2027) → đúng khoảng đó ± 2 tuần
+  const ganttSpan = () => {
+    const r = planSortInfo.range;
+    if (r && r[0] > '1000' && r[1] < '9000') { const from = P.addDays(r[0], -14), to = P.addDays(r[1], 14); return { from, to: P.daysBetween(from, to).length > 900 ? P.addDays(from, 900) : to, band: r }; }
+    return { from: P.addDays(today(), -30), to: P.addDays(today(), 150) };
+  };
   function renderGantt(list) {
-    const t = today(), sp = ganttSpan(), days = P.daysBetween(sp.from, sp.to), PX = 6;      // 6 px / ngày
+    const t = today(), sp = ganttSpan(), days = P.daysBetween(sp.from, sp.to), PX = days.length > 400 ? 3 : days.length > 250 ? 4 : 6;      // px / ngày (khung dài thì thu nhỏ)
     const idx = (d) => dayDiff(sp.from, d) * PX;
     const W = days.length * PX, nameW = window.innerWidth < 600 ? 130 : 220;
     const months = []; days.forEach(d => { const k = d.slice(0, 7), l = months[months.length - 1]; if (l && l.k === k) l.n++; else months.push({ k, n: 1 }); });
@@ -913,11 +919,19 @@
       h += `<tr data-p="${esc(p.id)}"><td class="name" tabindex="0" data-p="${esc(p.id)}"><b>${esc(p.name)}</b><small>${esc([p.supervisor, p.liftCount ? p.liftCount + ' × ' + (p.liftType || 'thang') : p.liftType].filter(Boolean).join(' · '))}</small></td><td><div class="tl">${segs.join('')}</div></td></tr>`;
     });
     h += `</tbody></table></div>`;
-    $('planGantt').innerHTML = h;
+    const focus = { 'ph:goods': 'goods', 'ph:install': 'inst' }[planSortInfo.msKey] || '';
+    $('planGantt').innerHTML = (sp.band ? sortSummary() : '') + h;
+    if (focus) $('planGantt').querySelector('.gt').classList.add('gt-focus-' + focus);   // làm mờ thanh của giai đoạn không xét
     const tbl = $('planGantt').querySelector('.gt'), line = document.createElement('div');
     line.className = 'today-line'; line.style.left = (nameW + idx(t) + PX / 2) + 'px'; line.style.top = '0'; line.style.height = tbl.offsetHeight + 'px';
     tbl.appendChild(line);
-    const sc = $('planGantt').querySelector('.gt-scroll'); sc.scrollLeft = Math.max(0, idx(t) - 160);
+    if (sp.band) {                                                                         // tô nền khoảng thời gian đang lọc
+      const a = sp.band[0] > sp.from ? sp.band[0] : sp.from, b = sp.band[1] < sp.to ? sp.band[1] : sp.to, band = document.createElement('div');
+      band.className = 'gt-band'; band.style.left = (nameW + idx(a)) + 'px'; band.style.width = (idx(b) - idx(a) + PX) + 'px'; band.style.top = '0'; band.style.height = tbl.offsetHeight + 'px';
+      tbl.appendChild(band);
+      if (t < sp.from || t > sp.to) line.remove();
+    }
+    const sc = $('planGantt').querySelector('.gt-scroll'); sc.scrollLeft = sp.band ? 0 : Math.max(0, idx(t) - 160);
   }
   function setPlanView(v) { ui.planView = v; saveUI(); render(); }
   $('planViewSheet').addEventListener('click', () => setPlanView('sheet'));
@@ -941,7 +955,8 @@
   $('planList').addEventListener('click', (e) => { const r = e.target.closest('[data-p]'); if (r) openProject(r.dataset.p); });
   $('planList').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-p]')) openProject(e.target.dataset.p); });
   $('upcoming').addEventListener('click', (e) => { const r = e.target.closest('[data-p]'); if (r) openProject(r.dataset.p); });
-  $('planMs').innerHTML = '<option value="">Tất cả mốc</option>' + P.MILESTONES.map(m => `<option value="${m.key}">${esc(m.short)}</option>`).join('');
+  $('planMs').innerHTML = '<option value="">Tất cả mốc</option><optgroup label="Mốc">' + P.MILESTONES.map(m => `<option value="${m.key}">${esc(m.short)}</option>`).join('') +
+    '</optgroup><optgroup label="Giai đoạn (lọc theo khoảng thời gian giao nhau)">' + P.PHASES.map(m => `<option value="${m.key}" title="${esc(m.label)}">${esc(m.short)}</option>`).join('') + '</optgroup>';
   $('planMsCond').innerHTML = '<option value="">— tình trạng —</option>' + P.MS_CONDS.filter(c => c[0]).map(c => `<option value="${c[0]}">${esc(c[1])}</option>`).join('');
   $('planPeriod').innerHTML = P.periodOptions(today()).map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join('');
   ['planSearch', 'planStatus', 'planSup', 'planMs', 'planMsCond', 'planPeriod', 'planFrom', 'planTo', 'planSort'].forEach(id => $(id).addEventListener('input', renderPlan));
