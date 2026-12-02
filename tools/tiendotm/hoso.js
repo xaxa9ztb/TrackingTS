@@ -115,7 +115,7 @@
     const P = S.project || {};
     const set = (id, v) => { const el = $(id); if (el && v && !String(el.value || '').trim()) el.value = v; };
     const party = (re) => { const p = (S.qParties || []).find(z => re.test(z.role || '')); return p ? p.name : ''; };
-    set('hs_congtrinh', gv('q_congtrinh') || P.name); set('hs_diadiem', gv('q_diadiem') || P.addr);
+    set('hs_congtrinh', gv('q_congtrinh') || P.name); set('hs_duan', P.duan); set('hs_diadiem', gv('q_diadiem') || P.addr);
     set('hs_cdt', P.buyer || party(/chủ đầu tư|tổng thầu/i)); set('hs_cdt_diachi', gv('q_cdt_diachi') || P.baddr); set('hs_cdt_daidien', gv('q_cdt_daidien') || P.rep);
     set('hs_qlda', party(/quản lý dự án|qlda/i)); set('hs_tvgs', party(/giám sát|tvgs/i));
     set('hs_sohd', gv('q_sohd') || P.no); set('hs_ngayhd', gv('q_ngayhd') || toIso(P.cdate)); set('hs_hangmuc', gv('q_hangmuc'));
@@ -125,7 +125,7 @@
   function info() {
     const n = (S.qElevs || []).filter(e => String(e.name || '').trim()).length;
     return {
-      congTrinh: gv('hs_congtrinh'), duAn: gv('hs_congtrinh'), diaDiem: gv('hs_diadiem'), chuDauTu: gv('hs_cdt'), cdtDiaChi: gv('hs_cdt_diachi'), cdtDaiDien: gv('hs_cdt_daidien'),
+      congTrinh: gv('hs_congtrinh'), duAn: gv('hs_duan'), diaDiem: gv('hs_diadiem'), chuDauTu: gv('hs_cdt'), cdtDiaChi: gv('hs_cdt_diachi'), cdtDaiDien: gv('hs_cdt_daidien'),
       banQLDA: gv('hs_qlda'), tvgs: gv('hs_tvgs'), soHD: gv('hs_sohd'), ngayHD: gv('hs_ngayhd'), hangMuc: gv('hs_hangmuc') || 'Cung cấp và lắp đặt hệ thống thang máy',
       thietBi: gv('hs_thietbi'), nhaThau: gv('hs_nhathau') || NHA_THAU, nhaThauDiaChi: gv('hs_nt_diachi'), noiLap: gv('hs_noilap') || 'Hà Nội',
       nguoiKy: gv('hs_nguoiky'), chucVuKy: gv('hs_chucvuky'), pmTen: gv('hs_pm_ten'), pmDT: gv('hs_pm_dt'), pmEmail: gv('hs_pm_email'), chtTen: gv('hs_cht'),
@@ -433,7 +433,7 @@
     });
     const tot = items.reduce((a, x) => a + x.rows.length, 0), okN = items.reduce((a, x) => a + x.n, 0);
     box.innerHTML = `<div class="panel hs-sum">
-        <div class="hs-sum-t"><div><div class="hs-lbl">Công trình</div><h2 class="hs-sum-n">${esc(I.congTrinh || 'Chưa đặt tên công trình')}</h2>${I.diaDiem ? `<div class="hs-mini">${esc(I.diaDiem)}</div>` : ''}</div>
+        <div class="hs-sum-t"><div><div class="hs-lbl">Công trình</div><h2 class="hs-sum-n">${esc(I.congTrinh || 'Chưa đặt tên công trình')}</h2>${I.duAn ? `<div class="hs-mini">Thuộc dự án: <b>${esc(I.duAn)}</b></div>` : ''}${I.diaDiem ? `<div class="hs-mini">${esc(I.diaDiem)}</div>` : ''}</div>
           <div class="hs-sum-r"><div class="hs-ring" style="--v:${Math.round(okN / Math.max(1, tot) * 100)}" title="Số mục hồ sơ đã làm / tổng số mục"><b>${okN}/${tot}</b><small>mục hồ sơ</small></div>
           <button type="button" class="btn sm gho" data-go="info">✎ Sửa thông tin dự án</button></div></div>
         <div class="hs-kvs">${chip('Chủ đầu tư', I.chuDauTu)}${chip('Hợp đồng', I.soHD ? I.soHD + (I.ngayHD ? ' · ' + dShort(I.ngayHD) : '') : '')}${chip('WBS', I.wbs)}${chip('Thiết bị', I.thietBi)}${chip('Số thang', I.soThang)}</div>
@@ -857,7 +857,7 @@
     try {
       await pdfLibs();
       const I = info();
-      const D = { ...DW, chuDauTu: I.chuDauTu, banQLDA: I.banQLDA || I.tvgs, congTrinh: I.congTrinh, diaDiem: I.diaDiem, hangMuc: I.hangMuc,
+      const D = { ...DW, chuDauTu: I.chuDauTu, banQLDA: I.banQLDA || I.tvgs, congTrinh: I.congTrinh, duAn: I.duAn, diaDiem: I.diaDiem, hangMuc: I.hangMuc,
         hopDong: [I.soHD, I.ngayHD ? 'ngày ' + I.ngayHD.split('-').reverse().join('/') : ''].filter(Boolean).join(' '), nhaThau: I.nhaThau, nhaThauDiaChi: I.nhaThauDiaChi, noiLap: I.noiLap, drawings: DW.list, ky: DW.ky, sets: DW.sets || [], useIndex: useIndex() };
       const o = dwOpt(), F = await fonts();
       const cover = await HsDrawing.buildCover(PDFLib, fontkit, F, D);

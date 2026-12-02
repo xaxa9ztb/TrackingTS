@@ -15,6 +15,9 @@
   // đầu văn bản: chỉ tên công ty (bỏ "Chi nhánh … tại Hà Nội") để vừa một dòng, không ngắt dòng lửng
   const CTY_HEAD = (I) => CTY(I).replace(/^\s*chi nhánh\s+/i, '').replace(/\s+tại\s+[^,]*$/i, '').trim().toUpperCase();
   const short = (I) => I.nhaThauNgan || 'Schindler Việt Nam';
+  // dự án có nhiều công trình (I.duAn khác tên công trình): trong câu ghi "công trình X thuộc dự án Y"
+  const hasDA = (I) => !!(I.duAn && String(I.duAn).trim() && String(I.duAn).trim().toLowerCase() !== String(I.congTrinh || '').trim().toLowerCase());
+  const ctFull = (I) => orDots(I.congTrinh) + (hasDA(I) ? ' thuộc dự án ' + I.duAn : '');
 
   // ---------- khung chung ----------
   function header(I, f, subject) {
@@ -29,6 +32,7 @@
     ];
     const cc = f.dongKinhGui || [I.banQLDA, I.tvgs].filter(Boolean).join('; ');
     if (cc) rows.push([{ t: 'Đồng kính gửi:', b: true, vAlign: 'top' }, { t: cc, vAlign: 'top' }]);
+    if (hasDA(I)) rows.push([{ t: 'Dự án:', b: true }, { t: I.duAn }]);
     rows.push([{ t: 'Công trình:', b: true }, { t: orDots(I.congTrinh) }]);
     if (I.diaDiem) rows.push([{ t: 'Địa chỉ:', b: true }, { t: I.diaDiem }]);
     rows.push([{ t: 'V/v:', b: true, vAlign: 'top' }, { runs: [r(subject, { b: true })], vAlign: 'top' }]);
@@ -66,6 +70,7 @@
       p(r(ngayVN(f.ngay, I.noiLap || 'Hà Nội'), { i: true }), { align: 'right' }) +
       p(r(title, { b: true, sz: 14 }), { align: 'center', before: 6, after: 2 }) +
       p(r('Số: ' + (f.so || '……/' + (soKh || 'BB'))), { align: 'center' }) +   // in đúng số người dùng nhập — như công văn
+      (hasDA(I) ? p([r('Dự án: ', { b: true }), r(I.duAn)], { after: 2 }) : '') +
       p([r('Công trình: ', { b: true }), r(orDots(I.congTrinh))], { after: 2 }) +
       p([r('Địa điểm: ', { b: true }), r(orDots(I.diaDiem))], { after: 2 }) +
       p([r('Hợp đồng số: ', { b: true }), r(`${orDots(I.soHD)}${I.ngayHD ? ' ngày ' + dmy(I.ngayHD) : ''}`)]);
@@ -247,7 +252,7 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
         { k: 'hanXong', label: 'Đề nghị hoàn thành giếng thang trước ngày', type: 'date' }, { k: 'ngayBG', label: 'Ngày bàn giao thang theo tiến độ', type: 'date' }],
       body: letter('Thông báo kết quả khảo sát giếng thang trước khi hàng về công trình', ({ I, f }) => salute() +
         para(`Trước hết xin cảm ơn Quý Khách hàng đã tin tưởng và sử dụng sản phẩm, dịch vụ thang máy do ${short(I)} cung cấp và lắp đặt.`) +
-        para(`Ngày ${dmy(f.ngayKS)}, đại diện ${short(I)} đã tiến hành khảo sát giếng thang tại công trình ${orDots(I.congTrinh)} và ghi nhận một số tồn tại cần hoàn thiện trước khi hàng về như sau:`) +
+        para(`Ngày ${dmy(f.ngayKS)}, đại diện ${short(I)} đã tiến hành khảo sát giếng thang tại công trình ${ctFull(I)} và ghi nhận một số tồn tại cần hoàn thiện trước khi hàng về như sau:`) +
         list(lines(f.tonTai || DEF_GIENG), '1') +
         para('Các kết quả trên chưa bao gồm việc kiểm tra độ thẳng đứng của giếng thang.') +
         para(`Để đảm bảo tiến độ lắp đặt, vận hành và bàn giao thang máy${f.ngayBG ? ' vào ngày ' + dmy(f.ngayBG) : ''}, rất mong Quý Khách hàng sắp xếp hoàn thành các hạng mục trên trước ngày ${dmy(f.hanXong)}.`) + closing(I, f, { thanks: 'Rất mong nhận được sự hỗ trợ và hợp tác của Quý Khách hàng.' })),
@@ -270,7 +275,7 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
         const where = f.thang ? `giếng thang ${f.thang}` : 'các giếng thang';
         return salute() +
           para(`Trước hết xin cảm ơn Quý Khách hàng đã tin tưởng và sử dụng sản phẩm, dịch vụ thang máy do ${short(I)} cung cấp và lắp đặt.`) +
-          para(`Ngày ${dmy(f.ngayKS)}, đại diện ${short(I)} đã kiểm tra hiện trạng ${where} và điều kiện công trường tại ${orDots(I.congTrinh)} để chuẩn bị triển khai lắp đặt${f.ngayLD ? ' (dự kiến bắt đầu từ ngày ' + dmy(f.ngayLD) + ')' : ''}. Kết quả như sau:`) +
+          para(`Ngày ${dmy(f.ngayKS)}, đại diện ${short(I)} đã kiểm tra hiện trạng ${where} và điều kiện công trường tại ${ctFull(I)} để chuẩn bị triển khai lắp đặt${f.ngayLD ? ' (dự kiến bắt đầu từ ngày ' + dmy(f.ngayLD) + ')' : ''}. Kết quả như sau:`) +
           head2('1. Tồn tại giếng thang cần khắc phục') + list(lines(f.tonTai || DEF_GIENG), '1') +
           head2('2. Điều kiện công trường cần đáp ứng trước khi lắp đặt') +
           table([['STT', 'Nội dung', 'Tình trạng'], ...dk], { widths: [650, 6176, 2200], header: 1 }) +
@@ -285,7 +290,7 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
         { k: 'hanXong', label: 'Đề nghị hoàn thành trước ngày', type: 'date' }, { k: 'ngayKD', label: 'Ngày kiểm định dự kiến', type: 'date' }],
       body: letter('Thông báo các tồn tại giếng thang cần khắc phục trước khi kiểm định', ({ I, f }) => salute() +
         para(`Trước hết xin cảm ơn Quý Khách hàng đã tin tưởng và sử dụng sản phẩm, dịch vụ thang máy do ${short(I)} cung cấp và lắp đặt.`) +
-        para(`Ngày ${dmy(f.ngayKS)}, đại diện ${short(I)} đã kiểm tra hiện trạng giếng thang tại công trình ${orDots(I.congTrinh)} và ghi nhận một số tồn tại thuộc phạm vi của Bên Mua cần khắc phục trước khi mời đơn vị kiểm định:`) +
+        para(`Ngày ${dmy(f.ngayKS)}, đại diện ${short(I)} đã kiểm tra hiện trạng giếng thang tại công trình ${ctFull(I)} và ghi nhận một số tồn tại thuộc phạm vi của Bên Mua cần khắc phục trước khi mời đơn vị kiểm định:`) +
         list(lines(f.tonTai || DEF_GIENG), '1') +
         para(`Để đảm bảo công tác kiểm định kỹ thuật an toàn${f.ngayKD ? ' dự kiến ngày ' + dmy(f.ngayKD) : ''} và bàn giao thang máy đúng tiến độ, rất mong Quý Khách hàng sắp xếp hoàn thành các hạng mục trên trước ngày ${dmy(f.hanXong)}.`) + closing(I, f, { thanks: 'Rất mong nhận được sự hỗ trợ và hợp tác của Quý Khách hàng.' })),
     },
@@ -294,7 +299,7 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
       fields: [{ k: 'thang', label: 'Thang được kiểm định (số hiệu)', ph: 'VD: PL1, PL2' }, { k: 'soThang', label: 'Số lượng thang' },
         { k: 'gio', label: 'Giờ kiểm định', def: '08h30' }, { k: 'ngayKD', label: 'Ngày kiểm định', type: 'date' }, { k: 'donVi', label: 'Đơn vị kiểm định', ph: 'VD: Trung tâm kiểm định…' }],
       body: (ctx) => { const { I, f } = ctx; return header(I, f, `Thư mời tham gia kiểm định thang máy ${f.thang || ''}`.trim()) + salute() +
-        para(`Trước hết xin chân thành cảm ơn Quý Khách hàng đã hỗ trợ chúng tôi trong suốt quá trình lắp đặt thang máy tại công trình ${orDots(I.congTrinh)}.`) +
+        para(`Trước hết xin chân thành cảm ơn Quý Khách hàng đã hỗ trợ chúng tôi trong suốt quá trình lắp đặt thang máy tại công trình ${ctFull(I)}.`) +
         para(`Hiện nay ${short(I)} đã hoàn tất phần lắp đặt cơ khí, vận hành và chạy thử ${qtyThang(I, f)} thang máy ${f.thang || ''}; chúng tôi dự kiến mời ${f.donVi || 'đơn vị kiểm định'} tiến hành kiểm định kỹ thuật an toàn vào lúc ${f.gio || '……'} ngày ${dmy(f.ngayKD)}.`) +
         para('Nay chúng tôi trân trọng kính mời đại diện Chủ đầu tư / Ban Quản lý dự án / Tư vấn giám sát tới tham gia buổi kiểm định cùng chúng tôi vào thời gian như trên.') +
         closing(I, f, { thanks: 'Chân thành cảm ơn sự quan tâm và hợp tác của Quý Khách hàng.' }); },
@@ -305,7 +310,7 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
         { k: 'denNgay', label: 'Hết hạn ngày', type: 'date' }, { k: 'dieu', label: 'Điều khoản bảo hành trong hợp đồng', def: 'Điều 7.1' },
         { k: 'thangBG', label: 'Số tháng tính từ ngày bàn giao', def: '12' }, { k: 'thangVe', label: 'Số tháng tính từ ngày thiết bị về', def: '18' }],
       body: letter('Thông báo thời hạn bảo hành, bảo trì miễn phí và đề nghị nhận bàn giao thang máy', ({ I, f }) => p(r('Kính thưa Quý Khách hàng,'), { before: 4 }) +
-        para(`Lời đầu thư, thay mặt ${short(I)}, chúng tôi xin trân trọng cảm ơn Quý Khách hàng đã tin tưởng lựa chọn sản phẩm thang máy do chúng tôi cung cấp và lắp đặt cho công trình “${orDots(I.congTrinh)}”, Hợp đồng số ${orDots(I.soHD)}.`) +
+        para(`Lời đầu thư, thay mặt ${short(I)}, chúng tôi xin trân trọng cảm ơn Quý Khách hàng đã tin tưởng lựa chọn sản phẩm thang máy do chúng tôi cung cấp và lắp đặt cho công trình “${orDots(I.congTrinh)}”${hasDA(I) ? ' thuộc dự án “' + I.duAn + '”' : ''}, Hợp đồng số ${orDots(I.soHD)}.`) +
         list([`Căn cứ Biên bản xác nhận hàng hóa về công trình ngày ${dmy(f.ngayVe)};`, `Căn cứ ${f.dieu || 'Điều 7.1'} của Hợp đồng về bảo hành và bảo trì miễn phí;`, 'Căn cứ điều kiện thực tế tại công trình.']) +
         para(`Theo ${f.dieu || 'Điều 7.1'} của Hợp đồng: “Thời hạn bảo hành và bảo trì miễn phí thang máy là ${f.thangBG || 12} tháng tính từ ngày bàn giao thang máy hoặc ${f.thangVe || 18} tháng kể từ ngày thiết bị về đến công trình (hoặc lưu kho bên ngoài do Bên Mua không sắp xếp được mặt bằng công trình), tùy theo điều kiện nào đến sớm hơn”.`) +
         para(`Thiết bị thang máy về đến công trình ngày ${dmy(f.ngayVe)}; như vậy thời hạn bảo hành, bảo trì miễn phí được tính từ ngày ${dmy(f.tuNgay)} và sẽ hết hạn vào ngày ${dmy(f.denNgay)} (theo điều kiện ${f.thangVe || 18} tháng kể từ ngày thiết bị về đến công trình), cho dù thang máy có được đưa vào sử dụng hay không.`) +
@@ -352,7 +357,7 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
         const ntxd = f.nhaThauXD ? ` (${f.nhaThauXD})` : '';
         return salute() +
           para(`Trước hết, ${short(I)} xin chân thành cảm ơn sự hợp tác của Quý Khách hàng trong quá trình thực hiện Hợp đồng.`) +
-          para(`Trong thời gian qua, ${short(I)} đã triển khai công tác lắp đặt ${where} tại công trình ${orDots(I.congTrinh)}. Tuy nhiên, hiện nay ${(f.lyDo || 'mặt bằng và điều kiện thi công chưa đáp ứng để tiếp tục lắp đặt').replace(/^./, (x) => x.toLowerCase())}. Vì vậy, ${short(I)} xin thông báo tạm dừng thi công kể từ ngày ${dmy(f.ngayDung)} cho đến khi các tồn đọng dưới đây được giải quyết.`) +
+          para(`Trong thời gian qua, ${short(I)} đã triển khai công tác lắp đặt ${where} tại công trình ${ctFull(I)}. Tuy nhiên, hiện nay ${(f.lyDo || 'mặt bằng và điều kiện thi công chưa đáp ứng để tiếp tục lắp đặt').replace(/^./, (x) => x.toLowerCase())}. Vì vậy, ${short(I)} xin thông báo tạm dừng thi công kể từ ngày ${dmy(f.ngayDung)} cho đến khi các tồn đọng dưới đây được giải quyết.`) +
           head2('1. Các tồn đọng cần giải quyết trước khi tiếp tục thi công') +
           p(r('1.1. Phía Chủ đầu tư', { b: true, i: true }), { before: 2, keep: true }) + issueTbl(f.tonCDT == null ? DEF_TD_CDT : f.tonCDT) +
           p(r(`1.2. Phía Nhà thầu xây dựng${ntxd}`, { b: true, i: true }), { before: 2, keep: true }) + issueTbl(f.tonNTXD == null ? DEF_TD_NTXD : f.tonNTXD) +
@@ -412,7 +417,7 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
         { k: 'daiDien1', label: 'Đại diện Chủ đầu tư / TVGS (họ tên – chức vụ)' }, { k: 'daiDien2', label: 'Đại diện Nhà thầu (họ tên – chức vụ)' },
         { k: 'yeuCau', label: 'Yêu cầu kiểm tra', def: 'Sill cửa thang cao hơn cote hoàn thiện của tòa nhà từ 0–5 mm' }],
       body: ({ I, f }) => bbHeader(I, f, 'BIÊN BẢN HIỆN TRƯỜNG', 'BBHT') +
-        head2('1. Thời gian và địa điểm') + para(`Vào lúc ${f.gio || '…… giờ ……'}, ${ngayVN(f.ngay)}, tại công trình ${orDots(I.congTrinh)}. Chúng tôi gồm:`) +
+        head2('1. Thời gian và địa điểm') + para(`Vào lúc ${f.gio || '…… giờ ……'}, ${ngayVN(f.ngay)}, tại công trình ${ctFull(I)}. Chúng tôi gồm:`) +
         head2('2. Thành phần') + para('Đại diện Chủ đầu tư / Tư vấn giám sát: ' + orDots(f.daiDien1, 60)) + para('Đại diện Nhà thầu: ' + orDots(f.daiDien2, 60)) +
         head2('3. Nội dung: kiểm tra cao độ / cote cửa thang máy') + bullet(f.yeuCau || 'Sill cửa thang cao hơn cote hoàn thiện của tòa nhà từ 0–5 mm') +
         table([['Tầng', 'Đạt', 'Không đạt', 'Ghi chú'], ...String(f.tangs || 'B, 1, 2, 3').split(',').map(s => s.trim()).filter(Boolean).map(t => [{ t, align: 'center' }, '', '', ''])],
@@ -474,7 +479,8 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
           .map(row => (row[2] === row[1] && row[1] ? [row[0], '', row[1], row[3], row[4]] : row));
         const to = sendTo(I, f), ob = ownerBox(I, f);
         const info = table([
-          [{ t: 'Dự án / Project', b: true }, { t: orDots(I.congTrinh), span: 3 }],
+          [{ t: 'Dự án', b: true }, { t: hasDA(I) ? I.duAn : orDots(I.congTrinh), span: 3 }],
+          ...(hasDA(I) ? [[{ t: 'Công trình', b: true }, { t: orDots(I.congTrinh), span: 3 }]] : []),
           [{ t: 'Hợp đồng số', b: true }, { t: `${orDots(I.soHD)}${I.ngayHD ? ' ngày ' + dmy(I.ngayHD) : ''}`, span: 3 }],
           [{ t: 'Số RFA', b: true }, { runs: [r(f.so || '……', { b: true })] }, { t: 'Ngày trình', b: true }, dmy(f.ngay)],
           [{ t: 'Lần trình', b: true }, f.lan || 'Lần 1 – Rev.00', { t: 'Hạn phản hồi', b: true }, f.hanPH ? dmy(f.hanPH) : '…/…/……'],
@@ -522,7 +528,8 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
       body: ({ I, f }) => {
         const ob = ownerBox(I, f), qs = lines(f.cauHoi), att = lines(f.dinhKem);
         const info = table([
-          [{ t: 'Dự án / Project', b: true }, { t: orDots(I.congTrinh), span: 3 }],
+          [{ t: 'Dự án', b: true }, { t: hasDA(I) ? I.duAn : orDots(I.congTrinh), span: 3 }],
+          ...(hasDA(I) ? [[{ t: 'Công trình', b: true }, { t: orDots(I.congTrinh), span: 3 }]] : []),
           [{ t: 'Hợp đồng số', b: true }, { t: `${orDots(I.soHD)}${I.ngayHD ? ' ngày ' + dmy(I.ngayHD) : ''}`, span: 3 }],
           [{ t: 'Số RFI', b: true }, { runs: [r(f.so || '……', { b: true })] }, { t: 'Ngày gửi', b: true }, dmy(f.ngay)],
           [{ t: 'Hạng mục', b: true }, f.hangMuc || 'Hệ thống thang máy', { t: 'Hạn trả lời', b: true }, f.hanTL ? dmy(f.hanTL) : '…/…/……'],

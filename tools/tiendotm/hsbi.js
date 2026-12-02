@@ -45,7 +45,7 @@
   const FRAG = [
     [/(^|[\s(“"])Điều\s+(\d[\w.()]*)/g, '$1Article $2'], [/(^|[\s(“"])điều\s+(\d[\w.()]*)/g, '$1article $2'], [/Schindler Việt Nam/g, 'Schindler Vietnam'],
     [/(^|\s)ngày\s+(\d{1,2}\/\d{1,2}\/\d{2,4})/g, '$1dated $2'], [/^(\d+)\s+thang\s+/i, '$1 lifts '], [/^(\d+)\s+Bộ\s+(?=\S)/, '$1 set(s) of '], [/^(\d+)\s+Bộ$/, '$1 set(s)'], [/^Tối đa\s+/i, 'Max. '], [/(^|\s)số\s+(?=\S*\d)/g, '$1No. '],
-    [/\bngày\s+(\S+)\s+tháng\s+(\S+)\s+năm\s+(\S+)/gi, '$1/$2/$3'], [/^Đợt\s+(\d+)$/i, 'Instalment $1'], [/^Lần\s+(\d+)/i, 'Submission $1'],
+    [/\bngày\s+(\S+)\s+tháng\s+(\S+)\s+năm\s+(\S+)/gi, '$1/$2/$3'], [/\s+thuộc dự án\s+/g, ' of the project '], [/(\s[–-]\s)công trình\s+/g, '$1construction works '], [/^Đợt\s+(\d+)$/i, 'Instalment $1'], [/^Lần\s+(\d+)/i, 'Submission $1'],
   ];
   function exactCi(k) {
     const T = tm(); let e = T.exact.get(k); if (e) return e;
@@ -202,8 +202,17 @@
     p.names.forEach((n, i) => { const v = capEn(m[i + 1]); if (n === '*') stars.push(v); else byTok[n] = v; });
     return p.en.replace(/\{\{[A-Z0-9_]+\}\}/g, (t) => (byTok[t] != null ? byTok[t] : t)).replace(/\{(\d+)\}/g, (t, n) => (stars[+n - 1] != null ? stars[+n - 1] : t)).replace(/\{\*\}/g, () => stars[star++] || '');
   }
-  // dịch một câu tiếng Việt theo bộ nhớ dịch; không có → null
+  // văn bản có cả dòng "Dự án" và "Công trình" (dự án nhiều công trình): nhãn "Công trình" dịch là "Construction works" (không trùng "Project")
+  let CT_WORKS = false;
   function tr(vi, user) {
+    const e = tr0(vi, user);
+    if (!CT_WORKS || e == null) return e;
+    const k = norm(vi);
+    if (!/^[-–•\s\d.]*công trình\s*:?/i.test(k) || /dự án/i.test(k.split(":")[0])) return e;
+    return e.replace(/^([-–•\s\d.]*)(Project|PROJECT)(?=\s*:|$)/, (m, pre, w) => pre + (w === 'PROJECT' ? 'CONSTRUCTION WORKS' : 'Construction works'));
+  }
+  // dịch một câu tiếng Việt theo bộ nhớ dịch; không có → null
+  function tr0(vi, user) {
     const k = norm(vi); if (!k) return null;
     if (user && user[k] != null) return user[k];
     const mw = moneyWords(k); if (mw) return mw;
@@ -220,6 +229,9 @@
     }
     // chữ IN HOA không có trong bộ nhớ dịch: thử dạng thường rồi in hoa bản dịch
     if (k === k.toUpperCase() && HAS_VI.test(k) && !/:/.test(k)) { const c = k.charAt(0) + k.slice(1).toLowerCase(); const e = c !== k ? tr(c, user) : null; if (e) return e.toUpperCase(); }
+    // "<hạng mục> – công trình <tên>" (nhật ký, dự án nhiều công trình)
+    const hc = /^(.+?)\s+[–-]\s+công trình\s+(.+)$/.exec(k);
+    if (hc && capDepth < 3) { const e1 = tr(hc[1], user); if (e1 && !HAS_VI.test(e1)) return e1 + ' – construction works ' + hc[2]; }
     return listEn(k, user) || labelValue(k, user) || jobEn(k) || addrEn(k);
   }
   // danh sách ngăn cách "; " (VD "(Thang máy P1 – …; Thang máy P2 – …)", "04 thang …; 2 Bộ đà thép …"): dịch từng mục, đủ hết mới nhận
@@ -421,6 +433,7 @@
   function apply(xml, opts) {
     const o = opts || {};
     const addrPrev = ADDR_OFF; ADDR_OFF = /header|footer/.test(o.part || '');
+    const ctPrev = CT_WORKS; CT_WORKS = o.ctWorks != null ? !!o.ctWorks : /<w:t(?=[\s>])[^>]*>\s*(?:[-–•]\s*)?(?:Dự án|DỰ ÁN|THUỘC DỰ ÁN)\s*:?\s*</.test(String(xml)) || /<w:t(?=[\s>])[^>]*>\s*(?:[-–•]\s*)?Dự án:\s*\S/.test(String(xml));
     let n = 0, miss = [];
     const src = String(xml), paras = [];
     let mm; P_RE.lastIndex = 0;
@@ -476,10 +489,13 @@
         }
       }
       const inline = vi.length + en.length <= (o.inlineMax || 46) && !/[\n\t]/.test(en) && !isSignPara(px, vi);
-      return px.replace(/<\/w:p>$/, enRuns(en, pr, inline) + '</w:p>');
+      // thụt treo bằng cả lề trái (VD "Địa chỉ: ⇥ …" với left = hanging = 7200): dòng tiếng Anh xuống dòng sẽ bị đẩy sang phải → bỏ thụt
+      const px2 = inline ? px : px.replace(/<w:ind w:left="(\d+)" w:hanging="\1"\/>/, (m, v) => (+v >= 1440 ? '' : m));
+      return px2.replace(/<\/w:p>$/, enRuns(en, pr, inline) + '</w:p>');
     });
     if (o.report) o.report({ translated: n, missing: [...new Set(miss)] });
     ADDR_OFF = addrPrev;
+    CT_WORKS = ctPrev;
     return dateOut(out);
   }
   // dòng ngày song ngữ dài hơn: nằm một mình trong ô hẹp (VD đầu công văn "Số … | Hà Nội, ngày …") → không đủ chỗ cho 1 dòng

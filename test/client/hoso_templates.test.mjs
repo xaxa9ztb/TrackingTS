@@ -47,7 +47,7 @@ test('hồ sơ chất lượng: bỏ BB bàn giao thiết bị (PHẦN X cũ); t
 });
 
 test('BB bàn giao thang máy bản tiếng Việt: bỏ phần chữ tiếng Anh của mẫu song ngữ', () => {
-  assert.ok(html.includes('fillMap(applyOptional(bgViOnly(soBB(t)),OPT),M)'));
+  assert.ok(html.includes('fillMap(withDuAn(applyOptional(bgViOnly(soBB(t)),OPT)),M)'));
   const src = html.slice(html.indexOf('const BG_VI='), html.indexOf('async function exportBanGiao'));
   const HSv = { isBi: () => false }, fn = new Function('window', 'HS', src + '; return bgViOnly;')({ HS: HSv }, HSv);
   const raw = execFileSync('unzip', ['-p', path.join(dir, 'bangiao_template.docx'), 'word/document.xml'], { maxBuffer: 1 << 28 }).toString('utf8');
@@ -127,4 +127,22 @@ test('chân trang công văn / BB bàn giao: địa chỉ trụ sở chính TP.H
     }
   }
   assert.ok(html.includes('Hotline: 18001712') && !html.includes('Xuan Thuy'), 'chân trang xem trước');
+});
+
+test('dự án nhiều công trình: mẫu Word thêm dòng "Dự án" trên "Công trình" (đoạn, hàng bảng, bìa); HSCL / nhật ký có ô {{DU_AN}} riêng', () => {
+  const a = html.indexOf('function across('), b = html.indexOf('\n}', html.indexOf('function withDuAn(')) + 2;
+  const mk = (da) => new Function('qv', html.slice(a, b) + '; return withDuAn;')((id) => (id === 'hs_duan' ? da : ''));
+  const doc = (f) => execFileSync('unzip', ['-p', path.join(dir, f), 'word/document.xml'], { maxBuffer: 1 << 28 }).toString('utf8');
+  const txt = (x) => (x.match(/<w:t(?=[\s>])[^>]*>[^<]*<\/w:t>/g) || []).map((m) => m.replace(/<[^>]+>/g, '')).join('');
+  const W = mk('Khu đô thị Mẫu'), off = mk('');
+  const bg = doc('bangiao_template.docx');
+  assert.equal(off(bg), bg, 'không có tên dự án riêng → giữ nguyên');
+  const bg2 = W(bg).normalize('NFC');
+  assert.ok(/Dự án:\s*Project:\s*:\s*\{\{DU_AN_HOA\}\}/.test(txt(bg2)) && /Công trình:\s*Construction works:/.test(txt(bg2)), 'BB bàn giao: hàng Dự án + Công trình');
+  const bx = txt(W(doc('bbxn_hangve_template.docx')));
+  assert.ok(/Dự án\s*:\s*\{\{DU_AN\}\}/.test(bx) && bx.indexOf('{{DU_AN}}') < bx.indexOf('{{CONG_TRINH}}'), 'BB hàng về: dòng Dự án trên Công trình');
+  const q = doc('hoso_chatluong_template.docx'), q2 = txt(W(q));
+  assert.ok(q.includes('{{DU_AN}}') && /DỰ ÁN\{\{DU_AN_HOA\}\}CÔNG TRÌNH\{\{CONG_TRINH_HOA\}\}/.test(q2), 'HSCL: bìa có DỰ ÁN + CÔNG TRÌNH');
+  const nk = txt(doc('nhatky_template.docx'));
+  assert.ok(nk.includes('THUỘC DỰ ÁN: {{DU_AN}}') && nk.includes('{{NK_HM_CT}} thuộc dự án {{DU_AN}}'));
 });

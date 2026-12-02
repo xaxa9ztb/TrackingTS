@@ -31,13 +31,13 @@
 <script src="gantt.js?v=7"></script>
 <script src="docread.js?v=1"></script>
 <script src="parties.js?v=1"></script>
-<script src="hsbi-tm.js?v=4"></script>
-<script src="hsbi.js?v=8"></script>
+<script src="hsbi-tm.js?v=5"></script>
+<script src="hsbi.js?v=9"></script>
 <script src="hspreview.js?v=3"></script>
-<script src="hsletters.js?v=12"></script>
+<script src="hsletters.js?v=13"></script>
 <script src="hslegal.js?v=2"></script>
-<script src="hsdrawing.js?v=3"></script>
-<script src="hoso.js?v=26"></script>
+<script src="hsdrawing.js?v=4"></script>
+<script src="hoso.js?v=27"></script>
 <style>
 :root{
   --navy:#1F3864; --navy-2:#2E74B5; --red:#DC0000; --green:#00B050;
@@ -638,7 +638,7 @@ table.edit td.c{text-align:center}
     <p class="hint" style="margin:0 0 10px">Nhập <b>một lần</b> — dùng cho mọi công văn, biên bản, hồ sơ pháp lý và bìa bản vẽ. Ô trống được tự điền từ hợp đồng đã quét, bảng tiến độ và hồ sơ chất lượng (không ghi đè ô đã sửa).</p>
     <div class="hs-meter" id="hsInfoMeter"></div>
     <fieldset class="hs-fs"><legend><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg></span>Công trình</legend>
-      <div class="grid g2"><div class="f hs-wide"><label>Tên công trình / dự án</label><input id="hs_congtrinh"></div><div class="f hs-wide"><label>Địa điểm xây dựng</label><input id="hs_diadiem"></div><div class="f"><label>Mã WBS</label><input id="hs_wbs"></div><div class="f"><label>Hạng mục / gói thầu</label><input id="hs_hangmuc" placeholder="Cung cấp và lắp đặt hệ thống thang máy"></div><div class="f"><label>Thiết bị (in ở bìa bản vẽ)</label><input id="hs_thietbi" placeholder="VD: Thang máy chở ô tô 3.500 kg"></div></div>
+      <div class="grid g2"><div class="f hs-wide"><label>Tên dự án <span style="font-weight:400;text-transform:none;letter-spacing:0">(để trống nếu dự án chỉ có 1 công trình)</span></label><input id="hs_duan" placeholder="VD: Khu đô thị ABC — dự án có nhiều công trình"></div><div class="f hs-wide"><label>Tên công trình</label><input id="hs_congtrinh" placeholder="VD: Toà nhà A1 / Khu biệt thự …"></div><div class="f hs-wide"><label>Địa điểm xây dựng</label><input id="hs_diadiem"></div><div class="f"><label>Mã WBS</label><input id="hs_wbs"></div><div class="f"><label>Hạng mục / gói thầu</label><input id="hs_hangmuc" placeholder="Cung cấp và lắp đặt hệ thống thang máy"></div><div class="f"><label>Thiết bị (in ở bìa bản vẽ)</label><input id="hs_thietbi" placeholder="VD: Thang máy chở ô tô 3.500 kg"></div></div>
     </fieldset>
     <fieldset class="hs-fs"><legend><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="9.5" r="2.6"/><path d="M7.5 17c.8-2.2 2.5-3.3 4.5-3.3s3.7 1.1 4.5 3.3"/></svg></span>Chủ đầu tư &amp; các bên</legend><p class="hint" style="margin:0 0 8px">Chủ đầu tư = Bên Mua / Bên Giao thầu / Bên A trong hợp đồng. Không có Tư vấn giám sát thì để trống — các phiếu RFA / RFI sẽ chỉ có ô ký của Chủ đầu tư.</p>
       <div class="grid g2"><div class="f"><label>Chủ đầu tư (Kính gửi)</label><input id="hs_cdt"></div><div class="f"><label>Địa chỉ Chủ đầu tư</label><input id="hs_cdt_diachi"></div><div class="f"><label>Người đại diện Chủ đầu tư</label><input id="hs_cdt_daidien"></div><div class="f"><label>Ban quản lý dự án</label><input id="hs_qlda"></div><div class="f"><label>Tư vấn giám sát</label><input id="hs_tvgs"></div></div>
@@ -719,7 +719,7 @@ table.edit td.c{text-align:center}
     <div class="grid g2">
       <div class="f"><label>Số hợp đồng <span class="det hide" id="d_contract">●OCR</span></label><input id="p_no" value=""></div>
       <div class="f"><label>Ngày ký hợp đồng <span class="det hide" id="d_cdate">●OCR</span></label><input id="p_cdate" value="" placeholder="dd/mm/yyyy"></div>
-      <div class="f"><label>Tên dự án <span class="det hide" id="d_project">●OCR</span></label><input id="p_name" value=""></div>
+      <div class="f"><label>Tên công trình <span class="det hide" id="d_project">●OCR</span></label><input id="p_name" value=""></div>
       <div class="f"><label>Địa chỉ / địa điểm dự án <span class="det hide" id="d_paddr">●OCR</span></label><input id="p_addr" value=""></div>
       <div class="f"><label>Chủ đầu tư (Bên Mua / Bên Giao thầu / Bên A) <span class="det hide" id="d_buyer">●OCR</span></label><input id="p_buyer" value=""></div>
       <div class="f"><label>Người đại diện Chủ đầu tư <span class="det hide" id="d_rep">●OCR</span></label><input id="p_rep" value=""></div>
@@ -1708,9 +1708,13 @@ function extract(raw){
   if(!S.project.seller&&/schindler/.test(P)){S.project.seller="Schindler Vietnam Ltd.";det("d_seller");hits++;}
 
   /* ---- Dự án ---- */
-  let pj=grab(/(?:ten\s*(?:du\s*an|cong\s*trinh)|du\s*an|cong\s*trinh|ten\s*goi\s*du\s*an)\s*[:\-]\s*([^\n]{4,90})/d)
+  // hợp đồng ghi cả "Dự án: …" và "Công trình: …" (dự án có nhiều công trình) → tách 2 thông tin
+  const pjDA=grab(/(?:ten\s*goi\s*du\s*an|ten\s*du\s*an|(?<![a-z])du\s*an)\s*[:\-]\s*([^\n]{4,90})/d);
+  const pjCT=grab(/(?:ten\s*cong\s*trinh|(?<!(?:chi|diem|tai|cua)\s)(?<![a-z])cong\s*trinh)\s*[:\-]\s*([^\n]{4,90})/d);
+  let pj=pjCT||pjDA
     ||grab(/(cao\s*oc[^\n]{3,80}|toa\s*nha[^\n]{3,80}|chung\s*cu[^\n]{3,80}|khach\s*san[^\n]{3,80}|trung\s*tam[^\n]{3,80})/d);
   if(pj){S.project.name=pj;det("d_project");hits++;}
+  S.project.duan=pjDA&&pjCT&&deacc(pjDA).toLowerCase()!==deacc(pjCT).toLowerCase()?pjDA:"";
   let paddr=grab(/(?:dia\s*diem(?:\s*xay\s*dung|\s*du\s*an|\s*cong\s*trinh)?|dia\s*chi\s*(?:du\s*an|cong\s*trinh)|vi\s*tri\s*(?:du\s*an|cong\s*trinh|xay\s*dung))\s*[:\-]\s*([^\n]{5,120})/d)
     ||grab(/(?:cong\s*trinh|du\s*an)\s*[:\-][^\n]{0,90}\n\s*dia\s*chi\s*[:\-]?\s*([^\n]{5,120})/d);
   if(paddr){S.project.addr=paddr;det("d_paddr");hits++;}
@@ -1895,7 +1899,7 @@ function renderPreview(){
   let h=`<div class="seller">BÊN BÁN / SELLER</div>
     <div class="co">${esc(P.seller||"NHÀ THẦU THANG MÁY")}</div>
     <h1 style="clear:both">BẢNG TIẾN ĐỘ THỰC HIỆN DỰ ÁN / PROJECT MASTER SCHEDULE</h1>
-    <div class="meta"><b>Dự án / Project:</b><span>${esc(P.name)}${P.addr?" – "+esc(P.addr):""}</span></div>
+    <div class="meta"><b>Dự án / Project:</b><span>${esc(projTitle(P))}${P.addr?" – "+esc(P.addr):""}</span></div>
     <div class="meta"><b>Hợp đồng số / Contract No.:</b><span>${esc(P.no)}${P.cdate?"&nbsp;&nbsp;|&nbsp;&nbsp;"+biT("Ngày ký","Signed on")+": "+esc(P.cdate):""}${P.equip?"&nbsp;&nbsp;|&nbsp;&nbsp;"+biT("Thiết bị","Equipment")+": "+esc(P.equip):""}</span></div>
     <div class="meta"><b>${biT("Bên Mua / Chủ đầu tư","Buyer / Employer")}:</b><span>${esc(P.buyer)}${P.rep?"&nbsp;&nbsp;|&nbsp;&nbsp;"+biT("Đại diện","Represented by")+": "+esc(P.rep):""}${P.baddr?"&nbsp;&nbsp;|&nbsp;&nbsp;"+biT("Địa chỉ","Address")+": "+esc(P.baddr):""}</span></div>
     <div class="meta"><b>Căn cứ / Basis:</b><span>${esc(basisText(P,mode))}${enH(basisText(P,mode))}</span></div>
@@ -1993,7 +1997,7 @@ function excelSheet(wb,sheetName,pl){
   Object.assign(cell(r,1,"BẢNG TIẾN ĐỘ THỰC HIỆN DỰ ÁN / PROJECT MASTER SCHEDULE"),{font:F(18,1),alignment:{horizontal:"center",vertical:"middle"}});
   ws.getRow(r).height=26;
   const unit=mode==="work"?"ngày làm việc":"ngày lịch";
-  const info=[["Dự án / Project:",`${P.name}${P.addr?" – "+P.addr:""}`],
+  const info=[["Dự án / Project:",`${projTitle(P)}${P.addr?" – "+P.addr:""}`],
     ["Hợp đồng số / Contract No.:",`${P.no}${P.cdate?"   |   "+biT("Ngày ký","Signed on")+": "+P.cdate:""}${P.equip?"   |   "+biT("Thiết bị","Equipment")+": "+P.equip:""}`],
     [biT("Bên Mua / Chủ đầu tư","Buyer / Employer")+":",`${P.buyer}${P.rep?"   |   "+biT("Đại diện","Represented by")+": "+P.rep:""}${P.baddr?"   |   "+biT("Địa chỉ","Address")+": "+P.baddr:""}`],
     ["Căn cứ / Basis:",biT(basisText(P,mode),null,"\n")],
@@ -2093,6 +2097,8 @@ function colName(n){let s="";while(n>0){const m=(n-1)%26;s=String.fromCharCode(6
    dữ liệu; mọi part khác của file giữ nguyên byte nên Word mở sạch.
 ================================================================ */
 const qv=id=>{const el=document.getElementById(id);return el?el.value.trim():"";};
+// tiêu đề dự án ở bảng tiến độ: dự án nhiều công trình → "Dự án – công trình X"
+const projTitle=P=>{const da=qv("hs_duan"),ct=(P&&P.name)||"";return da&&da.toLowerCase()!==ct.toLowerCase()?da+(ct?" – công trình "+ct:""):ct;};
 /* ---------- Danh sách thang: loại thang / phòng máy / phạm vi nghiệm thu ---------- */
 const ELEV_TYPES={khach:"Thang chở khách",pccc:"Thang chữa cháy (PCCC)",hang:"Thang tải hàng",benh:"Thang giường bệnh",cuon:"Thang cuốn",bangtai:"Băng tải chở người"};
 const isCuon=e=>e.type==="cuon"||e.type==="bangtai";
@@ -3122,9 +3128,11 @@ async function buildQuality(){
     const tongThau=pName(/tổng thầu/i)||pName(/chủ đầu tư/i)||"…";
     const nhaThau=pName(/nhà thầu|thi công thang|đơn vị thi công/i)||"…";
     const dash="…........................................";
+    const duAn=qv("hs_duan")||congTrinh;
     const map={
       "{{CONG_TRINH}}":congTrinh,
       "{{CONG_TRINH_HOA}}":congTrinh.toUpperCase(),
+      "{{DU_AN}}":duAn,"{{DU_AN_HOA}}":duAn.toUpperCase(),
       "{{DIA_DIEM}}":qv("q_diadiem")||"…",
       "{{HANG_MUC}}":hangMuc,
       "{{HANG_MUC_HOA}}":hangMuc.toUpperCase(),
@@ -3276,6 +3284,7 @@ async function buildQuality(){
 
 
 
+    doc=withDuAn(doc);                            // dự án nhiều công trình: thêm dòng "Dự án"
     for(const k in map)doc=doc.split(k).join(xescQ(map[k]));
     return {zip,doc,footerParts,names,congTrinh,map};
   }
@@ -3403,6 +3412,9 @@ function qCommon(){
   const nhaThau=nm(nt)||"…",cd=nm(cdt)||nm(partyOf(/tổng thầu/i))||dash;
   return {
     "{{CONG_TRINH}}":congTrinh,"{{CONG_TRINH_HOA}}":congTrinh.toUpperCase(),
+    "{{DU_AN}}":qv("hs_duan")||congTrinh,"{{DU_AN_HOA}}":(qv("hs_duan")||congTrinh).toUpperCase(),
+    // nhật ký: "Tên hạng mục công trình, công trình xây dựng" — dự án nhiều công trình thì ghi kèm tên công trình
+    "{{NK_HM_CT}}":qv("hs_duan")&&congTrinh!=="…"?hangMuc+" – công trình "+congTrinh:hangMuc,
     "{{DIA_DIEM}}":qv("q_diadiem")||"…","{{HANG_MUC}}":hangMuc,
     "{{SO_HD}}":qv("q_sohd")||"…","{{SO_PL}}":qv("q_sopl")||"…",
     "{{CHU_DAU_TU}}":cd,"{{CHU_DAU_TU_HOA}}":cd.toUpperCase(),"{{TVGS}}":nm(tvgs)||dash,
@@ -3421,6 +3433,51 @@ async function loadTplDoc(url){
   return JSZip.loadAsync(await resp.arrayBuffer());
 }
 const fillMap=(str,map)=>{for(const k in map)str=str.split(k).join(xescQ(map[k]));return str;};
+// Dự án có nhiều công trình (ô "Tên dự án" ở Thông tin dự án): mẫu chỉ có dòng "Công trình: {{CONG_TRINH}}" → thêm dòng "Dự án: {{DU_AN}}" ngay trên
+//   (đoạn "Công trình: …", hàng bảng "Công trình: | …", cặp tiêu đề bìa "CÔNG TRÌNH" / "{{CONG_TRINH_HOA}}"); bảng đã có hàng "Dự án" thì giữ nguyên
+// thay chữ đầu tiên trong đoạn / hàng kể cả khi chữ nằm rải trên nhiều run ("Công " | "trình" | ":")
+function across(xml,from,to){
+  const TT=/(<w:t(?=[\s>])[^>]*>)([^<]*)<\/w:t>/g,parts=[];let m,all="";
+  while((m=TT.exec(xml)))parts.push({i:m.index,o:m[1],x:m[2],a:all.length}),all+=m[2];
+  const k=all.indexOf(from);if(k<0)return xml;
+  const e=k+from.length;let out="",last=0,put=false;
+  parts.forEach(q=>{const a0=q.a,a1=q.a+q.x.length;let x=q.x;
+    if(a1>k&&a0<e){x=q.x.slice(0,Math.max(0,k-a0))+(put?"":to)+q.x.slice(Math.min(q.x.length,e-a0));put=true;}
+    out+=xml.slice(last,q.i)+q.o+x+"</w:t>";last=q.i+q.o.length+q.x.length+6;});
+  return out+xml.slice(last);
+}
+function withDuAn(t){
+  if(!qv("hs_duan")||!/<w:body>/.test(t))return t;
+  t=t.replace(/(<w:t(?=[\s>])[^>]*>)([^<]*)<\/w:t>/g,(m,o,c)=>o+c.normalize("NFC")+"</w:t>");   // chữ trong mẫu có thể ở dạng dấu tổ hợp (NFD)
+  const PR=/<w:p(?=[\s>])[^>]*>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g;
+  const txt=x=>(x.match(/<w:t(?=[\s>])[^>]*>[^<]*<\/w:t>/g)||[]).map(m=>m.replace(/<[^>]+>/g,"")).join("");
+  const swap=x=>across(across(x,"Công trình","Dự án"),"CÔNG TRÌNH","DỰ ÁN").replace("{{CONG_TRINH_HOA}}","{{DU_AN_HOA}}").replace("{{CONG_TRINH}}","{{DU_AN}}");
+  // hàng bảng
+  t=t.replace(/<w:tbl>(?:(?!<w:tbl>)[\s\S])*?<\/w:tbl>/g,tb=>{
+    if(/>\s*Dự án\s*:?\s*</.test(tb))return tb;
+    return tb.replace(/<w:tr(?=[\s>])[^>]*>(?:(?!<\/w:tr>)[\s\S])*<\/w:tr>/g,tr=>{
+      const x=txt(tr);
+      if(!/^\s*Công trình\s*:/.test(x)||!/\{\{CONG_TRINH(_HOA)?\}\}/.test(tr))return tr;
+      const da=swap(tr);if(da===tr)return tr;
+      return da+tr.replace(/>(\s*)Project(\s*:)/,">$1Construction works$2");
+    });
+  });
+  // đoạn "Công trình: {{CONG_TRINH}}" (một đoạn có cả nhãn và giá trị)
+  t=t.replace(PR,px=>{
+    const x=txt(px);
+    if(/^\s*(?:[-–•]\s*)?Công trình\s*:\s*\{\{CONG_TRINH\}\}\s*$/.test(x)){const da=swap(px);return da!==px&&/Dự án/.test(da)?da+px:px;}
+    return px;
+  });
+  // bìa: "CÔNG TRÌNH" rồi "{{CONG_TRINH_HOA}}" ở đoạn kế
+  const ps=[];let m;PR.lastIndex=0;while((m=PR.exec(t)))ps.push({i:m.index,x:m[0]});
+  for(let k=ps.length-2;k>=0;k--){
+    if(txt(ps[k].x).trim()==="CÔNG TRÌNH"&&txt(ps[k+1].x).trim()==="{{CONG_TRINH_HOA}}"){
+      const add=swap(ps[k].x)+swap(ps[k+1].x);
+      t=t.slice(0,ps[k].i)+add+t.slice(ps[k].i);
+    }
+  }
+  return t;
+}
 // các token còn sót (không có dữ liệu) -> dấu chấm, để file không chứa {{...}}
 const blankTokens=str=>str.replace(/\{\{[A-Z0-9_]+\}\}/g,"………");
 const MIMEDOCX="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -3515,7 +3572,7 @@ function bbxnFill(){
     "{{BX_SL}}":tong?pad2(tong):"….","{{BX_KIEN}}":qv("ct_kien")||"……"
   });
   // header: tên nhà thầu thi công (ngắt dòng theo ô) | Quốc hiệu — như các biên bản nghiệm thu
-  return t=>fillMap(putBlock(applyOptional(t,OPT),"{{BLOCK_HDR}}",hdrCty(C["{{NHA_THAU}}"])),M);
+  return t=>fillMap(putBlock(withDuAn(applyOptional(t,OPT)),"{{BLOCK_HDR}}",hdrCty(C["{{NHA_THAU}}"])),M);
 }
 async function exportBBXN(){
   const st=document.getElementById("bx_status");st.textContent="Đang tạo biên bản…";
@@ -3543,7 +3600,7 @@ function bgFill(e,k){
   });
   // số biên bản: chân trang mẫu cũ đã thay bằng chân trang công văn → in dưới tiêu đề "LIFT HANDOVER CERTIFICATE"
   const soBB=t=>/<w:body>/.test(t)?t.replace(/(<w:p(?=[\s>])[^>]*>(?:(?!<\/w:p>)[\s\S])*?LIFT HANDOVER CERTIFICATE[\s\S]*?<\/w:p>)/,'$1<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t xml:space="preserve">Số / No.: {{SO_BB}}</w:t></w:r></w:p>'):t;
-  return t=>bgAddrEn(fillMap(applyOptional(bgViOnly(soBB(t)),OPT),M),[M["{{DIA_DIEM}}"],M["{{CDT_DIACHI}}"],M["{{NT_DIACHI}}"]]);
+  return t=>bgAddrEn(fillMap(withDuAn(applyOptional(bgViOnly(soBB(t)),OPT)),M),[M["{{DIA_DIEM}}"],M["{{CDT_DIACHI}}"],M["{{NT_DIACHI}}"]]);
 }
 // mẫu BB bàn giao vốn song ngữ: ô địa chỉ (công trình, Bên Mua, Bên Bán) chỉ có tiếng Việt → bản song ngữ thêm dòng địa chỉ tiếng Anh ngay dưới
 function bgAddrEn(t,addrs){
