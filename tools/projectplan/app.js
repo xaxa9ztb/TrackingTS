@@ -34,7 +34,7 @@
   ui.weeks = ui.weeks || (window.innerWidth < 700 ? 2 : 4);
   ui.tab = ui.tab || 'alloc';
   let viewStart = mondayOf(today());
-  const saveUI = () => { try { localStorage.setItem(UI_KEY, JSON.stringify({ tab: ui.tab, weeks: ui.weeks, started: ui.started, planView: ui.planView, sheet1: ui.sheet1, insView: ui.insView, actMode: ui.actMode, blWhich: ui.blWhich })); } catch (e) { /* bỏ qua */ } };
+  const saveUI = () => { try { localStorage.setItem(UI_KEY, JSON.stringify({ tab: ui.tab, weeks: ui.weeks, started: ui.started, planView: ui.planView, sheet1: ui.sheet1, insView: ui.insView, actMode: ui.actMode, blWhich: ui.blWhich, rfq: ui.rfq })); } catch (e) { /* bỏ qua */ } };
   function save() {
     data.updatedAt = new Date().toISOString();
     try { localStorage.setItem(KEY, JSON.stringify(data)); }
@@ -53,7 +53,7 @@
   let meta = readJSON(META_KEY) || { version: null, updatedAt: '', updatedBy: '' };
   let st = { phase: 'idle', msg: '' };
   let saving = false, saveTimer = null, lastPull = 0;
-  const core = (d) => ({ fitters: d.fitters || [], projects: d.projects || [], alloc: d.alloc || {}, baselines: d.baselines || [], subcons: d.subcons || [] });
+  const core = (d) => ({ fitters: d.fitters || [], projects: d.projects || [], alloc: d.alloc || {}, baselines: d.baselines || [], subcons: d.subcons || [], rfqs: d.rfqs || [] });
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const dirty = () => !!STORE_URL && (!base ? !!(data.fitters.length || data.projects.length) : !P.same(core(data), core(base)));
   const keepMeta = () => { try { localStorage.setItem(BASE_KEY, JSON.stringify(base)); localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) { /* bỏ qua */ } };
@@ -251,13 +251,15 @@
     $('viewPlan').hidden = empty || ui.tab !== 'plan';
     $('viewActual').hidden = empty || ui.tab !== 'actual';
     $('viewInsight').hidden = empty || ui.tab !== 'insight';
+    $('viewRfq').hidden = empty || ui.tab !== 'rfq';
+    $('tabRfq').setAttribute('aria-selected', String(ui.tab === 'rfq'));
     $('tabInsight').setAttribute('aria-selected', String(ui.tab === 'insight'));
     $('tabAlloc').setAttribute('aria-selected', String(ui.tab === 'alloc'));
     $('tabPlan').setAttribute('aria-selected', String(ui.tab === 'plan'));
     $('tabActual').setAttribute('aria-selected', String(ui.tab === 'actual'));
     $('btnExport').disabled = empty;
     if (empty) return;
-    if (ui.tab === 'alloc') renderAlloc(); else if (ui.tab === 'plan') renderPlan(); else if (ui.tab === 'insight') renderInsight(); else renderActual();
+    if (ui.tab === 'alloc') renderAlloc(); else if (ui.tab === 'plan') renderPlan(); else if (ui.tab === 'insight') renderInsight(); else if (ui.tab === 'rfq') renderRfq(); else renderActual();
   }
   function setTab(t) { ui.tab = t; saveUI(); render(); }
 
@@ -1715,11 +1717,197 @@
   }
   $('toastX').addEventListener('click', () => { $('toast').hidden = true; });
 
+  // ================= SUBCON RFQ (rfq.js): yêu cầu báo giá lắp đặt gửi nhà thầu phụ =================
+  const RQ = window.RFQ;
+  const money = (v) => { const n = Math.round(Number(v) || 0); return n ? n.toLocaleString('vi-VN') : '–'; };
+  const pct = (v) => (v == null ? '' : (v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%');
+  const rfqs = () => data.rfqs || (data.rfqs = []);
+  const curRfq = () => { const l = rfqs(); return l.find(x => x.id === ui.rfq) || l[l.length - 1] || null; };
+  const meName = () => { const s = typeof Session !== 'undefined' ? Session.current() : null; return s && s.name ? s.name : ''; };
+  const rfqLabel = (q) => [q.site || q.title || 'RFQ', q.subcon ? '→ ' + q.subcon : '', q.no ? '#' + q.no : ''].filter(Boolean).join(' ');
+  // lưu thay đổi nhỏ (gõ trong ô) — không dựng lại cả trang để giữ con trỏ; thay đổi cấu trúc (thêm / xoá dòng) dùng commit (có Hoàn tác)
+  function rfqTouch() { save(); rfqSummary(); }
+  function renderRfq() {
+    const l = rfqs(), q = curRfq();
+    $('rfqSel').innerHTML = l.length ? l.map(x => `<option value="${esc(x.id)}"${q && x.id === q.id ? ' selected' : ''}>${esc(rfqLabel(x))}</option>`).join('') : '<option value="">— chưa có —</option>';
+    ['rfqCopy', 'rfqXls', 'rfqCost', 'rfqDel'].forEach(id => { $(id).disabled = !q; });
+    const B = $('rfqBody');
+    if (!RQ) { B.innerHTML = '<p class="rfq-empty">Không tải được mô-đun RFQ.</p>'; return; }
+    if (!q) { B.innerHTML = '<div class="rfq-empty"><p><b>Chưa có yêu cầu báo giá nhà thầu phụ.</b></p><p class="rfq-note">Bấm <b>＋ Tạo RFQ</b>, chọn dự án — danh sách thang lấy từ dữ liệu dự án chung (các WBS cùng Project Number). QLDA điền thông tin, vật tư, phạm vi công việc rồi <b>Xuất RFQ</b> gửi nhà thầu phụ; giá nội bộ (SED / NI) chỉ có trong file Cost allocation.</p></div>'; return; }
+    RQ.fixRfq(q);
+    const f = (k, label, type, extra) => `<label class="fld">${label}<input data-f="${k}" type="${type || 'text'}" value="${esc(q[k])}" ${extra || ''}></label>`;
+    const uRow = (u, i) => {
+      const e = RQ.isEsc(u), inp = (k, cls, t) => `<input data-u="${esc(u.id)}" data-k="${k}" class="${cls || ''}" ${t === 'n' ? 'inputmode="decimal"' : ''} value="${esc(u[k])}">`;
+      return `<tr><td>${i + 1}</td><td>${inp('bld', 'w2')}</td><td>${inp('name', 'w2')}</td><td>${inp('line', 'w2')}</td>
+        <td><select data-u="${esc(u.id)}" data-k="method">${[...new Set([u.method, ...RQ.METHODS])].filter(Boolean).map(m => `<option${m === u.method ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></td>
+        <td>${inp('qty', '', 'n')}</td><td>${inp('uom')}</td><td>${inp('load')}</td><td>${e ? '–' : inp('stops', '', 'n')}</td><td>${e ? '–' : inp('bypass', '', 'n')}</td><td>${inp('speed')}</td><td>${inp('hq')}</td><td>${inp('travel')}</td>
+        <td>${e ? '–' : inp('sides', '', 'n')}</td><td>${e ? '–' : `<input data-u="${esc(u.id)}" data-k="doors" inputmode="decimal" placeholder="${esc(u.stops)}" value="${esc(u.doors)}">`}</td><td>${inp('spec', 'w3')}</td>
+        <td>${inp('sed', 'num', 'n')}</td><td>${inp('ni', 'num', 'n')}</td><td class="out" data-out="ni-${esc(u.id)}"></td><td>${inp('code')}</td>
+        <td><button type="button" class="btn x" data-del-u="${esc(u.id)}" aria-label="Xoá dòng">✕</button></td></tr>`;
+    };
+    const lst = (key, cols, add) => `<div class="rfq-scroll"><table class="rfq-tbl"><thead><tr><th>#</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>
+      ${q[key].map((m, i) => `<tr><td>${i + 1}</td>${cols.map(c => `<td><input data-l="${key}" data-i="${i}" data-k="${c[0]}" class="${c[2] || ''}" value="${esc(m[c[0]])}"></td>`).join('')}<td><button type="button" class="btn x" data-del-l="${key}" data-i="${i}" aria-label="Xoá dòng">✕</button></td></tr>`).join('') || `<tr><td colspan="${cols.length + 2}" class="rfq-note">Chưa có dòng nào.</td></tr>`}
+      </tbody></table></div><button type="button" class="btn" data-add-l="${key}">＋ ${add}</button>`;
+    const sowSel = (k, who, opts) => `<select data-sow="${k}" aria-label="Bên chịu trách nhiệm">${opts.map(([v, t]) => `<option value="${v}"${v === who ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+    B.innerHTML = `
+      <fieldset class="pj-sec"><legend>1. Thông tin gửi nhà thầu phụ</legend><div class="rfq-grid">
+        <label class="fld">Nhà thầu phụ<input data-f="subcon" list="subconList" value="${esc(q.subcon)}" placeholder="Chọn trong danh sách subcon"></label>
+        ${f('no', 'Số báo giá / Quotation No')}${f('frame', 'Số Hợp đồng khung')}${f('bu', 'Business Unit')}
+        ${f('site', 'Tên công trình')}${f('address', 'Địa chỉ công trình')}${f('customer', 'Khách hàng')}
+        ${f('from', 'Dự kiến thi công từ', 'date')}${f('to', 'đến', 'date')}${f('arrive', 'Hàng về (dự kiến)', 'date')}
+        ${f('deadline', 'Hạn gửi báo giá', 'date')}${f('deadlineHour', 'Giờ', 'time')}
+        ${f('pmName', 'Quản lý dự án')}${f('pmPhone', 'SĐT QLDA', 'tel')}${f('supName', 'Giám sát')}${f('supPhone', 'SĐT giám sát', 'tel')}
+        <label class="fld">VAT (%)<input data-f="vat" data-pct="1" inputmode="decimal" value="${esc(Math.round(RQ.num(q.vat) * 1000) / 10)}"></label>
+      </div>
+      <label class="fld">Sales document / WBS — mỗi dòng: WBS – tên gói<textarea data-f="docs" rows="3">${esc(q.docs.map(d => [d.wbs, d.name].filter(Boolean).join(' – ')).join('\n'))}</textarea></label>
+      <label class="fld">Ghi chú thêm gửi nhà thầu (in ở mục Ghi chú)<textarea data-f="note" rows="2">${esc(q.note)}</textarea></label></fieldset>
+
+      <fieldset class="pj-sec"><legend>2. Bảng A — thang lắp đặt</legend>
+        <p class="rfq-note">Cột xanh: QLDA điền (in vào RFQ). Cột đỏ <b>nội bộ</b>: đơn giá ước tính SED (SHAPE) và đề xuất NI — <b>không</b> in vào RFQ, chỉ có trong Cost allocation. Thang máy: đơn giá theo điểm dừng (SED × số điểm dừng; NI × số cửa tầng × số phía cửa); thang cuốn: đơn giá theo thang.</p>
+        <div class="rfq-scroll"><table class="rfq-tbl"><thead><tr><th>#</th><th class="pm">Hạng mục / toà</th><th class="pm">Tên thang</th><th class="pm">Dòng sản phẩm</th><th class="pm">Biện pháp lắp đặt</th><th class="pm">SL</th><th class="pm">ĐVT</th><th class="pm">Tải trọng</th><th class="pm">Điểm dừng</th><th class="pm">Không dừng</th><th class="pm">Tốc độ</th><th class="pm">HQ (m)</th><th class="pm">Hành trình</th><th class="pm">Số phía cửa</th><th class="pm">Lỗ mở cửa</th><th class="pm">Thông số / ghi chú (hố, đà, phòng máy…)</th><th class="int">SED / điểm dừng (thang cuốn: / thang)</th><th class="int">NI / điểm dừng (thang cuốn: / thang)</th><th class="int">NI thành tiền</th><th class="int">Mã chi phí</th><th></th></tr></thead>
+        <tbody>${q.units.map(uRow).join('')}</tbody></table></div>
+        <button type="button" class="btn" id="rfqAddU">＋ Thêm thang</button> <button type="button" class="btn" id="rfqReload" title="Lấy lại danh sách thang từ dữ liệu dự án chung (giữ đơn giá nội bộ theo tên thang)">↻ Lấy lại thang từ dữ liệu dự án</button>
+      </fieldset>
+
+      <fieldset class="pj-sec"><legend>3. Bảng B — vật tư phát sinh (NTP báo giá)</legend>
+        ${lst('materials', [['name', 'Vật tư', 'w3'], ['spec', 'Tiêu chuẩn kỹ thuật', 'w3'], ['qty', 'Số lượng'], ['uom', 'ĐVT'], ['note', 'Ghi chú', 'w2']], 'Thêm vật tư')}
+      </fieldset>
+      <fieldset class="pj-sec"><legend>4. Bảng C — chi phí công tác tỉnh</legend>
+        <label class="fld">Cách tính gợi ý cho nhà thầu (để trống nếu không áp dụng)<input data-f="upBasis" value="${esc(q.up.basis)}" placeholder="VD: trọn gói / % cố định trên giá trị lắp đặt"></label>
+      </fieldset>
+
+      <fieldset class="pj-sec rfq-int"><legend>5. Nội bộ — Cost allocation</legend>
+        <div class="rfq-sum" id="rfqSum"></div>
+        <h4>B – Variant (phát sinh, mã ${RQ.CODE_VARIANT})</h4>${lst('variants', [['name', 'Nội dung', 'w3'], ['qty', 'SL'], ['uom', 'ĐVT'], ['rate', 'Đơn giá NI', 'num']], 'Thêm dòng')}
+        <h4>C – Others</h4>${lst('others', [['name', 'Nội dung', 'w3'], ['qty', 'SL'], ['uom', 'ĐVT'], ['rate', 'Đơn giá NI', 'num']], 'Thêm dòng')}
+      </fieldset>
+
+      <fieldset class="pj-sec"><legend>6. Phạm vi công việc &amp; dụng cụ</legend>
+        <details class="rfq-sow"><summary>Phạm vi công việc (${RQ.SOW.reduce((s, g) => s + g.items.length, 0)} mục — mặc định nhà thầu phụ chịu trách nhiệm)</summary>
+          ${RQ.SOW.map(g => `<div class="rfq-scroll"><table class="rfq-tbl"><thead><tr><th>${esc(g.g)}</th><th>Trách nhiệm</th></tr></thead><tbody>${g.items.map(it => `<tr><td>${esc(it[1])}<br><i class="rfq-note">${esc(it[2])}</i></td><td>${sowSel(it[0], q.sow[it[0]] || 'N', [['N', 'Thầu phụ'], ['S', 'Schindler'], ['X', 'Không áp dụng']])}</td></tr>`).join('')}</tbody></table></div>`).join('')}
+        </details>
+        <details class="rfq-sow"><summary>Dụng cụ lắp đặt (${RQ.TOOLS.length} mục)</summary><div class="rfq-scroll"><table class="rfq-tbl"><thead><tr><th>Dụng cụ</th><th>Bên cung cấp</th></tr></thead><tbody>
+          ${RQ.TOOLS.map(t => `<tr><td>${esc(t[1])}</td><td><select data-tool="${t[0]}" aria-label="Bên cung cấp">${[['N', 'Thầu phụ cung cấp'], ['S', 'Schindler cung cấp'], ['X', 'Không áp dụng']].map(([v, n]) => `<option value="${v}"${v === (q.tools[t[0]] || t[2]) ? ' selected' : ''}>${n}</option>`).join('')}</select></td></tr>`).join('')}
+        </tbody></table></div></details>
+      </fieldset>
+
+      <fieldset class="pj-sec"><legend>7. Báo giá nhận về &amp; so sánh</legend>
+        <p class="rfq-note">Nhập đơn giá nhà thầu phụ gửi lại (thang máy: theo điểm dừng như bảng RFQ; thang cuốn: theo thang). So sánh phần lắp đặt (bảng A) với đề xuất NI và ước tính SED; tổng = A + vật tư + công tác tỉnh, chưa VAT.</p>
+        <div class="rfq-scroll"><table class="rfq-tbl"><thead><tr><th>Nhà thầu phụ</th>${q.units.map(u => `<th>${esc(u.name || u.bld || 'Thang')}</th>`).join('')}<th>Vật tư (B)</th><th>Công tác tỉnh (C)</th><th>Lắp đặt (A)</th><th>Tổng chưa VAT</th><th>so với NI</th><th>so với SED</th><th></th></tr></thead>
+        <tbody>${q.quotes.map(qt => `<tr data-qrow="${esc(qt.id)}"><td><input data-qt="${esc(qt.id)}" data-k="subcon" list="subconList" class="w2" value="${esc(qt.subcon)}"></td>
+          ${q.units.map(u => `<td><input data-qt="${esc(qt.id)}" data-rate="${esc(u.id)}" class="num" inputmode="decimal" value="${esc((qt.rates || {})[u.id])}"></td>`).join('')}
+          <td><input data-qt="${esc(qt.id)}" data-k="material" class="num" inputmode="decimal" value="${esc(qt.material)}"></td><td><input data-qt="${esc(qt.id)}" data-k="upcountry" class="num" inputmode="decimal" value="${esc(qt.upcountry)}"></td>
+          <td class="out" data-out="qa-${esc(qt.id)}"></td><td class="out" data-out="qn-${esc(qt.id)}"></td><td class="out" data-out="qv-${esc(qt.id)}"></td><td class="out" data-out="qs-${esc(qt.id)}"></td>
+          <td><button type="button" class="btn x" data-del-q="${esc(qt.id)}" aria-label="Xoá báo giá">✕</button></td></tr>`).join('') || `<tr><td colspan="${q.units.length + 8}" class="rfq-note">Chưa có báo giá nào.</td></tr>`}</tbody></table></div>
+        <button type="button" class="btn" id="rfqAddQ">＋ Thêm báo giá nhà thầu</button>
+      </fieldset>`;
+    rfqSummary();
+  }
+  function rfqSummary() {
+    const q = curRfq(); if (!q || !$('rfqSum')) return;
+    const t = RQ.totals(q), c = RQ.compare(q);
+    $('rfqSum').innerHTML = `<span>Số thang: <b>${t.qty}</b></span><span>Tổng điểm dừng: <b>${t.stops}</b></span><span>SED ước tính (A): <b>${money(t.sedA)}</b></span><span>NI đề xuất (A): <b>${money(t.niA)}</b></span>
+      <span>Chênh NI − SED: <b style="color:${t.diff > 0 ? 'var(--red)' : 'inherit'}">${money(t.diff)}</b></span><span>Tổng NI (A + B + C): <b>${money(t.ni)}</b></span>`;
+    t.A.forEach(x => { const el = document.querySelector(`[data-out="ni-${CSS.escape(x.id)}"]`); if (el) el.textContent = money(x.ni.sub); });
+    (q.quotes || []).forEach(qt => {
+      const x = RQ.quoteTotal(q, qt), cmp = c.list.find(z => z.id === qt.id) || {};
+      const put = (k, v) => { const el = document.querySelector(`[data-out="${k}-${CSS.escape(qt.id)}"]`); if (el) el.textContent = v; };
+      put('qa', money(x.a)); put('qn', money(x.net)); put('qv', pct(cmp.vsNi)); put('qs', pct(cmp.vsSed));
+      const tr = document.querySelector(`[data-qrow="${CSS.escape(qt.id)}"]`); if (tr) tr.classList.toggle('best', c.best === qt.id && c.list.length > 1);
+    });
+    const o = $('rfqSel').selectedOptions[0]; if (o) o.textContent = rfqLabel(q);
+  }
+  // ---- nhập liệu ----
+  $('rfqBody').addEventListener('change', (e) => {
+    const el = e.target, q = curRfq(); if (!q) return;
+    const v = el.value, d = el.dataset;
+    if (d.f) {
+      if (d.f === 'docs') q.docs = v.split('\n').map(s => s.trim()).filter(Boolean).map(s => { const m = /^(\S+)\s*[–-]\s*(.*)$/.exec(s); return m ? { wbs: m[1], name: m[2].trim() } : { wbs: s, name: '' }; });
+      else if (d.f === 'vat') q.vat = RQ.num(v) / 100;
+      else if (d.f === 'upBasis') q.up.basis = v;
+      else q[d.f] = v;
+      if (d.f === 'subcon' && v.trim() && addSubcon(v.trim())) fillSubconList();
+    } else if (d.u) { const u = q.units.find(x => x.id === d.u); if (!u) return; u[d.k] = v; if (d.k === 'line' || d.k === 'method') { u.esc = RQ.isEsc({ line: u.line, method: u.method }); save(); renderRfq(); return; } }
+    else if (d.l) { const row = q[d.l][+d.i]; if (row) row[d.k] = v; }
+    else if (d.sow) q.sow[d.sow] = v;
+    else if (d.tool) q.tools[d.tool] = v;
+    else if (d.qt) { const qt = q.quotes.find(x => x.id === d.qt); if (!qt) return; if (d.rate) { qt.rates = qt.rates || {}; qt.rates[d.rate] = v; } else qt[d.k] = v; }
+    else return;
+    rfqTouch();
+  });
+  $('rfqBody').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; const q = curRfq(); if (!q) return;
+    if (b.id === 'rfqAddU') commit(null, () => { q.units.push(RQ.newUnit({ bld: q.site })); });
+    else if (b.id === 'rfqAddQ') commit(null, () => { q.quotes.push({ id: P.uid('qt'), subcon: q.subcon || '', rates: {}, material: '', upcountry: '' }); });
+    else if (b.id === 'rfqReload') {
+      const rows = rfqShared(q); if (!rows.length) { toast('Không tìm thấy dữ liệu dự án chung cho RFQ này (cần WBS / Project Number).'); return; }
+      commit('Đã lấy lại danh sách thang từ dữ liệu dự án chung.', () => {
+        const old = q.units; q.units = RQ.unitsFromShared(rows, PG && PG.cleanName);
+        q.units.forEach(u => { const o = old.find(x => P.plain(x.name) === P.plain(u.name) && x.name); if (o) ['method', 'spec', 'sed', 'ni', 'code', 'hq', 'sides', 'doors', 'bypass'].forEach(k => { u[k] = o[k]; }); });
+      });
+    }
+    else if (b.dataset.delU) commit('Đã xoá dòng thang.', () => { q.units = q.units.filter(x => x.id !== b.dataset.delU); });
+    else if (b.dataset.addL) commit(null, () => { q[b.dataset.addL].push(b.dataset.addL === 'materials' ? { name: '', spec: '', qty: '', uom: '', note: '' } : { name: '', qty: '', uom: '', rate: '' }); });
+    else if (b.dataset.delL) commit('Đã xoá dòng.', () => { q[b.dataset.delL].splice(+b.dataset.i, 1); });
+    else if (b.dataset.delQ) commit('Đã xoá báo giá.', () => { q.quotes = q.quotes.filter(x => x.id !== b.dataset.delQ); });
+  });
+  // các dòng dự án chung của RFQ: theo Project Number, hoặc WBS đầu tiên
+  function rfqShared(q) {
+    if (!PG || !SHARED.length) return [];
+    if (q.pn) { const r = PG.byNumber(SHARED, q.pn); if (r.length) return r; }
+    for (const d of q.docs || []) { const r = PG.siblings(SHARED, d.wbs); if (r.length) return r; }
+    return [];
+  }
+  $('rfqSel').addEventListener('change', () => { ui.rfq = $('rfqSel').value; saveUI(); renderRfq(); });
+  $('rfqNew').addEventListener('click', () => {
+    $('rfqProject').innerHTML = '<option value="">— Chọn dự án —</option>' + plans().slice().sort((a, b) => a.name.localeCompare(b.name, 'vi')).map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.wbs ? ' · ' + esc(p.wbs) : ''}</option>`).join('');
+    $('rfqShared').value = ''; $('dlgRfq').showModal();
+  });
+  $('rfqCancel').addEventListener('click', () => $('dlgRfq').close());
+  $('formRfq').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const p = byId()[$('rfqProject').value] || null, s = $('rfqShared').value.trim();
+    let rows = [];
+    if (PG && s) { const m = /^PN\s+(.+?)\s+—/.exec(s); rows = m ? PG.byNumber(SHARED, m[1]) : PG.siblings(SHARED, s.split(' — ')[0].trim()); }
+    if (!rows.length && PG && p && p.wbs) rows = PG.siblings(SHARED, p.wbs);
+    if (!p && !rows.length) { toast('Chọn dự án trong Lịch trình hoặc dự án trong dữ liệu chung.'); return; }
+    const pp = p || (rows.length ? plans().find(x => x.wbs && rows.some(r => P.plain(r.wbs) === P.plain(x.wbs))) : null) || null;
+    const q = RQ.newRfq(pp, rows, { cleanName: PG && PG.cleanName, pm: meName(), today: today(), siteName: !pp && rows.length && PG ? PG.name(rows) : '' });
+    if (pp && pp.wbs && !q.docs.some(d => P.plain(d.wbs) === P.plain(pp.wbs))) q.docs.unshift({ wbs: pp.wbs, name: '' });
+    $('dlgRfq').close();
+    commit(`Đã tạo RFQ: ${q.site || 'dự án'} (${q.units.length} dòng thang).`, () => { rfqs().push(q); ui.rfq = q.id; saveUI(); });
+  });
+  $('rfqCopy').addEventListener('click', () => {
+    const q = curRfq(); if (!q) return;
+    const c = JSON.parse(JSON.stringify(q)); c.id = P.uid('q'); c.subcon = ''; c.no = ''; c.quotes = []; c.created = today();
+    commit('Đã nhân bản RFQ — chọn nhà thầu phụ khác cho bản mới.', () => { rfqs().push(c); ui.rfq = c.id; saveUI(); });
+  });
+  $('rfqDel').addEventListener('click', () => {
+    const q = curRfq(); if (!q || !confirm('Xoá RFQ "' + rfqLabel(q) + '"?')) return;
+    commit('Đã xoá RFQ.', () => { data.rfqs = rfqs().filter(x => x.id !== q.id); ui.rfq = ''; saveUI(); });
+  });
+  async function rfqDownload(kind) {
+    const q = curRfq(); if (!q) return;
+    const b = $(kind === 'cost' ? 'rfqCost' : 'rfqXls'); b.disabled = true;
+    try {
+      await ensureExcelJS();
+      const wb = kind === 'cost' ? RQ.buildCostWorkbook(ExcelJS, JSON.parse(JSON.stringify(q))) : RQ.buildRfqWorkbook(ExcelJS, JSON.parse(JSON.stringify(q)));
+      const blob = new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = RQ.fileName(q, kind);
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast(kind === 'cost' ? 'Đã xuất Cost allocation (nội bộ — không gửi nhà thầu).' : 'Đã xuất RFQ gửi nhà thầu phụ (không có giá nội bộ).');
+    } catch (err) { toast('Không xuất được Excel: ' + err.message); }
+    finally { b.disabled = false; }
+  }
+  $('rfqXls').addEventListener('click', () => rfqDownload('rfq'));
+  $('rfqCost').addEventListener('click', () => rfqDownload('cost'));
+
   // ---------------- nối sự kiện ----------------
   $('tabAlloc').addEventListener('click', () => setTab('alloc'));
   $('tabPlan').addEventListener('click', () => setTab('plan'));
   $('tabActual').addEventListener('click', () => setTab('actual'));
   $('tabInsight').addEventListener('click', () => setTab('insight'));
+  $('tabRfq').addEventListener('click', () => setTab('rfq'));
   $('prevWeek').addEventListener('click', () => { viewStart = P.addDays(viewStart, -7); renderAlloc(); });
   $('nextWeek').addEventListener('click', () => { viewStart = P.addDays(viewStart, 7); renderAlloc(); });
   $('thisWeek').addEventListener('click', () => { viewStart = mondayOf(today()); renderAlloc(); });

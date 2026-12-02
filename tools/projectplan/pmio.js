@@ -165,14 +165,14 @@
         MILESTONES.forEach(m => { p[m.key] = emptyMs(); });
         return Object.assign(p, over || {});
     }
-    const emptyData = () => ({ version: 1, updatedAt: '', fitters: [], projects: [], alloc: {}, baselines: [], subcons: [] });
+    const emptyData = () => ({ version: 1, updatedAt: '', fitters: [], projects: [], alloc: {}, baselines: [], subcons: [], rfqs: [] });
     // Hình thức thi công: 'in' fitter inhouse · 'sub' giao subcon · 'mix' kết hợp · '' chưa ghi
     const MODES = { in: 'Inhouse', sub: 'Subcon', mix: 'Kết hợp' };
     const parseMode = (v) => { const t = plain(v); return !t ? '' : /ket hop|mix/.test(t) ? 'mix' : /sub|thau phu|s c/.test(t) ? 'sub' : /in ?house|noi bo|fitter/.test(t) ? 'in' : ''; };
     // dữ liệu cũ / bản chung do máy khác lưu: bổ sung trường còn thiếu (mốc mới, baseline, subcon)
     function fix(d) {
         if (!d) return d;
-        ['fitters', 'projects', 'baselines', 'subcons'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+        ['fitters', 'projects', 'baselines', 'subcons', 'rfqs'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
         if (!d.alloc || typeof d.alloc !== 'object') d.alloc = {};
         // Điều phối nhân sự tách khỏi Lịch trình: tên chỉ có trong lưới nhân sự (fromGrid, bản cũ) = CÔNG VIỆC RIÊNG của điều phối
         // (task: true) — không hiện ở Lịch trình dự án / Phân tích / sheet Plan; vẫn phân công, tô màu, xuất sheet Nhân sự như cũ
@@ -563,8 +563,8 @@
             const i = k.indexOf('|'), f = k.slice(0, i), d = k.slice(i + 1);
             if (out.alloc[f] && pm[am[k].p]) out.alloc[f][d] = am[k]; // bỏ ô của fitter / dự án đã bị xoá
         });
-        // baseline + danh sách subcon: gộp theo id (bên nào thêm / sửa / xoá thì lấy bên đó)
-        ['baselines', 'subcons'].forEach(k => {
+        // baseline + danh sách subcon + RFQ nhà thầu phụ: gộp theo id (bên nào thêm / sửa / xoá thì lấy bên đó)
+        ['baselines', 'subcons', 'rfqs'].forEach(k => {
             const m = threeWay(byIdMap(base[k]), byIdMap(local[k]), byIdMap(remote[k]), prefer, stat);
             out[k] = order(k, m);
         });

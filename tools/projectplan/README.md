@@ -59,6 +59,14 @@ Dành cho **Quản lý dự án và Site Sup**. Thay cho file Excel "Quản lý 
   *Có phải dự án … ?* khi tên khớp duy nhất. Menu ⋯ → *Điền thông số thang từ dữ liệu dự án chung* để làm hàng loạt.
   (Cột thông số của dự án chung được nhận theo **từ khoá** — stops / điểm dừng, load / tải trọng, travel / hành trình, qty / số lượng.)
 
+## Subcon RFQ (`rfq.js`) — tab *Subcon RFQ*
+- Yêu cầu báo giá lắp đặt gửi nhà thầu phụ theo mẫu *RFQ Submission Template* + *Cost allocation*. Lưu ở `data.rfqs` (gộp theo id như baseline / subcon; máy chủ `pmStore` lưu kèm).
+- Tạo từ dự án trong Lịch trình hoặc dự án chung: bảng thang lấy từ các WBS cùng Project Number (`unitsFromShared`: gộp thang cùng toà, dòng sản phẩm, tải trọng, điểm dừng, hành trình; mã thang P1-P2).
+- Chi phí nội bộ: SED = đơn giá × điểm dừng × SL; NI = đơn giá × cửa tầng (lỗ mở cửa × số phía) × SL; thang cuốn theo thang. Variant (41210960), Others.
+- Xuất (ExcelJS): RFQ 4 sheet (Proposal Pricing, Scope of Work, Material list Pricing, Installation Tool) — ô NTP nhập để trống, có công thức, **không có giá nội bộ**; Cost allocation nội bộ.
+- So sánh báo giá nhận về của các nhà thầu với NI / SED. Kiểm thử: `test/client/rfq.test.mjs`.
+- **Không commit file RFQ / cost allocation thật** (dữ liệu dự án, giá).
+
 ## Nhập / xuất Excel (`pmio.js`)
 - **Nhập** bằng SheetJS (`js/xlsx.full.min.js`; ExcelJS lỗi khi đọc file có *bảng Excel* như sheet Plan).
   - Sheet **Nhân sự**: tìm dòng ngày + cột "Tên"; đoạn phân công = ô gộp **hoặc** các ô liền nhau cùng màu
