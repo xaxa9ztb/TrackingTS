@@ -68,6 +68,39 @@
         const keys = key ? [key] : MILESTONES.map(m => m.key);
         return cond === 'nodate' && !key ? keys.every(k => ok(p[k])) : keys.some(k => ok(p[k]));
     }
+    // Lọc theo KHOẢNG THỜI GIAN của một mốc (VD dự án có "Team nhận hố" trong Quý 1/2027) + sắp xếp theo ngày mốc
+    //   mã khoảng: m0 / m1 (tháng này / tới), q0 / q1 (quý này / tới), Q:2027-1 (quý cụ thể), M:2027-03 (tháng cụ thể), Y:2027, custom
+    function periodOptions(t) {
+        const y = +t.slice(0, 4), q = Math.floor((+t.slice(5, 7) - 1) / 3) + 1, out = [['', 'Mọi thời gian'], ['m0', 'Tháng này'], ['m1', 'Tháng tới'], ['q0', 'Quý này'], ['q1', 'Quý tới']];
+        for (let k = -2; k < 8; k++) { const i = q - 1 + k, qq = ((i % 4) + 4) % 4 + 1, yy = y + Math.floor(i / 4); out.push(['Q:' + yy + '-' + qq, 'Quý ' + qq + '/' + yy]); }
+        [y, y + 1].forEach(yy => out.push(['Y:' + yy, 'Năm ' + yy]));
+        out.push(['custom', 'Tự chọn từ ngày – đến ngày…']);
+        return out;
+    }
+    function periodRange(code, t, from, to) {
+        if (!code) return null;
+        const iso = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
+        const end = (y, m) => iso(y, m + 1, 0);
+        let y = +t.slice(0, 4), m = +t.slice(5, 7);
+        const quarter = (yy, qq) => [iso(yy, qq * 3 - 2, 1), end(yy, qq * 3)];
+        if (code === 'm0') return [iso(y, m, 1), end(y, m)];
+        if (code === 'm1') { if (++m > 12) { m = 1; y++; } return [iso(y, m, 1), end(y, m)]; }
+        const q = Math.floor((m - 1) / 3) + 1;
+        if (code === 'q0') return quarter(y, q);
+        if (code === 'q1') return q === 4 ? quarter(y + 1, 1) : quarter(y, q + 1);
+        let r;
+        if ((r = /^Q:(\d{4})-([1-4])$/.exec(code))) return quarter(+r[1], +r[2]);
+        if ((r = /^M:(\d{4})-(\d{2})$/.exec(code))) return [iso(+r[1], +r[2], 1), end(+r[1], +r[2])];
+        if ((r = /^Y:(\d{4})$/.exec(code))) return [iso(+r[1], 1, 1), iso(+r[1], 12, 31)];
+        if (code === 'custom') { const a = from || '0000-01-01', b = to || '9999-12-31'; return a <= b ? [a, b] : [b, a]; }
+        return null;
+    }
+    // ngày của mốc key (key '' = mốc sớm nhất nằm trong khoảng, hoặc mốc sớm nhất có ngày nếu không có khoảng)
+    function msDateIn(p, key, range) {
+        const keys = key ? [key] : MILESTONES.map(m => m.key);
+        const ds = keys.map(k => (p[k] && p[k].date) || '').filter(d => d && (!range || (d >= range[0] && d <= range[1]))).sort();
+        return ds[0] || '';
+    }
     // Cột sheet "Plan" theo đúng thứ tự file gốc (khớp theo tên cột khi nhập, nên đổi thứ tự cột vẫn đọc được)
     const PLAN_COLUMNS = [
         { h: 'STT', w: 6 },
@@ -653,7 +686,7 @@
         return out.sort((a, b) => a.localeCompare(b, 'vi'));
     }
 
-    const api = { merge, same, applyImport, fix, MODES, MS_CONDS, msMatch, parseMode, snapshotProject, baselineOf, variance, allocByProject, subconNames, dayDiff, assignColors, MILESTONES, PLAN_COLUMNS, TENTATIVE_FILL, PALETTE, newProject, emptyData, emptyMs, parseWorkbook, buildWorkbook, matchProject,
+    const api = { merge, same, applyImport, fix, MODES, MS_CONDS, msMatch, periodOptions, periodRange, msDateIn, parseMode, snapshotProject, baselineOf, variance, allocByProject, subconNames, dayDiff, assignColors, MILESTONES, PLAN_COLUMNS, TENTATIVE_FILL, PALETTE, newProject, emptyData, emptyMs, parseWorkbook, buildWorkbook, matchProject,
         parseMilestone, plain, uid, iso, isISO, addDays, daysBetween, fmtVN, serialToISO, isoToUTCDate, allocRange, isGray };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.PMIO = api;

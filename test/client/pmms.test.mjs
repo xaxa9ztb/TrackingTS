@@ -45,3 +45,28 @@ test('Điều phối nhân sự tách khỏi Lịch trình: tên chỉ có trong
   const app = require('node:fs').readFileSync(new URL('../../tools/projectplan/app.js', import.meta.url), 'utf8');
   assert.ok(app.includes("P.newProject({ name: newName, task: true })") && app.includes('const list = plans().filter('));
 });
+
+test('lọc theo khoảng thời gian của mốc (quý / tháng / năm / tự chọn) + ngày mốc để sắp xếp', async () => {
+  const { createRequire } = await import('node:module');
+  const P = createRequire(import.meta.url)('../../tools/projectplan/pmio.js');
+  const t = '2026-12-02';
+  assert.deepEqual(P.periodRange('q1', t), ['2027-01-01', '2027-03-31'], 'quý tới = Quý 1/2027');
+  assert.deepEqual(P.periodRange('Q:2027-1', t), ['2027-01-01', '2027-03-31']);
+  assert.deepEqual(P.periodRange('q0', t), ['2026-10-01', '2026-12-31']);
+  assert.deepEqual(P.periodRange('m1', t), ['2027-01-01', '2027-01-31']);
+  assert.deepEqual(P.periodRange('M:2027-02', t), ['2027-02-01', '2027-02-28']);
+  assert.deepEqual(P.periodRange('Y:2027', t), ['2027-01-01', '2027-12-31']);
+  assert.deepEqual(P.periodRange('custom', t, '2027-05-01', '2027-03-01'), ['2027-03-01', '2027-05-01'], 'đảo ngược tự sửa');
+  assert.equal(P.periodRange('', t), null);
+  const opts = P.periodOptions(t).map((o) => o[0]);
+  assert.ok(opts.includes('Q:2027-1') && opts.includes('Q:2026-2') && opts.includes('Y:2027') && opts.includes('custom'));
+  const p = { teamStart: { date: '2027-02-10' }, arrival: { date: '2027-01-05' }, handover: { date: '2027-05-01' } };
+  const q1 = P.periodRange('Q:2027-1', t);
+  assert.equal(P.msDateIn(p, 'teamStart', q1), '2027-02-10');
+  assert.equal(P.msDateIn(p, 'handover', q1), '', 'bàn giao ngoài Quý 1 → không thuộc bộ lọc');
+  assert.equal(P.msDateIn(p, '', q1), '2027-01-05', 'mốc bất kỳ: lấy mốc sớm nhất trong khoảng');
+  // thứ tự: các dự án lắp (Team nhận hố) trong Quý 1/2027, sớm trước
+  const list = [{ n: 'C', teamStart: { date: '2027-03-20' } }, { n: 'A', teamStart: { date: '2027-01-08' } }, { n: 'X', teamStart: { date: '2027-04-02' } }, { n: 'B', teamStart: { date: '2027-02-14' } }];
+  const res = list.filter((x) => P.msDateIn(x, 'teamStart', q1)).sort((a, b) => P.msDateIn(a, 'teamStart', q1).localeCompare(P.msDateIn(b, 'teamStart', q1))).map((x) => x.n);
+  assert.deepEqual(res, ['A', 'B', 'C']);
+});

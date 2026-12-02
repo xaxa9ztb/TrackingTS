@@ -18,7 +18,7 @@
 <script src="../../js/db.js?v=37"></script>
 <script src="../../js/cloud.js?v=43"></script>
 <link rel="stylesheet" href="../../css/ni.css?v=4">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <script src="../toolset-nav.js?v=39" data-app="projectplan" data-tool="Quản lý dự án" data-help="#ql-dieuphoi"></script>
@@ -107,6 +107,9 @@
       <label class="pp-field-inline">Giám sát <select id="planSup"><option value="">Tất cả</option></select></label>
       <label class="pp-field-inline" title="Lọc dự án theo một mốc (hàng về, nhận hố, bàn giao…) và tình trạng của mốc đó">Mốc <select id="planMs"><option value="">Tất cả mốc</option></select></label>
       <select id="planMsCond" aria-label="Tình trạng của mốc"><option value="">— tình trạng —</option></select>
+      <label class="pp-field-inline" title="Chỉ các dự án có mốc đã chọn (hoặc bất kỳ mốc nào) rơi vào khoảng thời gian này — VD Team nhận hố trong Quý 1/2027">Thời gian <select id="planPeriod"></select></label>
+      <span id="planRange" hidden><input type="date" id="planFrom" aria-label="Từ ngày"> – <input type="date" id="planTo" aria-label="Đến ngày"></span>
+      <label class="pp-field-inline" title="Thứ tự các dự án trong danh sách">Sắp xếp <select id="planSort"><option value="auto">Mốc gần nhất</option><option value="asc">Ngày mốc đã chọn ↑ (sớm trước)</option><option value="desc">Ngày mốc đã chọn ↓ (muộn trước)</option><option value="name">Tên dự án A–Z</option></select></label>
       <button type="button" class="btn" id="planMine" title="Chỉ các dự án do tôi giám sát" hidden>Dự án của tôi</button>
       <div class="seg-btns" role="group" aria-label="Cách xem lịch trình">
         <button type="button" id="planViewSheet" aria-pressed="true" title="Bảng giống sheet Plan trong Excel: mỗi mốc một cột">Bảng</button><button type="button" id="planViewList" aria-pressed="false">Thẻ</button><button type="button" id="planViewGantt" aria-pressed="false">Lịch trình (Gantt)</button><button type="button" id="planViewVar" aria-pressed="false">Sai lệch</button>
@@ -352,11 +355,11 @@
 
 <script src="../../js/xlsx.full.min.js?v=36"></script>
 <script src="../timesheet/labor.js?v=41"></script>
-<script src="pmio.js?v=9"></script>
+<script src="pmio.js?v=10"></script>
 <script src="insights.js?v=2"></script>
 <script src="actual.js?v=2"></script>
 <script src="../../js/rangecal.js?v=2"></script>
 <script src="../../js/projgroup.js?v=2"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

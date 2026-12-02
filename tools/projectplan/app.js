@@ -760,10 +760,17 @@
     $('planSup').innerHTML = '<option value="">Tất cả</option>' + uniq.sort((a, b) => a.localeCompare(b, 'vi')).map(s => `<option value="${esc(supKey(s))}">${esc(s)}</option>`).join('');
     $('planSup').value = uniq.some(s => supKey(s) === sup) ? sup : '';
     const msKey = $('planMs').value, msCond = $('planMsCond').value;
-    const list = plans().filter(p => (st === 'all' || (st === 'done' ? p.done : !p.done)) && P.msMatch(p, msKey, msCond, t) &&
+    // khoảng thời gian của mốc (Quý 1/2027…) + sắp xếp theo ngày mốc
+    const per = $('planPeriod').value; $('planRange').hidden = per !== 'custom';
+    const range = P.periodRange(per, t, $('planFrom').value, $('planTo').value);
+    let sort = $('planSort').value; if (sort === 'auto' && range) sort = 'asc';          // lọc theo khoảng → mặc định xếp theo ngày mốc, sớm trước
+    const msD = (p) => P.msDateIn(p, msKey, range);
+    const byMs = (a, b) => { const x = msD(a), y = msD(b); return (!x) - (!y) || (sort === 'desc' ? y.localeCompare(x) : x.localeCompare(y)); };
+    const list = plans().filter(p => (st === 'all' || (st === 'done' ? p.done : !p.done)) && P.msMatch(p, msKey, msCond, t) && (!range || msD(p)) &&
       (!$('planSup').value || supKey(p.supervisor) === $('planSup').value) &&
       (!q || P.plain([p.name, p.address, p.supervisor, p.teamPlan, p.note, p.wbs, (p.aliases || []).join(' ')].join(' ')).includes(q)))
-      .sort((a, b) => (a.fromGrid - b.fromGrid) || nextDate(a, t).localeCompare(nextDate(b, t)) || a.name.localeCompare(b.name, 'vi'));
+      .sort((a, b) => (a.fromGrid - b.fromGrid) || (sort === 'name' ? a.name.localeCompare(b.name, 'vi') : sort === 'asc' || sort === 'desc' ? byMs(a, b) || a.name.localeCompare(b.name, 'vi') : nextDate(a, t).localeCompare(nextDate(b, t)) || a.name.localeCompare(b.name, 'vi')));
+    planSortInfo = { msKey, range, sort, per, n: list.length };
 
     // sắp tới 14 ngày + đã qua chưa xác nhận
     const ev = [];
@@ -789,7 +796,7 @@
     if (vv) { renderVar(list.filter(p => !p.fromGrid || p.wbs || P.MILESTONES.some(m => p[m.key].date))); return; }
     $('planMine').hidden = !plans().some(isMine);
     if (gv) { if (list.length) renderGantt(list.filter(p => !p.fromGrid || p.wbs || P.MILESTONES.some(m => p[m.key].date))); else $('planGantt').innerHTML = '<p class="pp-empty">Không có dự án phù hợp.</p>'; return; }
-    if (!list.length) { $('planList').innerHTML = '<p class="pp-empty">Không có dự án phù hợp.</p>'; return; }
+    if (!list.length) { $('planList').innerHTML = sortSummary() + '<p class="pp-empty">Không có dự án phù hợp.</p>'; return; }
     if (ui.planView === 'sheet') { renderSheet(list, t); return; }
     let h = `<table class="pl"><thead><tr><th>Dự án</th><th>Thang</th><th>Hàng</th><th>Lắp đặt</th><th>Nhân sự</th><th>Giám sát · cảnh báo</th></tr></thead><tbody>`;
     const gridOnly = list.filter(p => p.fromGrid).length;
@@ -826,12 +833,21 @@
     if (m.note) return `<td class="c-ms note" title="${esc(m.note)}">${esc(m.note)}</td>`;
     return '<td class="c-ms"></td>';
   }
+  let planSortInfo = {};
+  // dòng tóm tắt bộ lọc thời gian: "12 dự án có Team nhận hố trong Quý 1/2027 · xếp theo ngày, sớm trước"
+  function sortSummary() {
+    const S = planSortInfo; if (!S.range && S.sort !== 'asc' && S.sort !== 'desc') return '';
+    const m = P.MILESTONES.find(x => x.key === S.msKey), opt = P.periodOptions(today()).find(o => o[0] === S.per);
+    const per = !S.range ? '' : S.per === 'custom' ? ` từ ${P.fmtVN(S.range[0])} đến ${P.fmtVN(S.range[1])}` : ` trong ${opt ? opt[1].replace(/^Tự chọn.*/, '') : ''}`;
+    return `<p class="pp-sortsum"><b>${S.n}</b> dự án${S.range ? ` có <b>${esc(m ? m.short : 'mốc bất kỳ')}</b>${esc(per)}` : ''} · ${S.sort === 'desc' ? 'xếp theo ngày ' + esc(m ? m.short : 'mốc') + ', muộn trước' : S.sort === 'name' ? 'xếp theo tên' : 'xếp theo ngày ' + esc(m ? m.short : 'mốc') + ', sớm trước'}${m ? '' : ' (mốc sớm nhất của từng dự án)'}</p>`;
+  }
   function renderSheet(list, t) {
     const I = window.PMInsights, ms = (k) => P.MILESTONES.find(m => m.key === k);
     const msKeys = ['factory', 'port', 'arrival', 'shaftReady', 'ownerStart', 'teamStart', 'mechDone', 'testReady', 'sais', 'inspect', 'handover'];
     const cols = [['STT', 'c-no'], ['Tên dự án', 'c-name'], ['Địa chỉ', 'c-addr'], ['Tỉnh', 'c-s'], ['SL', 'c-s'], ['Loại thang', 'c-m'], ['Hành trình', 'c-m'], ['Tải trọng', 'c-m'], ['Điểm dừng', 'c-s']];
     const head = cols.map(([h, c]) => `<th class="${c}">${h}</th>`).join('') +
-      msKeys.map((k, i) => `<th class="c-ms" title="${esc(ms(k).label)}">${esc(ms(k).short)}</th>${i === 0 ? '<th class="c-m">PT vận chuyển</th>' : ''}`).join('') +
+      msKeys.map((k, i) => { const on = planSortInfo.msKey === k, arr = on && (planSortInfo.sort === 'asc' || planSortInfo.sort === 'desc') ? (planSortInfo.sort === 'desc' ? ' ↓' : ' ↑') : '';
+        return `<th class="c-ms sortable${on ? ' ms-sel' : ''}" data-sortms="${k}" title="${esc(ms(k).label)} — bấm để sắp xếp theo mốc này"${on ? ' aria-sort="' + (planSortInfo.sort === 'desc' ? 'descending' : 'ascending') + '"' : ''}>${esc(ms(k).short)}${arr}</th>${i === 0 ? '<th class="c-m">PT vận chuyển</th>' : ''}`; }).join('') +
       `<th class="c-m">Hình thức</th><th class="c-team">Nhân sự</th>${I ? '<th class="c-s" title="% hoàn thành theo công đoạn">% HT</th>' : ''}<th class="c-note">Ghi chú</th><th class="c-m">Giám sát</th><th class="c-s">Xong</th><th class="c-alert">Cảnh báo</th>`;
     const ncol = cols.length + msKeys.length + 7 + (I ? 1 : 0);
     const gridOnly = list.filter(p => p.fromGrid).length;
@@ -848,7 +864,7 @@
         <td class="c-addr" title="${esc(p.address)}">${esc(p.address)}</td>
         <td class="c-s">${p.province === true ? 'Có' : p.province === false ? 'Không' : ''}</td>
         <td class="c-s">${esc(p.liftCount)}</td><td class="c-m">${esc(p.liftType)}</td><td class="c-m">${esc(p.travel)}</td><td class="c-m">${esc(load)}</td><td class="c-s">${esc(p.stops)}</td>
-        ${msKeys.map((k, j) => sheetMs(p[k], t) + (j === 0 ? `<td class="c-m">${esc(p.transport)}</td>` : '')).join('')}
+        ${msKeys.map((k, j) => (planSortInfo.msKey === k ? sheetMs(p[k], t).replace(/^<td class="/, '<td class="ms-sel ') : sheetMs(p[k], t)) + (j === 0 ? `<td class="c-m">${esc(p.transport)}</td>` : '')).join('')}
         <td class="c-m">${p.mode ? esc(P.MODES[p.mode]) + (p.mode !== 'in' && p.subcon ? `<div class="sub">${esc(p.subcon)}</div>` : '') : ''}</td>
         <td class="c-team">${team}</td>
         ${I ? `<td class="c-s">${pct == null ? '' : `<span class="pctbar" style="--v:${pct}%">${pct}%</span>`}</td>` : ''}
@@ -857,7 +873,7 @@
         <td class="c-s">${p.done ? '<span class="badge ok">Xong</span>' : ''}</td>
         <td class="c-alert">${alerts.map(a => `<span class="badge ${a.c}">${esc(a.s)}</span>`).join('')}</td></tr>`;
     }).join('');
-    $('planList').innerHTML = `<div class="xs-legend"><span class="lg done">✓ đã xong</span><span class="lg late">quá hạn</span><span class="lg soon">trong 7 ngày</span><span class="lg xchk">⚠ cần kiểm tra ngày</span><span>• có ghi chú (rê chuột / mở dự án)</span><span class="hint">Bấm một dòng để sửa dự án.</span></div>
+    $('planList').innerHTML = sortSummary() + `<div class="xs-legend"><span class="lg done">✓ đã xong</span><span class="lg late">quá hạn</span><span class="lg soon">trong 7 ngày</span><span class="lg xchk">⚠ cần kiểm tra ngày</span><span>• có ghi chú (rê chuột / mở dự án)</span><span class="hint">Bấm một dòng để sửa dự án.</span></div>
       <div class="xs-wrap"><table class="xs"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
   }
 
@@ -927,7 +943,14 @@
   $('upcoming').addEventListener('click', (e) => { const r = e.target.closest('[data-p]'); if (r) openProject(r.dataset.p); });
   $('planMs').innerHTML = '<option value="">Tất cả mốc</option>' + P.MILESTONES.map(m => `<option value="${m.key}">${esc(m.short)}</option>`).join('');
   $('planMsCond').innerHTML = '<option value="">— tình trạng —</option>' + P.MS_CONDS.filter(c => c[0]).map(c => `<option value="${c[0]}">${esc(c[1])}</option>`).join('');
-  ['planSearch', 'planStatus', 'planSup', 'planMs', 'planMsCond'].forEach(id => $(id).addEventListener('input', renderPlan));
+  $('planPeriod').innerHTML = P.periodOptions(today()).map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join('');
+  ['planSearch', 'planStatus', 'planSup', 'planMs', 'planMsCond', 'planPeriod', 'planFrom', 'planTo', 'planSort'].forEach(id => $(id).addEventListener('input', renderPlan));
+  // bấm tiêu đề cột mốc trong Bảng: sắp xếp theo mốc đó (bấm lần nữa: đảo chiều)
+  $('planList').addEventListener('click', (e) => {
+    const th = e.target.closest('th[data-sortms]'); if (!th) return;
+    const k = th.dataset.sortms, cur = planSortInfo.sort;   // sắp xếp đang áp dụng (kể cả "tự động" = sớm trước khi lọc theo khoảng)
+    $('planSort').value = $('planMs').value === k && cur === 'asc' ? 'desc' : 'asc'; $('planMs').value = k; renderPlan();
+  });
 
 
   // ================= THỰC TẾ & BÁM KẾ HOẠCH =================
