@@ -37,14 +37,28 @@ test('mẫu hồ sơ: có điểm chèn hạng mục bổ sung ở cả Phần I
   for (const t of ['{{XUAT_XU}}', '{{CT_COCQ}}', '{{CT_VANDON}}', '{{KL_TEN}}', '{{KL_SPEC}}']) assert.ok(x.includes(t), 'thiếu ' + t);
 });
 
-test('biên bản bàn giao nhúng trong hồ sơ: header, thành phần và khối ký như biên bản nghiệm thu', () => {
+test('hồ sơ chất lượng: bỏ BB bàn giao thiết bị (PHẦN X cũ); thêm BB bàn giao vận hành sau BB kiểm tra hoàn thành (PHẦN VII)', () => {
   const x = text('hoso_chatluong_template.docx');
-  const seg = x.slice(x.indexOf('{{BBG_BEGIN}}'), x.indexOf('{{BBG_END}}'));
-  const t = seg.replace(/<[^>]+>/g, '');
-  assert.ok(t.includes('Bên Mua') && t.includes('Phụ lục Hợp đồng số {{SO_PL}}'));
-  assert.ok(t.includes('{{BLOCK_HDR}}') && t.includes('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM'), 'header như biên bản nghiệm thu');
-  assert.ok(t.includes('{{BLOCK_TP_BBG}}') && t.includes('{{BLOCK_KY_BBG}}'), 'thành phần + khối ký do mã sinh');
-  assert.ok(!t.includes('On behalf of the Seller') && !t.includes('{{CDT_GIAYTO}}'), 'bỏ bảng Bên Mua / Bên Bán cố định');
+  assert.ok(!x.includes('{{BBG_BEGIN}}') && !x.includes('{{BBG_TENTB}}') && !x.includes('BIÊN BẢN BÀN GIAO THIẾT BỊ'), 'không còn vùng BB bàn giao cũ');
+  assert.ok(parts('hoso_chatluong_template.docx').some((p) => p.includes('Biên bản bàn giao số')), 'giữ chân trang footerBBG để dùng cho BB bàn giao vận hành');
+  assert.ok(/function bgvhXml\(p,parties,sectPr\)/.test(html) && html.includes('BIÊN BẢN BÀN GIAO BỘ PHẬN / HẠNG MỤC') && html.includes('CHO ĐƠN VỊ VẬN HÀNH'));
+  assert.ok(html.includes('if(si===6)out+=dmRow(++stt,"BGVH"'), 'danh mục hồ sơ: dòng BGVH trong PHẦN VII');
+  assert.ok(!html.includes('{{BLOCK_TP_BBG}}') && !html.includes('{{BLOCK_KY_BBG}}'));
+});
+
+test('BB bàn giao thang máy bản tiếng Việt: bỏ phần chữ tiếng Anh của mẫu song ngữ', () => {
+  assert.ok(html.includes('fillMap(applyOptional(bgViOnly(soBB(t)),OPT),M)'));
+  const src = html.slice(html.indexOf('const BG_VI='), html.indexOf('async function exportBanGiao'));
+  const HSv = { isBi: () => false }, fn = new Function('window', 'HS', src + '; return bgViOnly;')({ HS: HSv }, HSv);
+  const raw = execFileSync('unzip', ['-p', path.join(dir, 'bangiao_template.docx'), 'word/document.xml'], { maxBuffer: 1 << 28 }).toString('utf8');
+  const out = fn(raw), t = (out.match(/<w:t(?=[\s>])[^>]*>[^<]*<\/w:t>/g) || []).map((m) => m.replace(/<[^>]+>/g, '')).join('|');
+  for (const en of ['LIFT HANDOVER CERTIFICATE', 'Project:', 'The Buyer', 'Quantity', 'On behalf of the Seller', 'No. of Stop', 'Others', 'Speed (m/s)', 'Outstanding item'])
+    assert.ok(!t.includes(en), 'còn tiếng Anh: ' + en);
+  for (const vi of ['BIÊN BẢN BÀN GIAO THANG MÁY', 'Công trình:', 'Bên Mua', '* Số điểm dừng', '* Vận tốc (m/s)', 'Khác:', 'ĐẠI DIỆN BÊN BÁN'])
+    assert.ok(t.replace(/\|/g, '').includes(vi), 'thiếu: ' + vi);
+  assert.equal((out.match(/<w:tc>/g) || []).length, (out.match(/<w:tc>(?:(?!<\/w:tc>)[\s\S])*?<w:p[\s>/]/g) || []).length, 'ô bảng nào cũng còn đoạn');
+  const HSb = { isBi: () => true }, bi = new Function('window', 'HS', src + '; return bgViOnly;')({ HS: HSb }, HSb);
+  assert.equal(bi(raw), raw, 'bản song ngữ giữ nguyên');
 });
 
 test('nhật ký thi công: khối ngày có mốc và token ngày', () => {

@@ -15,7 +15,7 @@ test('bộ nhớ dịch: câu y hệt, chữ dạng dấu tổ hợp (NFD) trong
 });
 
 test('nhãn: giá trị — dịch nhãn, giữ tên / địa chỉ, dịch giá trị khi có trong bộ nhớ dịch', () => {
-  assert.equal(B.tr('Địa chỉ: Số 1 Đường Mẫu'), 'Address: Số 1 Đường Mẫu');
+  assert.equal(B.tr('Địa chỉ: Số 1 Đường Mẫu'), 'Address: No 1, Mau Street');   // địa chỉ: dịch sang tiếng Anh
   assert.equal(B.tr('a. Đại diện Chủ đầu tư: Công ty Cổ phần Mẫu'), "a. Owner's representative: Công ty Cổ phần Mẫu");
   assert.equal(B.tr('Bên giao: CHI NHÁNH CÔNG TY TNHH SCHINDLER VIỆT NAM TẠI HÀ NỘI'), 'Handed over by: SCHINDLER VIETNAM LTD. – HANOI BRANCH');
   assert.match(B.tr('HẠNG MỤC: CUNG CẤP VÀ THI CÔNG LẮP ĐẶT THANG MÁY'), /^WORK ITEM: SUPPLY AND INSTALLATION OF LIFTS$/);
@@ -113,4 +113,71 @@ test('mã hồ sơ in hoa (SCH/YCNT/HTHM/01) không bị coi là dòng tiếng A
   assert.match(B.apply(x), /Request for acceptance/);
   for (const l of ['Schindler Việt Nam Ltd.', 'Lầu 18, Tòa nhà Melinh Point', 'Số 2 đường Ngô Đức Kế, P. Sài Gòn,', 'Tp. Hồ Chí Minh, Việt Nam', 'www.schindler.vn'])
     assert.doesNotMatch(B.apply(`<w:ftr><w:p><w:r><w:t>${l}</w:t></w:r></w:p></w:ftr>`), /404040/, l);
+});
+
+test('chức vụ người tham gia: dịch theo vai trò + phần bổ nghĩa; danh xưng Ông / Bà', () => {
+  const cases = {
+    'Chức vụ: Trưởng phòng Dịch vụ Kỹ thuật Nhà máy': 'Position: Head of Factory Technical Service Department',
+    'Chức vụ: Giám Đốc Dự Án': 'Position: Project Director',
+    'Chức vụ: Giám Sát trưởng': 'Position: Chief Supervisor',
+    'Chức vụ: Kỹ sư dự án toà nhà': 'Position: Building Project Engineer',
+    'Chức vụ: Giám Sát cơ điện': 'Position: M&E Supervisor',
+    'Chức vụ: Phó Giám đốc Chi nhánh': 'Position: Deputy Branch Director',
+    'Chức vụ: Chỉ huy trưởng công trường': 'Position: Site Manager',
+    '- Ông/Bà: Nguyễn Văn A': '- Mr./Ms.: Nguyễn Văn A',
+    '- Ông: Trần Văn B': '- Mr.: Trần Văn B',
+    '- Bà: Lê Thị C': '- Ms.: Lê Thị C',
+  };
+  for (const [vi, en] of Object.entries(cases)) assert.equal(B.tr(vi), en, vi);
+  assert.equal(B.tr('Chức vụ: Nguyễn văn'), 'Position: Nguyễn văn', 'không phải chức vụ → giữ nguyên');
+});
+
+test('dòng "- Ông/Bà: … ⇥ Chức vụ: …": dòng tiếng Anh giữ tab → "Position" thẳng cột với "Chức vụ"', () => {
+  const p = '<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="3600"/></w:tabs></w:pPr><w:r><w:t xml:space="preserve">- Ông: Trần Văn B</w:t></w:r><w:r><w:tab/><w:t xml:space="preserve">Chức vụ: Giám Sát cơ điện</w:t></w:r></w:p>';
+  const out = B.apply(p), en = out.slice(out.indexOf('<w:br/>'));
+  assert.ok(/Mr\.: Trần Văn B<\/w:t>(?:<\/w:r><w:r>[\s\S]*?)?<w:tab\/>[\s\S]*Position: M&amp;E Supervisor|Mr\.: Trần Văn B[\s\S]*<w:tab\/>[\s\S]*Position: M&amp;E Supervisor/.test(en), en);
+});
+
+test('dòng ngày tháng: song ngữ ngay trong dòng (ngày/date … tháng/month … năm/year …), địa danh giữ nguyên, không thêm dòng tiếng Anh', () => {
+  const p = '<w:p><w:r><w:rPr><w:i/></w:rPr><w:t xml:space="preserve">Hà Nội, ngày ..... tháng ..... năm 2026</w:t></w:r></w:p>';
+  const out = B.apply(p);
+  assert.ok(out.includes('Hà Nội, ngày/date ..... tháng/month ..... năm/year 2026'), out);
+  assert.ok(!out.includes('<w:br/>') && !/Hanoi/.test(out));
+  assert.equal(B.apply(out), out, 'chạy lại không lặp "/date"');
+  const q = '<w:p><w:r><w:t xml:space="preserve">Ngày ....... tháng ....... năm .......</w:t></w:r></w:p>';
+  assert.ok(B.apply(q).includes('Ngày/date ....... tháng/month ....... năm/year .......'));
+});
+
+test('dòng ngày song ngữ trong ô hẹp (đầu công văn): chuyển xuống dưới bảng, căn phải, vẫn 1 dòng', () => {
+  const tb = '<w:tbl><w:tr><w:tc><w:tcPr><w:tcW w:w="5200" w:type="dxa"/></w:tcPr><w:p><w:r><w:t>Số: 1/2026</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="3826" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">Hà Nội, ngày 01 tháng 12 năm 2026</w:t></w:r></w:p></w:tc></w:tr></w:tbl>';
+  const out = B.apply(tb), end = out.indexOf('</w:tbl>');
+  assert.ok(end > 0 && out.slice(end).includes('ngày/date 01 tháng/month 12 năm/year 2026'), out);
+  assert.ok(!out.slice(0, end).includes('ngày/date'));
+  assert.ok(/<w:tcW w:w="3826"[^>]*\/><\/w:tcPr><w:p>/.test(out), 'ô vẫn có đoạn (trống)');
+});
+
+test('dòng điền giờ / ngày: song ngữ ngay trong dòng (Bắt đầu/Start: … giờ/hour … ngày/date …)', () => {
+  const one = (t) => B.apply('<w:p><w:r><w:t xml:space="preserve">' + t + '</w:t></w:r></w:p>').replace(/<[^>]+>/g, '');
+  assert.equal(one('Bắt đầu: ….. giờ ….. ngày ….. tháng ….. năm 2026'), 'Bắt đầu/Start: ….. giờ/hour ….. ngày/date ….. tháng/month ….. năm/year 2026');
+  assert.equal(one('- Kết thúc: vào lúc …….. giờ……  phút, ngày ……… tháng …… năm 20..'), '- Kết thúc/End: vào lúc/at …….. giờ/hour……  phút/min, ngày/date ……… tháng/month …… năm/year 20..');
+  assert.equal(one('Thời gian huấn luyện: ……h…… đến ……h……, ngày 01 tháng 12 năm 2026.'), 'Thời gian huấn luyện/Training time: ……h…… đến/to ……h……, ngày/date 01 tháng/month 12 năm/year 2026.');
+  assert.equal(one('..... giờ .....'), '..... giờ/hour .....');
+  assert.ok(one('- Hợp đồng số HĐ-1 ký ngày 01 tháng 3 năm 2026').includes('Contract No.'), 'câu văn có ngày: vẫn dịch dòng riêng');
+});
+
+test('địa chỉ / địa điểm: dịch sang tiếng Anh (tên riêng bỏ dấu, đơn vị hành chính đặt sau tên)', () => {
+  const cases = {
+    'Địa điểm: Số 1 Đường Mẫu, Quận Mẫu, Hà Nội': 'Location: No 1, Mau Street, Mau District, Ha Noi City',
+    'Số 1 Đường Mẫu, Quận Mẫu, Hà Nội': 'No 1, Mau Street, Mau District, Ha Noi City',
+    'Địa chỉ: Tầng 5, Toà nhà Mẫu B, Hà Nội': 'Address: Floor 5, Mau B Building, Ha Noi City',
+    'Số 2 đường Ngô Đức Kế, P. Sài Gòn, Tp. Hồ Chí Minh, Việt Nam': 'No 2, Ngo Duc Ke Street, Sai Gon Ward, Ho Chi Minh City, Vietnam',
+    'Lô A1, KCN Quế Võ, Phường Phương Liễu, Thị xã Quế Võ, Tỉnh Bắc Ninh': 'Lot A1, Que Vo Industrial Park, Phuong Lieu Ward, Que Vo Town, Bac Ninh Province',
+    'Số 10 ngõ 5 phố Huế, Quận Hai Bà Trưng, Thành phố Hà Nội': 'No 10, Lane 5, Hue Street, Hai Ba Trung District, Ha Noi City',
+    'Quận 1, TP. Hồ Chí Minh': 'District 1, Ho Chi Minh City',
+  };
+  for (const [vi, en] of Object.entries(cases)) assert.equal(B.tr(vi), en, vi);
+  for (const vi of ['Toà nhà Văn phòng Mẫu A', 'Công ty Cổ phần Đầu tư Mẫu']) assert.equal(B.addrEn(vi), null, vi);
+  // chân trang (địa chỉ trụ sở in sẵn): không thêm dòng tiếng Anh
+  const f = '<w:ftr><w:p><w:r><w:t>Số 2 đường Ngô Đức Kế, P. Sài Gòn, Tp. Hồ Chí Minh, Việt Nam</w:t></w:r></w:p></w:ftr>';
+  assert.equal(B.apply(f, { part: 'word/footer2.xml' }), f);
 });

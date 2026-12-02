@@ -526,7 +526,7 @@
       { id: 'kq_nt', ic: 'award', t: 'Thông báo kết quả nghiệm thu', s: 'Kết quả nghiệm thu / kiểm định từng hạng mục' }] },
     { id: 'bg', name: 'Bàn giao & bảo hành', note: 'đưa vào sử dụng', c: '#059669', items: [
       { id: 'ban_giao', ic: 'key', t: 'Thông báo bàn giao thang máy', s: 'Đề nghị CĐT nhận bàn giao, đưa vào sử dụng' },
-      { jump: 'hsBanGiaoH', key: 'bangiao', bb: true, ic: 'hand', t: 'BB bàn giao thang máy (song ngữ)', s: 'Mỗi thang 1 biên bản — dữ liệu từ Hồ sơ chất lượng' },
+      { jump: 'hsBanGiaoH', key: 'bangiao', bb: true, ic: 'hand', t: 'BB bàn giao thang máy', s: 'Mỗi thang 1 biên bản — dữ liệu từ Hồ sơ chất lượng' },
       { id: 'bb_huanluyen', ic: 'teach', t: 'BB huấn luyện & bàn giao chìa khoá', s: 'Hướng dẫn sử dụng, cứu hộ, giao chìa khoá' },
       { id: 'han_bh', ic: 'shield', t: 'Thời hạn bảo hành, bảo trì', s: 'Thông báo thời hạn bảo hành, bảo trì miễn phí' },
       { id: 'tinh_bh', ic: 'clock', t: 'Cách tính thời gian bảo hành', s: 'Mốc bắt đầu tính bảo hành, bảo trì miễn phí' }] },

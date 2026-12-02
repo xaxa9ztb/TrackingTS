@@ -54,10 +54,136 @@
     e = T.exact.get(alt); if (e) return c0 === c0.toLowerCase() ? e.charAt(0).toLowerCase() + e.slice(1) : e.charAt(0).toUpperCase() + e.slice(1);
     return '';
   }
+
+  // ---------- chức vụ (VD "Trưởng phòng Dịch vụ Kỹ thuật Nhà máy" → "Head of Factory Technical Service Department") ----------
+  // tiếng Việt: vai trò + phần bổ nghĩa (đứng sau, cụm sau bổ nghĩa cho cụm trước) → tiếng Anh: phần bổ nghĩa (đảo thứ tự cụm) + vai trò
+  const JOB_FULL = {
+    'tổng giám đốc': 'General Director', 'phó tổng giám đốc': 'Deputy General Director', 'giám đốc điều hành': 'Chief Executive Officer',
+    'giám đốc': 'Director', 'phó giám đốc': 'Deputy Director', 'giám sát trưởng': 'Chief Supervisor', 'kỹ sư trưởng': 'Chief Engineer',
+    'kế toán trưởng': 'Chief Accountant', 'chỉ huy trưởng': 'Site Manager', 'chỉ huy trưởng công trường': 'Site Manager', 'chỉ huy trưởng công trình': 'Site Manager', 'chỉ huy công trường': 'Site Manager', 'chỉ huy phó': 'Deputy Site Manager', 'chủ tịch': 'Chairman',
+    'phó chủ tịch': 'Vice Chairman', 'chủ nhiệm dự án': 'Project Manager', 'chủ trì thiết kế': 'Lead Designer', 'kỹ thuật viên': 'Technician',
+    'thủ kho': 'Storekeeper', 'kế toán': 'Accountant', 'thư ký': 'Secretary', 'tổ trưởng': 'Team Leader', 'đội trưởng': 'Team Leader',
+    'trưởng nhóm': 'Team Leader', 'nhóm trưởng': 'Team Leader', 'bảo vệ': 'Security Guard', 'thợ lắp đặt': 'Installer', 'thợ điện': 'Electrician',
+    'đại diện': 'Representative', 'trưởng ban quản lý dự án': 'Head of Project Management Board', 'trưởng ban qlda': 'Head of PMB',
+    'phó ban quản lý dự án': 'Deputy Head of Project Management Board', 'phó ban qlda': 'Deputy Head of PMB',
+  };
+  // vai trò đứng đầu: [tiếng Việt, tiếng Anh, kiểu ghép] — 'pre': "X Engineer"; 'dept': "Head of X Department"; 'of': "Head of X"
+  const JOB_HEAD = [
+    ['phó tổng giám đốc', 'Deputy General Director', 'pre'], ['tổng giám đốc', 'General Director', 'pre'], ['phó giám đốc', 'Deputy Director', 'pre'], ['giám đốc', 'Director', 'pre'],
+    ['trưởng phòng', 'Head of', 'dept'], ['phó phòng', 'Deputy Head of', 'dept'], ['trưởng bộ phận', 'Head of', 'dept'], ['trưởng ban', 'Head of', 'board'], ['phó ban', 'Deputy Head of', 'board'],
+    ['trưởng nhóm', 'Team Leader', 'pre'], ['trưởng đội', 'Team Leader', 'pre'], ['đội trưởng', 'Team Leader', 'pre'], ['tổ trưởng', 'Team Leader', 'pre'], ['trưởng', 'Head of', 'of'],
+    ['kỹ sư', 'Engineer', 'pre'], ['kĩ sư', 'Engineer', 'pre'], ['giám sát', 'Supervisor', 'pre'], ['quản lý', 'Manager', 'pre'], ['chỉ huy', 'Manager', 'pre'],
+    ['chuyên viên', 'Specialist', 'pre'], ['chuyên gia', 'Expert', 'pre'], ['nhân viên', 'Staff', 'pre'], ['cán bộ', 'Officer', 'pre'], ['trợ lý', 'Assistant', 'pre'],
+    ['điều phối viên', 'Coordinator', 'pre'], ['kỹ thuật viên', 'Technician', 'pre'], ['tư vấn', 'Consultant', 'pre'], ['thiết kế', 'Designer', 'pre'], ['kế toán', 'Accountant', 'pre'],
+    ['thợ', 'Technician', 'pre'],
+  ];
+  const JOB_MOD = {
+    'dịch vụ kỹ thuật': 'Technical Service', 'dịch vụ khách hàng': 'Customer Service', 'quản lý dự án': 'Project Management', 'quản lý chất lượng': 'Quality Management',
+    'an toàn lao động': 'HSE', 'phòng cháy chữa cháy': 'Fire Protection', 'kinh doanh': 'Sales', 'xây dựng': 'Construction', 'hành chính': 'Administration',
+    'hành chính nhân sự': 'HR & Administration', 'nhân sự': 'Human Resources', 'tài chính': 'Finance', 'kế toán': 'Accounting', 'kế hoạch': 'Planning', 'vật tư': 'Materials',
+    'mua hàng': 'Purchasing', 'cung ứng': 'Procurement', 'thiết kế': 'Design', 'kỹ thuật': 'Technical', 'kĩ thuật': 'Technical', 'dịch vụ': 'Service', 'khách hàng': 'Customer',
+    'dự án': 'Project', 'nhà máy': 'Factory', 'tòa nhà': 'Building', 'toà nhà': 'Building', 'cơ điện': 'M&E', 'điện': 'Electrical', 'nước': 'Plumbing', 'cơ khí': 'Mechanical',
+    'kết cấu': 'Structural', 'kiến trúc': 'Architectural', 'hạ tầng': 'Infrastructure', 'bảo trì': 'Maintenance', 'bảo dưỡng': 'Maintenance', 'sửa chữa': 'Repair',
+    'lắp đặt': 'Installation', 'thi công': 'Construction', 'vận hành': 'Operations', 'an toàn': 'Safety', 'chất lượng': 'Quality', 'giám sát': 'Supervision',
+    'công trường': 'Site', 'hiện trường': 'Site', 'thang máy': 'Lift', 'thang cuốn': 'Escalator', 'pccc': 'Fire Protection', 'qlda': 'Project Management', 'm&e': 'M&E', 'mep': 'MEP',
+    'chi nhánh': 'Branch', 'văn phòng': 'Office', 'khu vực': 'Area', 'miền bắc': 'Northern', 'miền nam': 'Southern', 'miền trung': 'Central', 'tư vấn': 'Consulting',
+    'điều hành': 'Executive', 'đầu tư': 'Investment', 'pháp chế': 'Legal', 'pháp lý': 'Legal', 'tổng hợp': 'General', 'kho': 'Warehouse', 'hệ thống': 'Systems',
+    'công nghệ thông tin': 'IT', 'cntt': 'IT', 'marketing': 'Marketing', 'nội thất': 'Interior', 'ban quản lý': 'Management Board', 'ban': 'Board', 'phòng': 'Department',
+    'chủ đầu tư': "Employer's", 'nhà thầu': "Contractor's", 'tổng thầu': 'Main Contractor', 'cao cấp': 'Senior', 'chính': 'Lead', 'phụ trách': 'in charge',
+  };
+  const JOB_MOD_KEYS = Object.keys(JOB_MOD).sort((a, b) => b.split(' ').length - a.split(' ').length || b.length - a.length);
+  function jobMods(rest) {
+    const w = rest.split(' '), out = [];
+    for (let i = 0; i < w.length;) {
+      let hit = null;
+      for (const k of JOB_MOD_KEYS) { const n = k.split(' ').length; if (w.slice(i, i + n).join(' ') === k) { hit = [k, n]; break; } }
+      if (!hit) { if (/^[a-z0-9&.\-]+$/i.test(w[i]) && !HAS_VI.test(w[i])) { out.push(w[i].toUpperCase() === w[i] ? w[i] : w[i].charAt(0).toUpperCase() + w[i].slice(1)); i++; continue; } return null; }
+      out.push(JOB_MOD[hit[0]]); i += hit[1];
+    }
+    return out.reverse().join(' ');
+  }
+  function jobEn(v) {
+    const s = norm(v).replace(/[.,;:]+$/, ''); if (!s || s.length > 70 || !HAS_VI.test(s)) return null;
+    const k = s.toLowerCase().replace(/\s*[-–]\s*/g, ' ').replace(/\s+/g, ' ');
+    if (JOB_FULL[k]) return JOB_FULL[k];
+    // "X trưởng" (Giám sát trưởng, Kỹ sư trưởng điện…) → "Chief …"
+    let m = /^(kỹ sư|kĩ sư|giám sát|kế toán|kiến trúc sư) trưởng(?: (.+))?$/.exec(k);
+    if (m) { const h = JOB_HEAD.find((x) => x[0] === m[1]); const base = h ? h[1] : m[1] === 'kiến trúc sư' ? 'Architect' : null; const md = m[2] ? jobMods(m[2]) : ''; if (base && md != null) return 'Chief ' + (md ? md + ' ' : '') + base; }
+    for (const [vi, en, kind] of JOB_HEAD) {
+      if (k !== vi && !k.startsWith(vi + ' ')) continue;
+      let rest = k.slice(vi.length).trim();
+      if (!rest) return kind === 'pre' ? en : null;
+      if ((kind === 'dept' || kind === 'board') && /^(phòng|ban|bộ phận) /.test(rest)) rest = rest.replace(/^(phòng|ban|bộ phận) /, '');
+      const md = jobMods(rest); if (md == null) continue;
+      if (kind === 'pre') return /^Deputy /.test(en) ? 'Deputy ' + md + ' ' + en.slice(7) : md + ' ' + en;
+      if (kind === 'dept') return en + ' ' + md + (/Department$/.test(md) ? '' : ' Department');
+      if (kind === 'board') return en + ' ' + md + (/Board$/.test(md) ? '' : ' Board');
+      return en + ' ' + md;
+    }
+    return null;
+  }
+
+  // ---------- địa chỉ (VD "Số 1 Đường Mẫu, Quận Mẫu, Hà Nội" → "No 1, Mau Street, Mau District, Ha Noi City") ----------
+  // tên riêng bỏ dấu; từ chỉ đơn vị hành chính / đường phố dịch và đặt sau tên ("Quận Mẫu" → "Mau District"), tên là số thì đặt trước ("Quận 1" → "District 1")
+  const ADDR_KW = [
+    ['khu đô thị', 'Urban Area'], ['khu công nghiệp', 'Industrial Park'], ['khu phố', 'Quarter'], ['thành phố', 'City'], ['thị xã', 'Town'], ['thị trấn', 'Township'],
+    ['tòa nhà', 'Building'], ['toà nhà', 'Building'], ['cao ốc', 'Building'], ['chung cư', 'Apartment'], ['đại lộ', 'Avenue'], ['quốc lộ', 'National Road'], ['tỉnh lộ', 'Provincial Road'],
+    ['đường', 'Street'], ['phố', 'Street'], ['ngõ', 'Lane'], ['ngách', 'Alley'], ['hẻm', 'Alley'], ['kiệt', 'Alley'], ['phường', 'Ward'], ['xã', 'Commune'],
+    ['quận', 'District'], ['huyện', 'District'], ['tỉnh', 'Province'], ['thôn', 'Hamlet'], ['ấp', 'Hamlet'], ['bản', 'Village'], ['tổ', 'Group'], ['tầng', 'Floor'], ['lầu', 'Floor'],
+    ['lô', 'Lot'], ['kcn', 'Industrial Park'], ['kđt', 'Urban Area'], ['khu', 'Zone'], ['cụm', 'Cluster'], ['tp.', 'City'], ['tp', 'City'], ['p.', 'Ward'], ['q.', 'District'], ['số', 'No'],
+  ];
+  const ADDR_ADMIN = /^(đường|phố|ngõ|ngách|hẻm|kiệt|phường|xã|quận|huyện|tỉnh|thành phố|tp\.?|thị xã|thị trấn|p\.|q\.|kcn|khu công nghiệp|đại lộ|quốc lộ)$/i;
+  const CITY5 = { 'hà nội': 'Ha Noi', 'hồ chí minh': 'Ho Chi Minh', 'hcm': 'Ho Chi Minh', 'đà nẵng': 'Da Nang', 'hải phòng': 'Hai Phong', 'cần thơ': 'Can Tho', 'huế': 'Hue' };
+  const COUNTRY = { 'việt nam': 'Vietnam' };
+  const deacc = (t) => norm(t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/Đ/g, 'D').replace(/đ/g, 'd');
+  const ADDR_RE = new RegExp('(^|\\s)(' + ADDR_KW.map(([k]) => escRe(k)).join('|') + ')(?=\\s|$|\\d)', 'gi');
+  function addrPart(part) {
+    const p = norm(part).replace(/[.;]$/, '');
+    if (!p) return { en: '', admin: false };
+    const lo = p.toLowerCase();
+    if (CITY5[lo]) return { en: CITY5[lo] + ' City', admin: true, city: true };
+    if (COUNTRY[lo]) return { en: COUNTRY[lo], admin: true };
+    // tách theo từ khoá: [tên không từ khoá?] [từ khoá tên]…
+    const segs = []; let last = 0, m, admin = false; ADDR_RE.lastIndex = 0;
+    const hits = [];
+    while ((m = ADDR_RE.exec(p))) hits.push({ i: m.index + m[1].length, k: m[2] });
+    if (!hits.length) {
+      // tên riêng không từ khoá (VD "Melinh Point", "Mẫu B"): mọi từ viết hoa / số
+      if (!p.split(' ').every((w) => /^[\p{Lu}\d(]/u.test(w))) return null;
+      return { en: deacc(p), admin: false };
+    }
+    if (hits[0].i > 0) { const head = p.slice(0, hits[0].i).trim(); if (!head.split(' ').every((w) => /^[\p{Lu}\d(]/u.test(w))) return null; segs.push(deacc(head)); }
+    for (let j = 0; j < hits.length; j++) {
+      const h = hits[j], end = j + 1 < hits.length ? hits[j + 1].i : p.length;
+      const kwl = h.k.toLowerCase(), kw = ADDR_KW.find(([k]) => k === kwl)[1];
+      const name = p.slice(h.i + h.k.length, end).trim();
+      if (ADDR_ADMIN.test(kwl)) admin = true;
+      if (!name) return null;
+      if (!name.split(' ').every((w) => /^[\p{Lu}\d(]/u.test(w) || /^[\d\w/-]+$/.test(w))) return null;   // "đường X" phải là tên riêng
+      const nl = name.toLowerCase();
+      if (kw === 'City' && CITY5[nl]) { segs.push(CITY5[nl] + ' City'); continue; }
+      if (kw === 'No' || /^[\d]/.test(name) || /^[A-Z]{0,2}\d/.test(name)) segs.push(kw + ' ' + deacc(name));
+      else segs.push(deacc(name) + ' ' + kw);
+    }
+    return { en: segs.join(', '), admin };
+  }
+  let ADDR_OFF = false;
+  function addrEn(v) {
+    if (ADDR_OFF) return null;
+    const s = norm(v).replace(/[.;]$/, ''); if (!s || s.length > 200 || !HAS_VI.test(s) || /:/.test(s)) return null;
+    const parts = s.split(/\s*,\s*/).filter(Boolean);
+    const out = parts.map(addrPart); if (out.some((x) => !x)) return null;
+    const admin = out.some((x) => x.admin);
+    if (!admin || (parts.length < 2 && !/^số\s/i.test(s))) return null;
+    const en = out.map((x) => x.en).filter(Boolean).join(', ');
+    return HAS_VI.test(en) ? null : en;
+  }
   let capDepth = 0;
   function capEn(v) {
     if (!v || !HAS_VI.test(v)) return v;
     const k = norm(v); let e = exactCi(k); if (e) return e;
+    e = jobEn(k); if (e) return e;
+    e = addrEn(k); if (e) return e;
     if (capDepth < 3) { capDepth++; try { e = tr(k); } finally { capDepth--; } if (e && !HAS_VI.test(e)) return e; }
     let x = k; FRAG.forEach(([re, to]) => { x = x.replace(re, to); }); if (!HAS_VI.test(x)) return x;
     // "Tên – Chức vụ", "A, B": dịch từng phần
@@ -94,7 +220,7 @@
     }
     // chữ IN HOA không có trong bộ nhớ dịch: thử dạng thường rồi in hoa bản dịch
     if (k === k.toUpperCase() && HAS_VI.test(k) && !/:/.test(k)) { const c = k.charAt(0) + k.slice(1).toLowerCase(); const e = c !== k ? tr(c, user) : null; if (e) return e.toUpperCase(); }
-    return listEn(k, user) || labelValue(k, user);
+    return listEn(k, user) || labelValue(k, user) || jobEn(k) || addrEn(k);
   }
   // danh sách ngăn cách "; " (VD "(Thang máy P1 – …; Thang máy P2 – …)", "04 thang …; 2 Bộ đà thép …"): dịch từng mục, đủ hết mới nhận
   function listEn(k, user) {
@@ -141,11 +267,14 @@
     if (!m || !HAS_VI.test(m[2])) return null;
     const T = tm(), lab = norm(m[2]);
     const up = lab === lab.toUpperCase(), cap = up ? lab.charAt(0) + lab.slice(1).toLowerCase() : lab;
-    let le = [lab + ':', lab, m[1] + lab + ':', norm(m[1] + lab), cap + ':', cap].map((x) => T.exact.get(x) || T.labels.get(x)).find((x) => x);
+    const SAL = { 'ông': 'Mr.', 'bà': 'Ms.', 'ông/bà': 'Mr./Ms.', 'ông (bà)': 'Mr./Ms.' };
+    let le = SAL[lab.toLowerCase()] || [lab + ':', lab, m[1] + lab + ':', norm(m[1] + lab), cap + ':', cap].map((x) => T.exact.get(x) || T.labels.get(x)).find((x) => x);
     if (!le) return null;
     if (up) le = le.toUpperCase();
     le = le.replace(/^[-–•+□]\s*/, '').replace(/\s*:\s*$/, '');
-    const v = m[3], ve = v ? (HAS_VI.test(v) && !/:/.test(v) ? (tr(v, user) || v) : v) : '';
+    const v = m[3].replace(/^(Ông|Bà)\s*[:.]?\s+(?=\S)/i, (x, g) => (/^ô/i.test(g) ? 'Mr. ' : 'Ms. '));
+    let ve = v ? (HAS_VI.test(v) && !/:/.test(v) ? (tr(v, user) || v) : v) : '';
+    if (ve && HAS_VI.test(ve) && /^(Position|Title|Job title)$/i.test(le)) ve = jobEn(ve) || ve;   // "Chức vụ: Trưởng phòng …"
     return m[1] + le + ':' + (ve ? ' ' + ve : '');
   }
 
@@ -250,9 +379,48 @@
     if (ens[li]) x = x.replace(/<\/w:p>$/, enRun(ens[li]) + '</w:p>');
     return { x, full };
   }
+  // dòng ngày tháng ("Hà Nội, ngày … tháng … năm 2026"): song ngữ ngay trong dòng — "ngày/date … tháng/month … năm/year …", địa danh giữ nguyên
+  const DATE_RE = /^([^,:]{0,40},\s*)?ngày\s+\S.*?\s+tháng\s+\S.*?\s+năm\s+\S+\.?$/i;
+  const isDateLine = (vi) => vi.length <= 90 && DATE_RE.test(vi) && !/\/(date|month|year)\b/i.test(vi);
+  // dòng điền giờ / ngày ("Bắt đầu: ….. giờ ….. ngày ….. tháng ….. năm 2026", "- Kết thúc: vào lúc … giờ … phút, ngày …"):
+  // song ngữ ngay trong dòng — "Bắt đầu/Start: ….. giờ/hour ….. ngày/date …"
+  const TIME_KW = { 'vào lúc': 'at', 'giờ': 'hour', 'phút': 'min', 'ngày': 'date', 'tháng': 'month', 'năm': 'year', 'đến': 'to', 'từ': 'from' };
+  const TIME_LAB = { 'bắt đầu': 'Start', 'kết thúc': 'End', 'thời gian': 'Time', 'thời gian huấn luyện': 'Training time', 'thời gian bắt đầu': 'Start time', 'thời gian kết thúc': 'End time', 'thời gian bàn giao': 'Handover time', 'thời gian nghiệm thu': 'Acceptance time', 'thời gian kiểm tra': 'Inspection time' };
+  function timeLabel(vi) {
+    if (vi.length > 140 || /\/(date|hour|month|year)\b/i.test(vi)) return null;
+    const m = /^((?:[-–•+]\s*)?)([^:]{2,40}):\s*(.+)$/.exec(vi) || [vi, '', '', vi];
+    const rest = m[3].replace(/vào lúc/gi, ' '), toks = rest.split(/[\s,]+|(?<=[.…])(?=[^\s.…\d])|(?<=[^\s.…\d])(?=[.…])/u).filter(Boolean);
+    if (!toks.some((t) => /^(ngày|giờ)$/i.test(t))) return null;
+    if (!toks.every((t) => TIME_KW[t.toLowerCase()] || /^[.…\d\/h:–-]*\.?$/i.test(t))) return null;
+    if (!m[2]) return /[.…]/.test(vi) ? ['', ''] : null;   // ô chỉ có chỗ điền ("….. giờ …..")
+    const lab = norm(m[2]), T = tm();
+    let le = TIME_LAB[lab.toLowerCase()] || exactCi(lab + ':') || T.labels.get(lab + ':') || exactCi(lab);
+    if (!le || HAS_VI.test(le)) return null;
+    return [lab, le.replace(/\s*:\s*$/, '')];
+  }
+  function timeInline(px, lab, le) {
+    const done = {}; let labDone = false;
+    return px.replace(/(<w:t(?=[\s>])[^>]*>)([^<]*)<\/w:t>/g, (m, o, t) => {
+      t = t.normalize('NFC');
+      if (lab && !labDone && t.includes(lab)) { t = t.replace(lab, lab + '/' + le); labDone = true; }
+      t = t.replace(/(^|[\s,.…\d])(vào lúc|giờ|phút|ngày|tháng|năm|đến|từ)(?=[\s,.…\d]|$)/gi, (w, pre, k) => {
+        const key = k.toLowerCase(); if (done[key]) return w; done[key] = 1;
+        return pre + k + '/' + TIME_KW[key];
+      });
+      return o + t + '</w:t>';
+    });
+  }
+  function dateInline(px) {
+    const done = {};
+    return px.replace(/(<w:t(?=[\s>])[^>]*>)([^<]*)<\/w:t>/g, (m, o, t) => o + t.normalize('NFC').replace(/(^|[\s,])(ngày|tháng|năm)(?=\s|$)/gi, (w, pre, k) => {
+      const key = k.toLowerCase(); if (done[key]) return w; done[key] = 1;
+      return pre + k + '/' + ({ 'ngày': 'date', 'tháng': 'month', 'năm': 'year' })[key];
+    }) + '</w:t>');
+  }
   // xml: phần văn bản Word (document / header / footer); opts.user: bản dịch người dùng chốt cho các đoạn sửa tay
   function apply(xml, opts) {
     const o = opts || {};
+    const addrPrev = ADDR_OFF; ADDR_OFF = /header|footer/.test(o.part || '');
     let n = 0, miss = [];
     const src = String(xml), paras = [];
     let mm; P_RE.lastIndex = 0;
@@ -268,6 +436,9 @@
       if (next && isEnLine(next) && HAS_VI.test(raw)) return px;
       const vi = norm(raw);
       if (!vi || !/[A-Za-zÀ-ỹ]/.test(vi)) return px;
+      if (!/\n/.test(raw) && isDateLine(vi)) { n++; return dateInline(px); }
+      if (/(ngày|tháng|năm)\/(date|month|year)\b/i.test(vi)) return px;   // đã ghi song ngữ trong dòng
+      if (!/\n/.test(raw)) { const tl = timeLabel(vi); if (tl) { n++; return timeInline(px, tl[0], tl[1]); } }
       // ô / đoạn nhiều dòng: dịch được hết từng dòng → tiếng Anh nằm ngay dưới từng dòng (khối ký, ô xác nhận của khách)
       const il0 = /\n/.test(raw) ? interleave(px, raw, runProps(px), o.user) : null;
       if (il0 && il0.full) { n++; return il0.x; }
@@ -308,7 +479,24 @@
       return px.replace(/<\/w:p>$/, enRuns(en, pr, inline) + '</w:p>');
     });
     if (o.report) o.report({ translated: n, missing: [...new Set(miss)] });
-    return out;
+    ADDR_OFF = addrPrev;
+    return dateOut(out);
+  }
+  // dòng ngày song ngữ dài hơn: nằm một mình trong ô hẹp (VD đầu công văn "Số … | Hà Nội, ngày …") → không đủ chỗ cho 1 dòng
+  // → chuyển xuống thành đoạn căn phải ngay dưới bảng (ô giữ đoạn trống), để "ngày/date … năm/year …" vẫn nằm trên 1 dòng
+  function dateOut(xml) {
+    return xml.replace(/<w:tbl>(?:(?!<w:tbl>|<\/w:tbl>)[\s\S])*<\/w:tbl>/g, (tb) => {
+      let moved = '';
+      const t2 = tb.replace(/(<w:tc>(?:(?!<\/w:tc>)[\s\S])*?<w:tcW w:w="(\d+)"(?:(?!<\/w:tc>)[\s\S])*?<\/w:tcPr>)\s*(<w:p(?=[\s>])[^>]*>(?:(?!<\/w:p>)[\s\S])*<\/w:p>)\s*<\/w:tc>/g, (m, head, w, px) => {
+        if (moved || !/(ngày|tháng|năm)\/(date|month|year)/i.test(px)) return m;
+        const txt = paraText(px), sz = +((px.match(/<w:sz w:val="(\d+)"/) || [])[1] || 22);
+        if (txt.length * sz * 5 <= +w - 200) return m;
+        moved = px.replace(/<w:spacing\b[^>]*\/>/, '').replace(/(<w:pPr>)/, '$1<w:spacing w:before="40" w:after="0"/>');
+        if (!/<w:pPr>/.test(moved)) moved = moved.replace(/^(<w:p(?=[\s>])[^>]*>)/, '$1<w:pPr><w:spacing w:before="40" w:after="0"/><w:jc w:val="right"/></w:pPr>');
+        return head + (px.match(/^<w:p(?=[\s>])[^>]*>(<w:pPr>[\s\S]*?<\/w:pPr>)?/) || ['<w:p>'])[0] + '</w:p></w:tc>';
+      });
+      return moved ? t2 + moved : tb;
+    });
   }
   // thu nhỏ cả văn bản: cỡ chữ w:sz / w:szCs × f, khoảng cách đoạn × f, giãn dòng (auto) × lf
   function shrink(xml, f, lf) {
@@ -455,11 +643,11 @@
   // o.shrink: cố định hệ số cỡ chữ (bỏ qua tự chọn); o.fit === false: không thu gọn; o.headerH: chiều cao đầu trang (twip); o.calib: xem caps()
   async function zip(z, opts) {
     const o = opts || {};
-    const parts = Object.keys(z.files).filter((n) => /^word\/(document|header\d*|footer\d*)\.xml$/.test(n));
+    const parts = Object.keys(z.files).filter((n) => /^word\/(document|header\w*|footer\w*)\.xml$/.test(n));
     const st = z.file('word/styles.xml'), styles = st ? await st.async('string') : '';
     let vnDoc = '', biDoc = '';
     for (const n of parts) {
-      const x = await z.file(n).async('string'), y = apply(x, o);
+      const x = await z.file(n).async('string'), y = apply(x, Object.assign({}, o, { part: n }));
       if (n === 'word/document.xml') { vnDoc = x; biDoc = y; } else z.file(n, y);
     }
     let lv = { k: 1, lf: 1 };
@@ -483,6 +671,7 @@
     page.querySelectorAll('.pv-p').forEach((el) => {
       const vi = norm(el.innerText || el.textContent);
       if (!vi || !/[A-Za-zÀ-ỹ]/.test(vi)) return;
+      if (isDateLine(vi) || timeLabel(vi) || /(ngày|tháng|năm|giờ)\/(date|month|year|hour)\b/i.test(vi)) return;   // ngày tháng: tiếng Anh ghi ngay trong dòng khi xuất (ngày/date …)
       const edited = el.classList.contains('ed'), mine = user[vi] != null;
       const en = tr(vi, user);
       const box = document.createElement('div'); box.className = 'pv-en'; box.contentEditable = 'false';
@@ -522,7 +711,7 @@
     page._enSet = (vi, en) => { if (o.onSet) o.onSet(vi, en); };
   }
 
-  const api = { fitVn, dropNum, _compat: compatFix, _viNum: viWordsToNum, _enNum: numToEn, isData, estimate, tr, suggest, apply, shrink, zip, decorate, text, both, norm, byTerms, _compile: compile, _reset: () => { COMPILED = null; } };
+  const api = { addrEn, fitVn, dropNum, _compat: compatFix, _viNum: viWordsToNum, _enNum: numToEn, isData, estimate, tr, suggest, apply, shrink, zip, decorate, text, both, norm, byTerms, _compile: compile, _reset: () => { COMPILED = null; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HsBi = api;
 })(typeof self !== 'undefined' ? self : this);
