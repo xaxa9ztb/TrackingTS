@@ -31,13 +31,13 @@
 <script src="gantt.js?v=7"></script>
 <script src="docread.js?v=1"></script>
 <script src="parties.js?v=1"></script>
-<script src="hsbi-tm.js?v=2"></script>
-<script src="hsbi.js?v=3"></script>
+<script src="hsbi-tm.js?v=3"></script>
+<script src="hsbi.js?v=4"></script>
 <script src="hspreview.js?v=3"></script>
-<script src="hsletters.js?v=10"></script>
+<script src="hsletters.js?v=11"></script>
 <script src="hslegal.js?v=2"></script>
 <script src="hsdrawing.js?v=3"></script>
-<script src="hoso.js?v=24"></script>
+<script src="hoso.js?v=25"></script>
 <style>
 :root{
   --navy:#1F3864; --navy-2:#2E74B5; --red:#DC0000; --green:#00B050;
@@ -2547,6 +2547,8 @@ function hdrCty(name){
   return '<w:p><w:pPr><w:spacing w:line="264" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>'
     +wRunLines(xuongDong((ctyHead(name)||"…").toUpperCase(),4000),true)+'</w:p>';
 }
+// khoảng trống ký + đóng dấu (~3 cm, dòng cao cố định — bản song ngữ thu nhỏ theo cỡ chữ nhưng vẫn ≥ 2,5 cm)
+const SIGNP='<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="1700" w:lineRule="exact"/><w:jc w:val="center"/></w:pPr></w:p>';
 // bảng chữ ký: mỗi ô là 1 bên, `cols` bên trên một hàng
 // khối ký cuối Phiếu đề nghị nghiệm thu — đơn vị lập phiếu (nhà thầu thang máy)
 function sigYeuCau(parties){
@@ -2555,7 +2557,7 @@ function sigYeuCau(parties){
            ||ds.find(p=>p.kg===false)||ds[ds.length-1]||parties[parties.length-1];
   const pe=nt&&(nt.people||[]).find(z=>(z.n||"").trim());
   let inner=wPar(wRunLines(xuongDong("ĐƠN VỊ CUNG CẤP & THI CÔNG THANG MÁY",6438),true),PCEN)
-           +wPar(wRun("(Ký, ghi rõ họ tên)"),PCEN)+wPar("",PCEN);
+           +wPar(wRun("(Ký, ghi rõ họ tên)"),PCEN)+SIGNP;
   if(pe){inner+=wPar(wRun(pe.n,true),PCEN);if((pe.p||"").trim())inner+=wPar(wRun(pe.p),PCEN);}
   else inner+=wPar("",PCEN);
   // ô ký rộng để tiêu đề nằm gọn 1 dòng
@@ -2577,7 +2579,7 @@ function sigTable(list,cols,kyText){
     const hMax=Math.max(...heads.map(h=>h.length));
     const cells=row.map((pt,c)=>{
       let inner=wPar(wRunLines(heads[c],true),PCEN)+wPar(wRun(kyText),PCEN);
-      for(let k=0;k<4+hMax-heads[c].length;k++)inner+=wPar("",PCEN);
+      inner+=SIGNP;for(let k=0;k<hMax-heads[c].length;k++)inner+=wPar("",PCEN);   // tiêu đề ngắn hơn: bù dòng để tên các bên thẳng hàng
       const pe=(pt.people||[]).find(z=>(z.n||"").trim());
       if(pe){inner+=wPar(wRun(pe.n,true),PCEN);if((pe.p||"").trim())inner+=wPar(wRun(pe.p),PCEN);}
       return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+TCMAR+'<w:vAlign w:val="top"/></w:tcPr>'+inner+'</w:tc>';
@@ -3433,6 +3435,7 @@ async function zipToDocx(zip,mapFn,ed,lh,bi){
   }
   // song ngữ Việt – Anh (hsbi.js): dòng tiếng Anh + thu nhỏ chữ — bi = { user: bản dịch người dùng chốt } (bỏ qua với mẫu vốn song ngữ)
   if(bi&&window.HS&&HS.isBi()&&window.HsBi)await HsBi.zip(zip,lh?{user:bi.user,headerH:1800,calib:0.95}:{user:bi.user});
+  else if(lh&&window.HsBi&&HsBi.fitVn)await HsBi.fitVn(zip,{headerH:1800,calib:0.95});   // BB theo mẫu công văn, bản tiếng Việt: giữ trọn trang
   if(lh)await applyLetterhead(zip);
   return zip.generateAsync({type:"blob",mimeType:MIMEDOCX,compression:"DEFLATE"});
 }
@@ -3483,7 +3486,7 @@ async function applyLetterhead(zip){
 // ảnh logo của mẫu công văn cho trang xem trước
 let LHLOGO=null;
 async function lhLogos(){if(LHLOGO)return LHLOGO;LHLOGO={a:"",b:""};try{const z=await lhZip();const u=async n=>{const f=z.file("word/media/"+n);return f?URL.createObjectURL(new Blob([await f.async("uint8array")],{type:"image/jpeg"})):"";};LHLOGO={a:await u("image1.jpeg"),b:await u("image2.jpeg")};}catch(e){}return LHLOGO;}
-const LH_FRAME=()=>({head:'<div class="pv-hd"><img data-logo="a" alt=""><img data-logo="b" alt=""></div>',foot:'<div class="pv-ft">Schindler Vietnam Ltd.- Hanoi Branch · Suite 03, Level 12A Indochina Plaza Hanoi · 241 Xuan Thuy, Cau Giay, Hanoi, Vietnam · Tel (84-24) 3974 2677 · www.schindler.vn</div>'});
+const LH_FRAME=()=>({head:'<div class="pv-hd"><img data-logo="a" alt=""><img data-logo="b" alt=""></div>',foot:'<div class="pv-ft">Schindler Việt Nam Ltd. · Lầu 18, Tòa nhà Melinh Point · Số 2 đường Ngô Đức Kế, P. Sài Gòn, Tp. Hồ Chí Minh, Việt Nam · Hotline: 18001712 · www.schindler.vn</div>'});
 const LH_AFTER=page=>{lhLogos().then(L=>page.querySelectorAll("[data-logo]").forEach(im=>{if(L[im.dataset.logo])im.src=L[im.dataset.logo];else im.remove();}));};
 
 /* ---- F1. Biên bản xác nhận thiết bị đến công trường ---- */

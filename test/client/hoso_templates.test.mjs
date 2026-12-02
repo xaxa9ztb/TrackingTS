@@ -103,3 +103,14 @@ test('Tiến độ: mục 0 (mốc khởi tính) sửa được nội dung + ng�
   assert.ok(g.includes('data-f="base"') && g.includes("o.setBase(t.value)") && g.includes('o.setBaseName(t.value)'));
   assert.ok(!g.includes('class="gx-fix"'), 'dòng 0 không còn chỉ đọc');
 });
+
+test('chân trang công văn / BB bàn giao: địa chỉ trụ sở chính TP.HCM, Hotline 18001712, không còn Tel / Fax chi nhánh Hà Nội', () => {
+  for (const [f, parts] of [['thu_hangve_template.docx', ['word/footer1.xml', 'word/footer2.xml']], ['bangiao_template.docx', ['word/footer2.xml']]]) {
+    for (const p of parts) {
+      const t = execFileSync('unzip', ['-p', path.join(dir, f), p]).toString('utf8').replace(/<[^>]+>/g, ' ');
+      for (const k of ['Schindler Việt Nam Ltd.', 'Lầu 18, Tòa nhà Melinh Point', 'Số 2 đường Ngô Đức Kế, P. Sài Gòn,', 'Tp. Hồ Chí Minh, Việt Nam', 'Hotline: 18001712']) assert.ok(t.includes(k), f + ' ' + p + ' thiếu ' + k);
+      assert.ok(!/Xuan Thuy|Hanoi Branch|Fax|3974/.test(t), f + ' ' + p + ' còn địa chỉ cũ');
+    }
+  }
+  assert.ok(html.includes('Hotline: 18001712') && !html.includes('Xuan Thuy'), 'chân trang xem trước');
+});

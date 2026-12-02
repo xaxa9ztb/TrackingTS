@@ -31,3 +31,16 @@ test('tóm tắt nhanh: Project Number, số thang, điểm dừng, loại thang
   assert.ok(fs.readFileSync(new URL('../../js/projects.js', import.meta.url), 'utf8').includes('ProjGroup.groups('));
   assert.ok(fs.readFileSync(new URL('../../tools/projectplan/app.js', import.meta.url), 'utf8').includes('PG.text(PG.summary('));
 });
+
+test('tên dự án gộp: bỏ mã thang đứng đầu / cuối (PL1, FL1, ES1…), lấy phần tên chung khi các thang chỉ khác số hiệu', async () => {
+  const { createRequire } = await import('node:module');
+  const G = createRequire(import.meta.url)('../../js/projgroup.js');
+  assert.equal(G.cleanName('PL1 - CLUB CAT BA'), 'CLUB CAT BA');
+  assert.equal(G.cleanName('FL1 TOA NHA ABC'), 'TOA NHA ABC');
+  assert.equal(G.cleanName('TOA NHA ABC (PL1, PL2)'), 'TOA NHA ABC');
+  assert.equal(G.cleanName('PL1-PL3 TOA A'), 'TOA A');
+  assert.equal(G.cleanName('TOA P1'), 'TOA P1', 'mã 1 chữ cái có thể là tên toà / khu — giữ nguyên');
+  assert.equal(G.name([{ projectName: 'PL1 - TOA A' }, { projectName: 'PL2 - TOA A' }, { projectName: 'FL1 - TOA A' }]), 'TOA A');
+  assert.equal(G.name([{ projectName: 'CLUB CAT BA - THANG CUON 1' }, { projectName: 'CLUB CAT BA - THANG CUON 2' }]), 'CLUB CAT BA');
+  assert.equal(G.name([{ projectName: 'DU AN X' }, { projectName: 'DU AN Y' }]), 'DU AN X', 'đuôi không phải số hiệu thang → không cắt');
+});

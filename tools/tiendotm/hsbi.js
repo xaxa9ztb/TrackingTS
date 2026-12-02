@@ -183,7 +183,7 @@
   const T_RE = /<w:t(?=[\s>])[^>]*>([\s\S]*?)<\/w:t>|<w:tab\/>|<w:br\/>/g;
   function paraText(px, lines) {
     let s = '', m; T_RE.lastIndex = 0;
-    while ((m = T_RE.exec(px))) s += m[1] != null ? unx(m[1]) : (lines && m[0] === '<w:br/>' ? '\n' : ' ');
+    while ((m = T_RE.exec(px))) s += m[1] != null ? unx(m[1]) : (lines && m[0] === '<w:br/>' ? '\n' : lines && m[0] === '<w:tab/>' ? '\t' : ' ');
     return s;
   }
   // dòng tiếng Anh sẵn có (không dấu tiếng Việt, có ≥ 2 từ tiếng Anh) — mẫu vốn đã song ngữ
@@ -200,7 +200,8 @@
   const DATA_RE = /^(?:(?:ông|bà|anh|chị)\s+)?[A-ZĐÀ-Ỹ][\wÀ-ỹ.'’-]*(?:\s+[A-ZĐÀ-Ỹ0-9][\wÀ-ỹ.'’-]*){0,9}$/u;
   const ORG_RE = /^(chi nhánh\s+)?(công ty|tổng công ty|ban quản lý|toà nhà|tòa nhà|trung tâm|tập đoàn)(?=\s|$)[^.;:]{0,90}$/i;
   const isData = (t) => { t = norm(t); if (/;/.test(t)) return t.split(';').every((x) => !norm(x) || isData(x)); return !!t && (/^[A-Z0-9ĐƯ\/\-.: ]+$/.test(t) && /\d/.test(t) || /^(số|sđt|tel)?\s*[\d\s().,+\/-]{3,}$/i.test(t) || ORG_RE.test(t) || (t.split(' ').length <= 6 && DATA_RE.test(t) && t === t.replace(/(^|\s)\p{Ll}/gu, '') ) || /^số \d+.*(hà nội|tp|quận|phường|đường)/i.test(t)); };
-  const isEnLine = (t) => { t = norm(t); return !!t && !HAS_VI.test(t) && /[A-Za-z]{2,}\W+[A-Za-z]{2,}/.test(t) && !/\{\{|\{\*\}/.test(t); };
+  // phải có chữ thường (≥ 2 từ tiếng Anh thật) — mã hồ sơ in hoa như "SCH/YCNT/HTHM/01" không phải dòng tiếng Anh
+  const isEnLine = (t) => { t = norm(t); return !!t && !HAS_VI.test(t) && /[A-Za-z]{2,}\W+[A-Za-z]{2,}/.test(t) && /[a-z]{2,}/.test(t) && !/\{\{|\{\*\}/.test(t); };
   function runProps(px) {
     const r = /<w:r(?=[\s>])[^>]*>\s*(<w:rPr>[\s\S]*?<\/w:rPr>)?\s*<w:t/.exec(px);
     const rp = r && r[1] ? r[1] : '';
@@ -212,8 +213,42 @@
     const sz = pr.sz ? Math.max(16, pr.sz - 2) : 0;
     const rp = `<w:rPr>${pr.font}${pr.bold ? '<w:b/>' : ''}<w:i/><w:iCs/><w:color w:val="404040"/>${sz ? `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>` : ''}</w:rPr>`;
     const lines = String(en).split('\n');
-    const body = lines.map((l, i) => (i ? '<w:br/>' : '') + `<w:t xml:space="preserve">${xesc(l)}</w:t>`).join('');
+    const body = lines.map((l, i) => (i ? '<w:br/>' : '') + `<w:t xml:space="preserve">${xesc(l).replace(/\t/g, '</w:t><w:tab/><w:t xml:space="preserve">')}</w:t>`).join('');
     return inline ? `<w:r>${rp}<w:t xml:space="preserve"> / </w:t></w:r><w:r>${rp}${body}</w:r>` : `<w:r>${rp}<w:br/>${body}</w:r>`;
+  }
+  // khối ký (ĐẠI DIỆN…, (Ký, ghi rõ họ tên), chức vụ): tiếng Anh luôn xuống dòng riêng, không ghép "VN / EN" cùng dòng
+  const SIGN_RE = /(ĐẠI DIỆN|Đại diện|\bKý\b|\bký\b|họ tên|XÁC NHẬN|Người lập|NGƯỜI LẬP|CÁN BỘ|BÊN (MUA|BÁN)|Bên (Mua|Bán)|CHỦ ĐẦU TƯ|TƯ VẤN GIÁM SÁT|NHÀ THẦU|TỔNG THẦU|THỦ TRƯỞNG|Ngày\s*:)/;
+  const JOBS = new Set(['Quản lý dự án', 'Phó Giám đốc', 'Giám đốc', 'Tổng Giám đốc', 'Phó Tổng Giám đốc', 'Kỹ sư giám sát', 'Chỉ huy trưởng', 'Giám sát lắp đặt', 'Cán bộ giám sát', 'Giám sát thi công', 'Trưởng ban', 'Phó ban', 'Kỹ sư', 'Giám đốc dự án', 'Phó Giám đốc dự án', 'Trưởng phòng', 'Kỹ thuật viên', 'Đội trưởng', 'Thủ kho']);
+  const isSignPara = (px, vi) => /<w:jc w:val="center"\/>/.test(px) && (SIGN_RE.test(vi) || JOBS.has(vi));
+  // dòng có ô tích ("☐ Đồng ý ☐ Ý kiến khác:"): dịch từng lựa chọn, giữ ô tích ở dòng tiếng Anh
+  function trBox(v, user) {
+    if (!/[☐☒□]/.test(v)) return tr(v, user);
+    const parts = v.split(/\s*([☐☒□])\s*/), out = [];
+    for (let i = 0; i < parts.length; i++) {
+      const q = norm(parts[i]); if (!q) continue;
+      if (/^[☐☒□]$/.test(q)) { out.push(q); continue; }
+      const e = !HAS_VI.test(q) || isData(q) ? q : tr(q, user); if (e == null) return null;
+      out.push(e + '   ');
+    }
+    return out.join(' ').replace(/\s+$/, '').replace(/([☐☒□]) /g, '$1 ');
+  }
+  // đoạn nhiều dòng (xuống dòng mềm): chèn dòng tiếng Anh NGAY DƯỚI từng dòng tiếng Việt có bản dịch (khối ký: tiêu đề → EN, chức vụ → EN, tên giữ nguyên)
+  function interleave(px, raw, pr, user) {
+    const lines = raw.split('\n');
+    const ens = lines.map((l) => { const v = norm(l); if (!v || !HAS_VI.test(v)) return null; const e = trBox(v, user); return e && norm(e) !== v ? dropNum(v, e) : null; });
+    if (!ens.some(Boolean)) return null;
+    const full = lines.every((l, i) => { const v = norm(l); return !v || !HAS_VI.test(v) || isData(v) || ens[i]; });
+    // tách run tại mỗi <w:br/> để chỗ xuống dòng luôn là đầu một run
+    let x = px.replace(/<w:r(?=[\s>])([^>]*)>(\s*<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*<\/w:rPr>)?((?:(?!<\/w:r>)[\s\S])*)<\/w:r>/g, (r, at, rp, c) => {
+      const parts = c.split('<w:br/>'); if (parts.length === 1) return r;
+      return parts.map((q, i) => (i || q.trim() ? `<w:r${at}>${rp || ''}${i ? '<w:br/>' : ''}${q}</w:r>` : '')).join('');
+    });
+    const rpEn = enRuns('x', pr, false).match(/<w:rPr>[\s\S]*?<\/w:rPr>/)[0];
+    const enRun = (e) => `<w:r>${rpEn}<w:br/><w:t xml:space="preserve">${xesc(e)}</w:t></w:r>`;
+    let li = 0;
+    x = x.replace(/<w:r(?=[\s>])[^>]*>(\s*<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*<\/w:rPr>)?\s*<w:br\/>/g, (m) => { const add = ens[li] ? enRun(ens[li]) : ''; li++; return add + m; });
+    if (ens[li]) x = x.replace(/<\/w:p>$/, enRun(ens[li]) + '</w:p>');
+    return { x, full };
   }
   // xml: phần văn bản Word (document / header / footer); opts.user: bản dịch người dùng chốt cho các đoạn sửa tay
   function apply(xml, opts) {
@@ -233,17 +268,26 @@
       if (next && isEnLine(next) && HAS_VI.test(raw)) return px;
       const vi = norm(raw);
       if (!vi || !/[A-Za-zÀ-ỹ]/.test(vi)) return px;
+      // ô / đoạn nhiều dòng: dịch được hết từng dòng → tiếng Anh nằm ngay dưới từng dòng (khối ký, ô xác nhận của khách)
+      const il0 = /\n/.test(raw) ? interleave(px, raw, runProps(px), o.user) : null;
+      if (il0 && il0.full) { n++; return il0.x; }
       let en = tr(vi, o.user);
       // đoạn nhiều dòng (xuống dòng mềm): dịch từng dòng — dòng chỉ là dữ liệu (tên công ty, số hiệu) không cần tiếng Anh
       if (en == null && /\n/.test(raw)) {
-        const ls = raw.split('\n').map(norm).filter(Boolean), es = ls.map((l) => tr(l, o.user));
-        if (es.some((e) => e)) { en = es.filter((e) => e).join('\n'); ls.forEach((l, i) => { if (es[i] == null && HAS_VI.test(l) && !isData(l)) miss.push(l); }); }
+        const ls = raw.split('\n').map(norm).filter(Boolean);
+        ls.forEach((l) => { if (HAS_VI.test(l) && !isData(l) && tr(l, o.user) == null) miss.push(l); });
+        if (il0) { n++; return il0.x; }
+      }
+      // đoạn có tab (VD "Đại diện Chủ đầu tư ⇥ Đại diện Nhà thầu"): dịch từng cột, dòng tiếng Anh giữ tab
+      if (/\t/.test(raw) && !/\n/.test(raw)) {
+        const segs = raw.split('\t'), es = segs.map((g) => { const v = norm(g); return !v ? '' : !HAS_VI.test(v) || isData(v) ? v : tr(v, o.user); });
+        if (es.every((e) => e != null) && es.some((e, i) => e && e !== norm(segs[i])) && segs.filter((g) => norm(g)).length > 1) en = (raw.match(/^[ \u00a0]*/) || [''])[0] + es.join('\t');
       }
       if (en == null && isData(vi)) return px;
       // câu ngắn người dùng nhập (VD ô bảng "Lắp ray, cửa tầng"): dịch theo thuật ngữ khi phủ được toàn bộ chữ
-      if (en == null && vi.length <= 80) { const t = byTerms(vi); if (!HAS_VI.test(t) && norm(t) !== vi) en = t; }
+      if (en == null && vi.length <= 80 && HAS_VI.test(vi)) { const t = byTerms(vi); if (!HAS_VI.test(t) && norm(t).toLowerCase() !== vi.toLowerCase()) en = t; }
       if (en == null) { if (HAS_VI.test(vi)) miss.push(vi); return px; }
-      if (!en || norm(en) === vi) return px;
+      if (!en || norm(en).toLowerCase() === vi.toLowerCase()) return px;
       en = /\n/.test(raw) && /\n/.test(en) ? en.split('\n').map((l, i) => dropNum(raw.split('\n').map(norm).filter(Boolean)[i] || '', l)).join('\n') : dropNum(vi, en);
       if (!en) return px;
       const pr = runProps(px);
@@ -260,7 +304,7 @@
           return px.replace(/<\/w:p>$/, enRuns(e2.slice(0, e2.length - segTxt.length).replace(/\s+$/, ' '), pr, false) + segEn + '</w:p>');
         }
       }
-      const inline = vi.length + en.length <= (o.inlineMax || 46) && !/\n/.test(en);
+      const inline = vi.length + en.length <= (o.inlineMax || 46) && !/[\n\t]/.test(en) && !isSignPara(px, vi);
       return px.replace(/<\/w:p>$/, enRuns(en, pr, inline) + '</w:p>');
     });
     if (o.report) o.report({ translated: n, missing: [...new Set(miss)] });
@@ -392,6 +436,21 @@
     const best = Math.min(...tries.map((t) => t.pages));
     return tries.find((t) => t.pages === best);
   }
+  // bản tiếng Việt (không song ngữ): văn bản chỉ dôi sang trang mới một chút (VD vài dòng nơi nhận / người liên hệ sau khối ký)
+  // → thu nhẹ cỡ chữ / giãn dòng (tối đa còn 88%) để giữ trọn trang; dôi nhiều thì để nguyên
+  async function fitVn(z, opts) {
+    const o = opts || {}, cal = o.calib || 0.95, f = z.file('word/document.xml'); if (!f) return z;
+    const st = z.file('word/styles.xml'), styles = st ? await st.async('string') : '', doc = await f.async('string');
+    const eo = { headerH: o.headerH || 0 }, e = estimate(doc, styles, eo);
+    // ước lượng có sai số ~5%: trang đầy từ 90% trở lên coi như "sát mép", dôi dưới 22% trang thì kéo về
+    const M = 0.08, tgt = e.chunks.map((c) => { const p = c * cal, fl = Math.floor(p + 0.1); return fl >= 1 && p - fl < 0.22 ? fl : Math.max(1, Math.ceil(p - 0.02)); });
+    if (!e.chunks.some((c, i) => c * cal > tgt[i] - M)) return z;
+    const lv = LEVELS.filter(([k]) => k >= 0.88 && k < 1).find(([k, lf]) => estimate(shrink(doc, k, lf), shrink(styles, k, lf), eo).chunks.every((c, i) => c * cal <= tgt[i] - M));
+    if (!lv) return z;
+    z.file('word/document.xml', shrink(doc, lv[0], lv[1])); if (st) z.file('word/styles.xml', shrink(styles, lv[0], lv[1]));
+    z._vnLevel = lv;
+    return z;
+  }
   // cả file Word: chèn tiếng Anh (document + header/footer), tự chọn cỡ chữ / giãn dòng để không thêm trang so với bản tiếng Việt
   // o.shrink: cố định hệ số cỡ chữ (bỏ qua tự chọn); o.fit === false: không thu gọn; o.headerH: chiều cao đầu trang (twip); o.calib: xem caps()
   async function zip(z, opts) {
@@ -463,7 +522,7 @@
     page._enSet = (vi, en) => { if (o.onSet) o.onSet(vi, en); };
   }
 
-  const api = { dropNum, _compat: compatFix, _viNum: viWordsToNum, _enNum: numToEn, isData, estimate, tr, suggest, apply, shrink, zip, decorate, text, both, norm, byTerms, _compile: compile, _reset: () => { COMPILED = null; } };
+  const api = { fitVn, dropNum, _compat: compatFix, _viNum: viWordsToNum, _enNum: numToEn, isData, estimate, tr, suggest, apply, shrink, zip, decorate, text, both, norm, byTerms, _compile: compile, _reset: () => { COMPILED = null; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HsBi = api;
 })(typeof self !== 'undefined' ? self : this);
