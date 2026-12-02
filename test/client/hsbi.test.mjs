@@ -155,3 +155,12 @@ test('dòng ngày song ngữ trong ô hẹp (đầu công văn): chuyển xuốn
   assert.ok(!out.slice(0, end).includes('ngày/date'));
   assert.ok(/<w:tcW w:w="3826"[^>]*\/><\/w:tcPr><w:p>/.test(out), 'ô vẫn có đoạn (trống)');
 });
+
+test('dòng điền giờ / ngày: song ngữ ngay trong dòng (Bắt đầu/Start: … giờ/hour … ngày/date …)', () => {
+  const one = (t) => B.apply('<w:p><w:r><w:t xml:space="preserve">' + t + '</w:t></w:r></w:p>').replace(/<[^>]+>/g, '');
+  assert.equal(one('Bắt đầu: ….. giờ ….. ngày ….. tháng ….. năm 2026'), 'Bắt đầu/Start: ….. giờ/hour ….. ngày/date ….. tháng/month ….. năm/year 2026');
+  assert.equal(one('- Kết thúc: vào lúc …….. giờ……  phút, ngày ……… tháng …… năm 20..'), '- Kết thúc/End: vào lúc/at …….. giờ/hour……  phút/min, ngày/date ……… tháng/month …… năm/year 20..');
+  assert.equal(one('Thời gian huấn luyện: ……h…… đến ……h……, ngày 01 tháng 12 năm 2026.'), 'Thời gian huấn luyện/Training time: ……h…… đến/to ……h……, ngày/date 01 tháng/month 12 năm/year 2026.');
+  assert.equal(one('..... giờ .....'), '..... giờ/hour .....');
+  assert.ok(one('- Hợp đồng số HĐ-1 ký ngày 01 tháng 3 năm 2026').includes('Contract No.'), 'câu văn có ngày: vẫn dịch dòng riêng');
+});

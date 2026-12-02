@@ -325,6 +325,34 @@
   // dòng ngày tháng ("Hà Nội, ngày … tháng … năm 2026"): song ngữ ngay trong dòng — "ngày/date … tháng/month … năm/year …", địa danh giữ nguyên
   const DATE_RE = /^([^,:]{0,40},\s*)?ngày\s+\S.*?\s+tháng\s+\S.*?\s+năm\s+\S+\.?$/i;
   const isDateLine = (vi) => vi.length <= 90 && DATE_RE.test(vi) && !/\/(date|month|year)\b/i.test(vi);
+  // dòng điền giờ / ngày ("Bắt đầu: ….. giờ ….. ngày ….. tháng ….. năm 2026", "- Kết thúc: vào lúc … giờ … phút, ngày …"):
+  // song ngữ ngay trong dòng — "Bắt đầu/Start: ….. giờ/hour ….. ngày/date …"
+  const TIME_KW = { 'vào lúc': 'at', 'giờ': 'hour', 'phút': 'min', 'ngày': 'date', 'tháng': 'month', 'năm': 'year', 'đến': 'to', 'từ': 'from' };
+  const TIME_LAB = { 'bắt đầu': 'Start', 'kết thúc': 'End', 'thời gian': 'Time', 'thời gian huấn luyện': 'Training time', 'thời gian bắt đầu': 'Start time', 'thời gian kết thúc': 'End time', 'thời gian bàn giao': 'Handover time', 'thời gian nghiệm thu': 'Acceptance time', 'thời gian kiểm tra': 'Inspection time' };
+  function timeLabel(vi) {
+    if (vi.length > 140 || /\/(date|hour|month|year)\b/i.test(vi)) return null;
+    const m = /^((?:[-–•+]\s*)?)([^:]{2,40}):\s*(.+)$/.exec(vi) || [vi, '', '', vi];
+    const rest = m[3].replace(/vào lúc/gi, ' '), toks = rest.split(/[\s,]+|(?<=[.…])(?=[^\s.…\d])|(?<=[^\s.…\d])(?=[.…])/u).filter(Boolean);
+    if (!toks.some((t) => /^(ngày|giờ)$/i.test(t))) return null;
+    if (!toks.every((t) => TIME_KW[t.toLowerCase()] || /^[.…\d\/h:–-]*\.?$/i.test(t))) return null;
+    if (!m[2]) return /[.…]/.test(vi) ? ['', ''] : null;   // ô chỉ có chỗ điền ("….. giờ …..")
+    const lab = norm(m[2]), T = tm();
+    let le = TIME_LAB[lab.toLowerCase()] || exactCi(lab + ':') || T.labels.get(lab + ':') || exactCi(lab);
+    if (!le || HAS_VI.test(le)) return null;
+    return [lab, le.replace(/\s*:\s*$/, '')];
+  }
+  function timeInline(px, lab, le) {
+    const done = {}; let labDone = false;
+    return px.replace(/(<w:t(?=[\s>])[^>]*>)([^<]*)<\/w:t>/g, (m, o, t) => {
+      t = t.normalize('NFC');
+      if (lab && !labDone && t.includes(lab)) { t = t.replace(lab, lab + '/' + le); labDone = true; }
+      t = t.replace(/(^|[\s,.…\d])(vào lúc|giờ|phút|ngày|tháng|năm|đến|từ)(?=[\s,.…\d]|$)/gi, (w, pre, k) => {
+        const key = k.toLowerCase(); if (done[key]) return w; done[key] = 1;
+        return pre + k + '/' + TIME_KW[key];
+      });
+      return o + t + '</w:t>';
+    });
+  }
   function dateInline(px) {
     const done = {};
     return px.replace(/(<w:t(?=[\s>])[^>]*>)([^<]*)<\/w:t>/g, (m, o, t) => o + t.normalize('NFC').replace(/(^|[\s,])(ngày|tháng|năm)(?=\s|$)/gi, (w, pre, k) => {
@@ -352,6 +380,7 @@
       if (!vi || !/[A-Za-zÀ-ỹ]/.test(vi)) return px;
       if (!/\n/.test(raw) && isDateLine(vi)) { n++; return dateInline(px); }
       if (/(ngày|tháng|năm)\/(date|month|year)\b/i.test(vi)) return px;   // đã ghi song ngữ trong dòng
+      if (!/\n/.test(raw)) { const tl = timeLabel(vi); if (tl) { n++; return timeInline(px, tl[0], tl[1]); } }
       // ô / đoạn nhiều dòng: dịch được hết từng dòng → tiếng Anh nằm ngay dưới từng dòng (khối ký, ô xác nhận của khách)
       const il0 = /\n/.test(raw) ? interleave(px, raw, runProps(px), o.user) : null;
       if (il0 && il0.full) { n++; return il0.x; }
@@ -583,7 +612,7 @@
     page.querySelectorAll('.pv-p').forEach((el) => {
       const vi = norm(el.innerText || el.textContent);
       if (!vi || !/[A-Za-zÀ-ỹ]/.test(vi)) return;
-      if (isDateLine(vi) || /(ngày|tháng|năm)\/(date|month|year)\b/i.test(vi)) return;   // ngày tháng: tiếng Anh ghi ngay trong dòng khi xuất (ngày/date …)
+      if (isDateLine(vi) || timeLabel(vi) || /(ngày|tháng|năm|giờ)\/(date|month|year|hour)\b/i.test(vi)) return;   // ngày tháng: tiếng Anh ghi ngay trong dòng khi xuất (ngày/date …)
       const edited = el.classList.contains('ed'), mine = user[vi] != null;
       const en = tr(vi, user);
       const box = document.createElement('div'); box.className = 'pv-en'; box.contentEditable = 'false';
