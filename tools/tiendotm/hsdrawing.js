@@ -79,7 +79,7 @@
     a.text(S(D.phuDe || '(SHOP DRAWING)'), cx, 240, { f: 'i', s: 15, a: 'center', color: grey });
     a.text(up(D.heThong || 'HỆ THỐNG THANG MÁY'), cx, 272, { f: 'b', s: 26, a: 'center' });
     a.line(cx - 300, 318, cx + 300, 318, { t: 1.2 });
-    const rows = [['CÔNG TRÌNH', D.congTrinh], ['ĐỊA ĐIỂM', D.diaDiem], ['HẠNG MỤC', D.hangMuc || 'Cung cấp và lắp đặt hệ thống thang máy'], ['HỢP ĐỒNG', D.hopDong],
+    const rows = [['DỰ ÁN', D.duAn && S(D.duAn).toLowerCase() !== S(D.congTrinh).toLowerCase() ? D.duAn : ''], ['CÔNG TRÌNH', D.congTrinh], ['ĐỊA ĐIỂM', D.diaDiem], ['HẠNG MỤC', D.hangMuc || 'Cung cấp và lắp đặt hệ thống thang máy'], ['HỢP ĐỒNG', D.hopDong],
       ['THIẾT BỊ', D.thietBi], ['SỐ LƯỢNG BẢN VẼ', soBanVe]].filter(r => S(r[1]));
     y = 352;
     const lx = cx - 300;

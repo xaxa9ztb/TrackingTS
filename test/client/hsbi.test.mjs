@@ -181,3 +181,22 @@ test('địa chỉ / địa điểm: dịch sang tiếng Anh (tên riêng bỏ d
   const f = '<w:ftr><w:p><w:r><w:t>Số 2 đường Ngô Đức Kế, P. Sài Gòn, Tp. Hồ Chí Minh, Việt Nam</w:t></w:r></w:p></w:ftr>';
   assert.equal(B.apply(f, { part: 'word/footer2.xml' }), f);
 });
+
+test('dự án nhiều công trình: công văn có dòng "Dự án" + "Công trình"; câu ghi "công trình X thuộc dự án Y"; song ngữ không trùng "Project"', () => {
+  const I = { duAn: 'Khu Đô Thị Mẫu', congTrinh: 'Toà nhà A1', diaDiem: 'Số 1 Đường Mẫu, Hà Nội', chuDauTu: 'Công ty Cổ phần Đầu tư Mẫu', soHD: 'HĐ-1/2026', ngayHD: '2026-03-01', nguoiKy: 'NGUYỄN VĂN A', chucVuKy: 'Quản lý dự án' };
+  const txt = (x) => (x.match(/<w:t(?=[\s>])[^>]*>[^<]*<\/w:t>/g) || []).map((m) => m.replace(/<[^>]+>/g, '')).join('|');
+  const miss = new Map();
+  for (const d of L.LETTERS) {
+    const f = { ngay: '2026-11-12', so: '12/2026/SCH' };
+    (d.fields || []).forEach((x) => { f[x.k] = x.type === 'date' ? '2026-12-01' : (x.def || (x.options ? (x.options[0].v || x.options[0]) : '')); });
+    const x = L.compose(d, I, f), t = txt(x);
+    assert.ok(t.includes('Khu Đô Thị Mẫu') && t.includes('Toà nhà A1'), d.id + ': thiếu dự án / công trình');
+    assert.ok(!/công trình Toà nhà A1(?! thuộc dự án)/.test(t.replace(/\|/g, '')), d.id + ': câu chưa ghi "thuộc dự án"');
+    const bi = txt(B.apply(x, { report: (r) => r.missing.forEach((m) => miss.set(m, d.id)) }));
+    if (/Dự án/.test(t) && /Công trình/.test(t)) assert.ok(!/Công trình[:|\s]*(\/\s*)?\|?\s*Project/.test(bi), d.id + ': "Công trình" vẫn dịch là Project');
+  }
+  assert.deepEqual([...miss.keys()], [], 'đoạn chưa dịch: ' + JSON.stringify([...miss]));
+  // không có dự án riêng → như cũ
+  const one = L.compose(L.LETTERS[0], { congTrinh: 'Toà nhà A1', duAn: '' }, { ngay: '2026-11-12' });
+  assert.ok(!txt(one).includes('Dự án:'));
+});
