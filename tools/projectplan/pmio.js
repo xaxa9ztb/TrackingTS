@@ -420,6 +420,58 @@
         return m.note || null;
     };
 
+    // ---------------- XUẤT BẢNG LỊCH TRÌNH ĐANG XEM ----------------
+    // list: các dự án đúng như bảng đang hiện (đã lọc + sắp xếp); o: { today, title, filter (mô tả bộ lọc), team(p), pct(p), alerts(p) → [chuỗi] }
+    // Mốc: ô ngày thật (định dạng dd/mm/yyyy) tô màu như trên ứng dụng — xanh đã xong, đỏ quá hạn, vàng trong 7 ngày, cam cần kiểm tra; ghi chú mốc = chú thích ô
+    const PLAN_TABLE_MS = ['factory', 'port', 'arrival', 'shaftReady', 'ownerStart', 'teamStart', 'mechDone', 'testReady', 'sais', 'inspect', 'handover'];
+    function buildPlanTable(ExcelJS, list, opts) {
+        const o = opts || {}, t = o.today || '';
+        const wb = new ExcelJS.Workbook(); wb.creator = 'Bộ công cụ dự án — Quản lý dự án';
+        const ws = wb.addWorksheet('Lịch trình', { views: [{ state: 'frozen', xSplit: 2, ySplit: 4 }], pageSetup: { paperSize: 8, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+        const msOf = (k) => MILESTONES.find(m => m.key === k);
+        const cols = [['STT', 5], ['Tên dự án', 30], ['WBS', 13], ['Địa chỉ', 26], ['Tỉnh', 6], ['SL', 5], ['Loại thang', 11], ['Hành trình', 10], ['Tải trọng', 10], ['Điểm dừng', 7]];
+        PLAN_TABLE_MS.forEach((k, i) => { cols.push([msOf(k).short, 12, k]); if (i === 0) cols.push(['PT vận chuyển', 12]); });
+        cols.push(['Hình thức', 11], ['Subcon', 16], ['Nhân sự', 24]); if (o.pct) cols.push(['% HT', 7]);
+        cols.push(['Ghi chú', 30], ['Giám sát', 14], ['Xong', 6], ['Cảnh báo', 30]);
+        ws.columns = cols.map(c => ({ width: c[1] }));
+        const N = cols.length;
+        const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } }, BOX = { top: thin, left: thin, bottom: thin, right: thin };
+        const fill = (c) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: c } });
+        ws.mergeCells(1, 1, 1, N); Object.assign(ws.getCell(1, 1), { value: o.title || 'LỊCH TRÌNH DỰ ÁN', font: { bold: true, size: 14 } });
+        ws.mergeCells(2, 1, 2, N); Object.assign(ws.getCell(2, 1), { value: (o.filter || 'Tất cả dự án') + ' · ' + list.length + ' dự án · xuất ngày ' + (t ? fmtVN(t) : ''), font: { italic: true, color: { argb: 'FF555555' } } });
+        const hr = ws.getRow(4);
+        cols.forEach((c, i) => { const x = hr.getCell(i + 1); x.value = c[0]; x.font = { bold: true }; x.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; x.fill = fill(c[2] && c[2] === o.msKey ? 'FFDCE6F8' : 'FFF2F4F7'); x.border = BOX; });
+        hr.height = 32;
+        const ex = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; };
+        list.forEach((p, i) => {
+            const r = ws.getRow(5 + i), v = [];
+            const load = p.load !== '' && p.load != null ? (typeof p.load === 'number' ? p.load + 'kg' : p.load) : '';
+            v.push(i + 1, p.name || '', p.wbs || '', p.address || '', p.province === true ? 'Có' : p.province === false ? 'Không' : '', p.liftCount === '' || p.liftCount == null ? '' : (isFinite(+p.liftCount) ? +p.liftCount : p.liftCount),
+                p.liftType || '', p.travel || '', load, p.stops === '' || p.stops == null ? '' : (isFinite(+p.stops) ? +p.stops : p.stops));
+            const msCells = {};
+            PLAN_TABLE_MS.forEach((k, j) => { msCells[v.length + 1] = p[k] || {}; v.push(''); if (j === 0) v.push(p.transport || ''); });
+            v.push(p.mode ? MODES[p.mode] || p.mode : '', p.mode && p.mode !== 'in' ? (p.subcon || '') : '', o.team ? o.team(p) : (p.teamPlan || ''));
+            if (o.pct) { const x = o.pct(p); v.push(x == null ? '' : x / 100); }
+            v.push(p.note || '', p.supervisor || '', p.done ? 'Xong' : '', (o.alerts ? o.alerts(p) : []).join('; '));
+            v.forEach((val, k) => { const c = r.getCell(k + 1); c.value = val; c.border = BOX; c.alignment = { vertical: 'top', wrapText: true, horizontal: typeof val === 'number' ? 'center' : 'left' }; });
+            Object.keys(msCells).forEach((ci) => {
+                const m = msCells[ci], c = r.getCell(+ci), d = ex(m.date);
+                if (d) { c.value = d; c.numFmt = 'dd/mm/yyyy'; } else c.value = m.done ? 'xong' : (m.note || '');
+                c.alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
+                const col = m.check ? 'FFFFE0B2' : m.done ? 'FFE3F4E8' : m.date && t && m.date < t ? 'FFFDE2E1' : m.date && t && m.date <= addDays(t, 7) ? 'FFFFF4CC' : '';
+                if (col) c.fill = fill(col);
+                if (m.done && d) c.font = { color: { argb: 'FF1B7F3B' } };
+                if (m.note && d) c.note = m.note;
+            });
+            if (o.pct) r.getCell(cols.findIndex(c => c[0] === '% HT') + 1).numFmt = '0%';
+            if (p.done) r.getCell(2).font = { color: { argb: 'FF667085' } };
+        });
+        ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + list.length, column: N } };
+        const lg = 6 + list.length;
+        [['FFE3F4E8', 'đã xong'], ['FFFDE2E1', 'quá hạn'], ['FFFFF4CC', 'trong 7 ngày'], ['FFFFE0B2', 'cần kiểm tra ngày']].forEach(([c, s], i) => { const x = ws.getCell(lg, 2 + i * 2); x.value = s; x.fill = fill(c); x.border = BOX; });
+        return wb;
+    }
+
     function buildWorkbook(ExcelJS, data, opts) {
         const o = opts || {};
         const wb = new ExcelJS.Workbook();
@@ -712,7 +764,7 @@
         return out.sort((a, b) => a.localeCompare(b, 'vi'));
     }
 
-    const api = { merge, same, applyImport, fix, MODES, MS_CONDS, msMatch, periodOptions, periodRange, msDateIn, PHASES, phaseSpan, parseMode, snapshotProject, baselineOf, variance, allocByProject, subconNames, dayDiff, assignColors, MILESTONES, PLAN_COLUMNS, TENTATIVE_FILL, PALETTE, newProject, emptyData, emptyMs, parseWorkbook, buildWorkbook, matchProject,
+    const api = { buildPlanTable, PLAN_TABLE_MS, merge, same, applyImport, fix, MODES, MS_CONDS, msMatch, periodOptions, periodRange, msDateIn, PHASES, phaseSpan, parseMode, snapshotProject, baselineOf, variance, allocByProject, subconNames, dayDiff, assignColors, MILESTONES, PLAN_COLUMNS, TENTATIVE_FILL, PALETTE, newProject, emptyData, emptyMs, parseWorkbook, buildWorkbook, matchProject,
         parseMilestone, plain, uid, iso, isISO, addDays, daysBetween, fmtVN, serialToISO, isoToUTCDate, allocRange, isGray };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.PMIO = api;
