@@ -627,7 +627,7 @@
     try { out = HsPreview.toHtml(HsLetters.compose(d, info(), v), { ed: v._ed, editable: !readOnly() }); }
     catch (e) { box.innerHTML = `<p class="hs-mini">⚠ Chưa xem trước được: ${esc(e.message)}</p>`; return; }
     box.innerHTML = `<div class="pv-hd"><img data-logo="a" alt=""><img data-logo="b" alt=""></div><div class="pv-body">${out.html}</div>
-      <div class="pv-ft">Schindler Vietnam Ltd.- Hanoi Branch · Suite 03, Level 12A Indochina Plaza Hanoi · 241 Xuan Thuy, Cau Giay, Hanoi, Vietnam · Tel (84-24) 3974 2677 · www.schindler.vn</div>`;
+      <div class="pv-ft">Schindler Việt Nam Ltd. · Lầu 18, Tòa nhà Melinh Point · Số 2 đường Ngô Đức Kế, P. Sài Gòn, Tp. Hồ Chí Minh, Việt Nam · Hotline: 18001712 · www.schindler.vn</div>`;
     pvLogos().then(L => box.querySelectorAll('[data-logo]').forEach(im => { if (L[im.dataset.logo]) im.src = L[im.dataset.logo]; else im.remove(); }));
     if (isBi() && window.HsBi) HsBi.decorate(box.querySelector('.pv-body'), { user: v._en, readOnly: readOnly(), onSet: (vi, en) => {   // song ngữ: dòng tiếng Anh + gợi ý dịch đoạn sửa tay
       const m = v._en || (v._en = {}); if (en == null || en === '') delete m[vi]; else m[vi] = en; if (!Object.keys(m).length) delete v._en; saveSoon(); renderLetterPreview(); } });

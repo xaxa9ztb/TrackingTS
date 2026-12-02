@@ -10,6 +10,8 @@
   const lines = (s) => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
   const NHA_THAU = 'CHI NHÁNH CÔNG TY TNHH SCHINDLER VIỆT NAM TẠI HÀ NỘI';
   const CTY = (I) => I.nhaThau || NHA_THAU;
+  // khoảng trống ký + đóng dấu (~3,5 cm) ở mọi khối ký
+  const SIGN = '\n'.repeat(8);
   // đầu văn bản: chỉ tên công ty (bỏ "Chi nhánh … tại Hà Nội") để vừa một dòng, không ngắt dòng lửng
   const CTY_HEAD = (I) => CTY(I).replace(/^\s*chi nhánh\s+/i, '').replace(/\s+tại\s+[^,]*$/i, '').trim().toUpperCase();
   const short = (I) => I.nhaThauNgan || 'Schindler Việt Nam';
@@ -39,7 +41,7 @@
     // o.left: thay ô "Nơi nhận" bằng ô khác (vd. Khách hàng ký xác nhận) — nơi nhận chuyển xuống 1 dòng dưới khối ký
     const sign = table([[
       o.left ? { runs: o.left, align: 'center', vAlign: 'top' } : { runs: [r('Nơi nhận:', { b: true, i: true, sz: 11 }), r('\n- Như trên;' + (o.cc ? '\n- ' + o.cc + ';' : '') + '\n- Lưu VP.', { sz: 11 })], vAlign: 'top' },
-      { runs: [r('TM. ' + CTY(I), { b: true, sz: 11 }), r('\n' + cv, { b: true, sz: 11 }), r('\n\n\n\n' + (ky || ''), { b: true })], align: 'center', vAlign: 'top' },
+      { runs: [r('TM. ' + CTY(I), { b: true, sz: 11 }), r('\n' + cv, { b: true, sz: 11 }), r(SIGN + (ky || ''), { b: true })], align: 'center', vAlign: 'top' },
     ]], { widths: [3700, 5326], border: false, cantSplit: true });
     const lh = [I.pmTen, I.pmDT, I.pmEmail].filter(Boolean).join(' – ');
     return p(r(o.thanks || 'Rất mong nhận được sự hợp tác của Quý Khách hàng.'), { align: 'both', before: 4, keep: true }) +
@@ -68,7 +70,7 @@
       p([r('Địa điểm: ', { b: true }), r(orDots(I.diaDiem))], { after: 2 }) +
       p([r('Hợp đồng số: ', { b: true }), r(`${orDots(I.soHD)}${I.ngayHD ? ' ngày ' + dmy(I.ngayHD) : ''}`)]);
   }
-  const signRow = (labels) => table([labels.map(l => ({ runs: [r(l.toUpperCase(), { b: true, sz: 11 }), r('\n(Ký và ghi rõ họ tên)\n\n\n\n', { i: true, sz: 10 })], align: 'center', vAlign: 'top' }))],
+  const signRow = (labels) => table([labels.map(l => ({ runs: [r(l.toUpperCase(), { b: true, sz: 11 }), r('\n(Ký và ghi rõ họ tên)' + SIGN, { i: true, sz: 10 })], align: 'center', vAlign: 'top' }))],
     { widths: labels.map(() => Math.floor(9026 / labels.length)), border: false });
 
   // bảng cuối văn bản: thay đoạn trống sau bảng bằng đoạn cao 1pt (Word bắt buộc có đoạn sau bảng) → không đẩy sang trang trống
@@ -80,9 +82,9 @@
   const ownerBox = (I, f) => withTvgs(I, f) ? { head: 'TƯ VẤN GIÁM SÁT / CHỦ ĐẦU TƯ (FOR CONSULTANT / OWNER USE)', who: 'Tư vấn giám sát / Chủ đầu tư' } : { head: 'CHỦ ĐẦU TƯ (FOR OWNER USE)', who: 'Chủ đầu tư' };
   // hàng ký của bên duyệt: 1 cột (chỉ CĐT) hoặc 2 cột (TVGS + CĐT)
   const reviewSigns = (I, f) => withTvgs(I, f)
-    ? [{ runs: [r('TƯ VẤN GIÁM SÁT', { b: true }), r('\n(Ký, ghi rõ họ tên)\n\nNgày: …/…/……', { i: true, sz: 10 })], align: 'center', vAlign: 'top' },
-      { runs: [r('CHỦ ĐẦU TƯ', { b: true }), r('\n(Ký, ghi rõ họ tên, đóng dấu)\n\nNgày: …/…/……', { i: true, sz: 10 })], align: 'center', vAlign: 'top' }]
-    : [{ runs: [r('CHỦ ĐẦU TƯ', { b: true }), r('\n(Ký, ghi rõ họ tên, đóng dấu)\n\nNgày: …/…/……', { i: true, sz: 10 })], align: 'center', vAlign: 'top', span: 2 }];
+    ? [{ runs: [r('TƯ VẤN GIÁM SÁT', { b: true }), r('\n(Ký, ghi rõ họ tên)' + SIGN + 'Ngày: …/…/……', { i: true, sz: 10 })], align: 'center', vAlign: 'top' },
+      { runs: [r('CHỦ ĐẦU TƯ', { b: true }), r('\n(Ký, ghi rõ họ tên, đóng dấu)' + SIGN + 'Ngày: …/…/……', { i: true, sz: 10 })], align: 'center', vAlign: 'top' }]
+    : [{ runs: [r('CHỦ ĐẦU TƯ', { b: true }), r('\n(Ký, ghi rõ họ tên, đóng dấu)' + SIGN + 'Ngày: …/…/……', { i: true, sz: 10 })], align: 'center', vAlign: 'top', span: 2 }];
   const APPROVER_FIELD = { k: 'duyet', label: 'Bên duyệt / trả lời', type: 'select', options: APPROVERS, ph: 'để trống: có TVGS trong thông tin dự án → TVGS + CĐT, không có → chỉ CĐT' };
   const ckbox = (on) => r(on ? '☒ ' : '☐ ', { font: 'Segoe UI Symbol' });
   const pickBox = (opts, val) => opts.map(o => [ckbox(o === val), r(o + '    ')]).flat();
@@ -174,7 +176,7 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
         head2('3. Các công việc cần hoàn thiện / chuẩn bị trước khi hàng về') + list(lines(f.congViec || DEF_XN_CV), '1') +
         closing(I, f) +
         tail(table([[{ runs: [r('XÁC NHẬN CỦA QUÝ KHÁCH HÀNG', { b: true }), r('\n'), ckbox(false), r('Đồng ý với kế hoạch hàng về như trên\n'), ckbox(false), r('Ý kiến khác: ………………………')], vAlign: 'top' },
-          { runs: [r('Đại diện Khách hàng', { b: true }), r('\n(Ký, ghi rõ họ tên, chức vụ)\n\nNgày: …/…/……', { i: true, sz: 10 })], align: 'center', vAlign: 'top' }]], { widths: [4513, 4513], cantSplit: true }))),
+          { runs: [r('Đại diện Khách hàng', { b: true }), r('\n(Ký, ghi rõ họ tên, chức vụ)' + SIGN + 'Ngày: …/…/……', { i: true, sz: 10 })], align: 'center', vAlign: 'top' }]], { widths: [4513, 4513], cantSplit: true }))),
     },
     {
       // thông báo đã đủ điều kiện đặt hàng theo Hợp đồng → đã đặt hàng nhà máy, ngày hàng về dự kiến; có ô Khách hàng xác nhận
@@ -204,7 +206,7 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
           para(`Ngày ${d(f.ngayDatHang)}, ${short(I)} đã đặt hàng sản xuất thiết bị cho ${n} thang máy của công trình tới ${f.nhaMay || 'nhà máy Schindler'} theo đúng bản vẽ và vật liệu đã được phê duyệt. Theo kế hoạch sản xuất và vận chuyển, lô hàng dự kiến về đến công trình vào ngày ${d(f.ngayVe)}. Lịch giao hàng chi tiết và yêu cầu chuẩn bị mặt bằng sẽ được chúng tôi thông báo trước khi hàng về khoảng 30 ngày.`) +
           para('Kể từ thời điểm đặt hàng, mọi thay đổi về thiết kế, chủng loại hoặc vật liệu hoàn thiện có thể ảnh hưởng đến tiến độ giao hàng và chi phí, cần được hai bên thống nhất bằng văn bản.') +
           closing(I, f, { thanks: `Kính đề nghị Quý Khách hàng ký xác nhận và gửi lại cho chúng tôi${f.hanXN ? ` trước ngày ${dmy(f.hanXN)}` : ''}. Trân trọng cảm ơn sự hợp tác của Quý Khách hàng.`,
-            left: [r('XÁC NHẬN CỦA KHÁCH HÀNG', { b: true, sz: 11 }), r('\n'), ckbox(false), r('Đồng ý    ', { sz: 11 }), ckbox(false), r('Ý kiến khác:', { sz: 11 }), r('\n……………………………………', { sz: 11 }), r('\n(Ký, ghi rõ họ tên, chức vụ, đóng dấu)\n\n\nNgày: …/…/……', { i: true, sz: 10 })] });
+            left: [r('XÁC NHẬN CỦA KHÁCH HÀNG', { b: true, sz: 11 }), r('\n'), ckbox(false), r('Đồng ý    ', { sz: 11 }), ckbox(false), r('Ý kiến khác:', { sz: 11 }), r('\n……………………………………', { sz: 11 }), r('\n(Ký, ghi rõ họ tên, chức vụ, đóng dấu)' + SIGN + 'Ngày: …/…/……', { i: true, sz: 10 })] });
       }),
     },
     {
@@ -496,8 +498,8 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
           table([['STT', 'Số hiệu', 'Tên tài liệu', 'Phiên bản', 'Số bản'], ...(docs.length ? docs : [[{ t: '1', align: 'center' }, '', '', '', '']])], { widths: [650, 1600, 4476, 1200, 1100], header: 1 }) +
           (lines(f.canCu).length ? p([r('4. Căn cứ: ', { b: true }), r(lines(f.canCu).join('; ') + '.')], { align: 'both', before: 4 }) : '') +
           table([[
-            { runs: [r('Người lập', { b: true, sz: 11 }), r('\n(Ký, ghi rõ họ tên)\n\n' + (f.nguoiLap || ''), { i: true, sz: 10 })], align: 'center', vAlign: 'top' },
-            { runs: [r('ĐẠI DIỆN NHÀ THẦU', { b: true, sz: 11 }), r('\n' + (f.chucVuKy || I.chucVuKy || 'Quản lý dự án'), { b: true, sz: 11 }), r('\n\n' + (f.nguoiKy || I.nguoiKy || ''), { b: true })], align: 'center', vAlign: 'top' },
+            { runs: [r('Người lập', { b: true, sz: 11 }), r('\n(Ký, ghi rõ họ tên)' + SIGN + (f.nguoiLap || ''), { i: true, sz: 10 })], align: 'center', vAlign: 'top' },
+            { runs: [r('ĐẠI DIỆN NHÀ THẦU', { b: true, sz: 11 }), r('\n' + (f.chucVuKy || I.chucVuKy || 'Quản lý dự án'), { b: true, sz: 11 }), r(SIGN + (f.nguoiKy || I.nguoiKy || ''), { b: true })], align: 'center', vAlign: 'top' },
           ]], { widths: [4513, 4513], border: false }) + tail(resp);
       },
     },
@@ -540,8 +542,8 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
           head2((lines(f.deXuat).length ? '3' : '2') + '. Ảnh hưởng nếu chưa có trả lời') + p(pickBox(RFI_IMPACT, f.anhHuong || RFI_IMPACT[1])) +
           (att.length ? p([r('Tài liệu đính kèm: ', { b: true }), r(att.join('; ') + '.')], { before: 4 }) : '') +
           table([[
-            { runs: [r('Người lập', { b: true, sz: 11 }), r('\n(Ký, ghi rõ họ tên)\n\n' + (f.nguoiLap || ''), { i: true, sz: 10 })], align: 'center', vAlign: 'top' },
-            { runs: [r('ĐẠI DIỆN NHÀ THẦU', { b: true, sz: 11 }), r('\n' + (f.chucVuKy || I.chucVuKy || 'Quản lý dự án'), { b: true, sz: 11 }), r('\n\n' + (f.nguoiKy || I.nguoiKy || ''), { b: true })], align: 'center', vAlign: 'top' },
+            { runs: [r('Người lập', { b: true, sz: 11 }), r('\n(Ký, ghi rõ họ tên)' + SIGN + (f.nguoiLap || ''), { i: true, sz: 10 })], align: 'center', vAlign: 'top' },
+            { runs: [r('ĐẠI DIỆN NHÀ THẦU', { b: true, sz: 11 }), r('\n' + (f.chucVuKy || I.chucVuKy || 'Quản lý dự án'), { b: true, sz: 11 }), r(SIGN + (f.nguoiKy || I.nguoiKy || ''), { b: true })], align: 'center', vAlign: 'top' },
           ]], { widths: [4513, 4513], border: false }) + tail(resp);
       },
     },
@@ -584,7 +586,7 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
           (lines(f.ghiChu).length ? item('4. Ghi chú:', '') + lines(f.ghiChu).map(x => sub('– ' + x.replace(/\.?$/, '.'))).join('') : '') +
           closing(I, f, { thanks: 'Kính đề nghị Quý Công ty xem xét, ký xác nhận chấp thuận để chúng tôi triển khai. Giá trị phát sinh sẽ được ký phụ lục và thanh toán theo Hợp đồng.' }) +
           tail(table([[{ runs: [r('XÁC NHẬN CỦA CHỦ ĐẦU TƯ', { b: true }), r('\n'), ckbox(false), r('Đồng ý     '), ckbox(false), r('Không đồng ý\n'), ckbox(false), r('Đồng ý có điều chỉnh: ……………')], vAlign: 'top' },
-            { runs: [r('Đại diện Chủ đầu tư', { b: true }), r('\n(Ký, ghi rõ họ tên, đóng dấu)\n\nNgày: …/…/……', { i: true, sz: 10 })], align: 'center', vAlign: 'top' }]], { widths: [4513, 4513], cantSplit: true })))({ I, f });
+            { runs: [r('Đại diện Chủ đầu tư', { b: true }), r('\n(Ký, ghi rõ họ tên, đóng dấu)' + SIGN + 'Ngày: …/…/……', { i: true, sz: 10 })], align: 'center', vAlign: 'top' }]], { widths: [4513, 4513], cantSplit: true })))({ I, f });
       },
     },
   ];
@@ -602,6 +604,7 @@ const DEF_GIENG = 'Hoàn thiện che chắn, khung bao cửa tầng\nHoàn thi�
     // song ngữ Việt – Anh (hsbi.js): dòng tiếng Anh dưới từng đoạn + thu nhỏ chữ cho vừa trang; f._en = bản dịch người dùng chốt
     const BI = (typeof module !== 'undefined' && module.exports) ? require('./hsbi.js') : root.HsBi;
     if (f && f._bi && BI) await BI.zip(zip, { user: f._en, headerH: 1800, calib: 0.95 });
+    else if (BI && BI.fitVn) await BI.fitVn(zip, { headerH: 1800, calib: 0.95 });   // bản tiếng Việt: giữ trọn trang khi chỉ dôi vài dòng
     return zip;
   }
   // tên file thống nhất: <CV|BB|RFA|RFI> <số> - <tên văn bản> - <công trình>.docx

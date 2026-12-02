@@ -95,3 +95,22 @@ test('mục có số thứ tự: dòng tiếng Anh không lặp lại số (1., 
   const out = B.apply('<w:body><w:p><w:r><w:t>1. Thời gian, địa điểm tiến hành kiểm tra:</w:t></w:r></w:p></w:body>');
   assert.match(out, />Time and place of inspection:</); assert.doesNotMatch(out, />1\. Time/);
 });
+
+test('khối ký song ngữ: tiếng Anh nằm ngay dưới từng dòng tiếng Việt, tên giữ nguyên; ô tích dịch từng lựa chọn; cột tab giữ tab', () => {
+  const sig = '<w:body><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>TM. CHI NHÁNH CÔNG TY TNHH SCHINDLER VIỆT NAM TẠI HÀ NỘI</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:br/><w:t>Quản lý dự án</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:br/><w:br/><w:br/><w:t>NGUYỄN VĂN A</w:t></w:r></w:p></w:body>';
+  const t = B.apply(sig).replace(/<w:rPr>[\s\S]*?<\/w:rPr>/g, '').replace(/<w:br\/>/g, '\n').replace(/<[^>]+>/g, '');
+  assert.match(t, /^TM\. CHI NHÁNH[^\n]*\nFOR AND ON BEHALF OF SCHINDLER VIETNAM LTD\. – HANOI BRANCH\nQuản lý dự án\nProject Manager\n\n\nNGUYỄN VĂN A$/);
+  // chức vụ một dòng, canh giữa: không ghép "VN / EN"
+  assert.doesNotMatch(B.apply('<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>Phó Giám đốc</w:t></w:r></w:p>'), /> \/ </);
+  const box = B.apply('<w:p><w:r><w:t>XÁC NHẬN CỦA KHÁCH HÀNG</w:t></w:r><w:r><w:br/><w:t>☐ Đồng ý ☐ Ý kiến khác:</w:t></w:r></w:p>');
+  assert.match(box, /CUSTOMER'S CONFIRMATION[\s\S]*☐ Đồng ý ☐ Ý kiến khác:[\s\S]*☐ Agreed\s+☐ Other comments:/);
+  const tab = B.apply('<w:p><w:r><w:t xml:space="preserve">   Đại diện Chủ đầu tư</w:t></w:r><w:r><w:tab/><w:t>Đại diện Nhà thầu</w:t></w:r></w:p>');
+  assert.match(tab, /Owner's representative<\/w:t><w:tab\/><w:t xml:space="preserve">Contractor's representative/);
+});
+
+test('mã hồ sơ in hoa (SCH/YCNT/HTHM/01) không bị coi là dòng tiếng Anh — ô bên cạnh vẫn được dịch; chân trang địa chỉ không dịch', () => {
+  const x = '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Phiếu đề nghị nghiệm thu</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>SCH/YCNT/HTHM/01</w:t></w:r></w:p></w:tc></w:tr></w:tbl>';
+  assert.match(B.apply(x), /Request for acceptance/);
+  for (const l of ['Schindler Việt Nam Ltd.', 'Lầu 18, Tòa nhà Melinh Point', 'Số 2 đường Ngô Đức Kế, P. Sài Gòn,', 'Tp. Hồ Chí Minh, Việt Nam', 'www.schindler.vn'])
+    assert.doesNotMatch(B.apply(`<w:ftr><w:p><w:r><w:t>${l}</w:t></w:r></w:p></w:ftr>`), /404040/, l);
+});
