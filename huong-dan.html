@@ -246,6 +246,7 @@
             <li><a href="#ql-lichtrinh">Lịch trình dự án</a></li>
             <li><a href="#ql-thucte">Thực tế &amp; bám kế hoạch</a></li>
             <li><a href="#ql-phantich">Phân tích (nguồn lực, cảnh báo, PPC, báo cáo tuần)</a></li>
+            <li><a href="#ql-rfq">Subcon RFQ (yêu cầu báo giá nhà thầu phụ)</a></li>
             <li><a href="#ql-tiendo">Bảng tiến độ thi công</a></li>
           </ol></li>
         <li class="grp"><a href="#quantri"><span class="sw" style="--c: var(--c-admin)"></span>5. Quản trị viên</a></li>
@@ -700,6 +701,20 @@
       <li><b>Báo cáo tuần</b> — dự án trễ, mốc tuần này + tuần sau, mốc quá hạn, nguồn lực, cảnh báo, lý do trễ, subcon. Bấm <span class="btnlike">🖨 In / Lưu PDF</span> để gửi.</li>
     </ul>
     <figure class="shot"><img src="docs/huong-dan/pp-ins-look.jpg" alt="Kế hoạch 3 tuần và PPC" loading="lazy" width="1366" height="1082"><figcaption>Kế hoạch 3 tuần tới, cam kết tuần và PPC</figcaption></figure>
+
+    <h3 id="ql-rfq">4.4c. Subcon RFQ — yêu cầu báo giá lắp đặt gửi nhà thầu phụ</h3>
+    <p>Tab <b>Subcon RFQ</b> của Quản lý dự án lập bộ yêu cầu báo giá theo mẫu <i>RFQ Submission Template</i> và bảng <i>Cost allocation</i>, lấy sẵn dữ liệu dự án.</p>
+    <figure class="shot"><img src="docs/huong-dan/pp-rfq.jpg" alt="Subcon RFQ" loading="lazy" width="1440" height="1040"><figcaption>Subcon RFQ (dữ liệu mẫu)</figcaption></figure>
+    <ol>
+      <li>Bấm <span class="btnlike pri">＋ Tạo RFQ</span> → chọn dự án trong Lịch trình hoặc tìm trong dữ liệu dự án chung (Project Number / WBS). App lấy danh sách thang từ các WBS cùng Project Number (dòng sản phẩm, tải trọng, điểm dừng, hành trình), <b>gộp thang cùng thông số</b> (VD <i>P1-P2</i>, số lượng 2); tên công trình, địa chỉ, giám sát, công ty subcon lấy từ Lịch trình.</li>
+      <li><b>Thông tin gửi nhà thầu</b>: nhà thầu phụ, số báo giá, số HĐ khung, thời gian thi công, hạn gửi báo giá, QLDA / giám sát và số điện thoại, danh sách WBS (sales document).</li>
+      <li><b>Bảng A — thang</b>: sửa biện pháp lắp đặt (INEX, giàn giáo, không giàn giáo…), số tầng không dừng, HQ, số phía cửa, số lỗ mở cửa, ghi chú hố / đà / phòng máy. Cột đỏ <b>nội bộ</b>: đơn giá ước tính <b>SED (SHAPE)</b> và <b>đề xuất NI</b> theo điểm dừng (thang cuốn: theo thang), mã chi phí (mặc định 41210110).</li>
+      <li><b>Bảng B</b> vật tư phát sinh (NTP báo giá), <b>Bảng C</b> chi phí công tác tỉnh; mục <b>5. Nội bộ</b>: tổng SED / NI, chênh lệch, dòng phát sinh (Variant, mã 41210960) và chi phí khác.</li>
+      <li><b>Phạm vi công việc</b> (36 mục) và <b>dụng cụ lắp đặt</b> (14 mục): mặc định theo mẫu chuẩn, đổi bên chịu trách nhiệm / bên cung cấp theo dự án.</li>
+      <li><span class="btnlike">⬇ Xuất RFQ gửi nhà thầu</span>: file Excel 4 sheet — <i>Proposal Pricing</i> (ô vàng NTP nhập, có sẵn công thức thành tiền, tổng A + B + C, VAT), <i>Scope of Work</i>, <i>Material list Pricing</i>, <i>Installation Tool</i>. <b>Không có giá nội bộ.</b> <span class="btnlike">⬇ Cost allocation</span>: file nội bộ có giá SED / NI và mã chi phí.</li>
+      <li><b>Nhân bản</b> để gửi cùng RFQ cho nhà thầu khác. Khi nhận báo giá: mục <b>7. Báo giá nhận về &amp; so sánh</b> — nhập đơn giá từng nhà thầu → thành tiền, tổng chưa VAT, % so với NI và SED; nhà thầu rẻ nhất được tô xanh.</li>
+    </ol>
+    <p>RFQ lưu cùng kho dữ liệu chung của Quản lý dự án (Quản lý dự án / Site Sup cùng xem, sửa).</p>
 
     <h3 id="ql-tiendo">4.5. Bảng tiến độ thi công</h3>
     <figure class="shot"><img src="docs/huong-dan/hs-schedule.jpg" alt="Lập bảng tiến độ" loading="lazy" width="1280" height="860"><figcaption>Hồ sơ chất lượng → <b>Lập bảng tiến độ thi công</b></figcaption></figure>
