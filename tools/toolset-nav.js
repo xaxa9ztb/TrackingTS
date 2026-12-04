@@ -54,9 +54,9 @@
     '.tsn-bar .tsn-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none}' +
     '.tsn-bar .tsn-name{flex:0 1 auto}' +
     '.tsn-bar .tsn-user{color:var(--ni-bar-ink,#e6ebf2);max-width:220px}' +
-    '.tsn-bar a.tsn-help,.tsn-bar button.tsn-out{flex:none;display:inline-flex;align-items:center;min-height:32px;color:var(--ni-bar-ink,#e6ebf2);' +
+    '.tsn-bar a.tsn-help,.tsn-bar a.tsn-cad,.tsn-bar button.tsn-out{flex:none;display:inline-flex;align-items:center;min-height:32px;color:var(--ni-bar-ink,#e6ebf2);' +
     'background:transparent;text-decoration:none;border:1px solid var(--ni-bar-line,#34445c);border-radius:6px;padding:0 12px;font:inherit;cursor:pointer}' +
-    '.tsn-bar a.tsn-help:hover,.tsn-bar a.tsn-help:focus-visible,.tsn-bar button.tsn-out:hover,.tsn-bar button.tsn-out:focus-visible{background:var(--ni-bar-hover,#1b2a40);outline:none}' +
+    '.tsn-bar a.tsn-help:hover,.tsn-bar a.tsn-help:focus-visible,.tsn-bar a.tsn-cad:hover,.tsn-bar a.tsn-cad:focus-visible,.tsn-bar button.tsn-out:hover,.tsn-bar button.tsn-out:focus-visible{background:var(--ni-bar-hover,#1b2a40);outline:none}' +
     '.tsn-bar .tsn-off{flex:none;font-size:12px;font-weight:600;color:#fde68a;background:#3f2d0a;border-radius:999px;padding:2px 9px}' +
     '@media (max-width:560px){.tsn-bar{gap:8px}.tsn-bar .tsn-user,.tsn-bar .tsn-home-t{display:none}.tsn-bar .tsn-sep{display:none}}' +
     '@media print{.tsn-bar{display:none!important}}';
@@ -98,6 +98,15 @@
   window.addEventListener('offline', syncNet);
   syncNet();
   right.appendChild(off);
+  // Vẽ CAD: bản web CADVie (github.com/xaxa9ztb/cadCarfVi) — chỉ là đường link, không cần đăng nhập, không lưu dữ liệu
+  var cad = document.createElement('a');
+  cad.className = 'tsn-cad';
+  cad.href = 'https://xaxa9ztb.github.io/cadCarfVi/';
+  cad.target = '_blank';
+  cad.rel = 'noopener';
+  cad.title = 'Vẽ CAD trên trình duyệt (mở tab mới)';
+  cad.textContent = '📐 Vẽ CAD';
+  right.appendChild(cad);
   var hl = document.createElement('a');
   hl.className = 'tsn-help';
   hl.href = help;
