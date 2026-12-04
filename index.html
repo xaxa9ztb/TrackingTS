@@ -71,8 +71,7 @@
     border: 1px solid var(--ni-bar-line); border-radius: 6px; min-height: 32px; padding: 0 12px; white-space: nowrap; }
   .cad-top:hover, .cad-top:focus-visible { background: var(--ni-bar-hover); outline: none; }
   .cad-top + .help-top { margin-left: 0; }
-  .cad-card { border-left-color: #0e7490; }
-  .cad-card .hc-go { color: #0e7490; }
+  .intro-app { text-decoration: none; }
   .help-card { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; padding: 14px 18px; border-radius: 12px; text-decoration: none; color: inherit;
     background: var(--ni-surface); border: 1px solid var(--ni-line); border-left: 4px solid var(--ni-action); }
   .help-card:hover, .help-card:focus-visible { border-color: var(--ni-action); outline: none; box-shadow: 0 0 0 3px var(--ni-focus); }
@@ -317,11 +316,6 @@
       <p>Đăng nhập một lần, sau đó chọn chức năng phù hợp với công việc của bạn.</p>
       <p class="intro-apps-label" id="introLabel">Các chức năng — chọn một chức năng rồi đăng nhập để mở ngay:</p>
       <ul class="intro-apps" id="introList" aria-labelledby="introLabel"></ul>
-      <a class="help-card cad-card" href="https://xaxa9ztb.github.io/cadCarfVi/" target="_blank" rel="noopener">
-        <span class="hc-ico" aria-hidden="true">📐</span>
-        <span class="hc-text"><strong>Vẽ CAD</strong><span class="hc-sub">Vẽ và xem bản vẽ CAD (DWG / DXF) ngay trên trình duyệt — <b>không cần đăng nhập</b>, không lưu dữ liệu lên hệ thống.</span></span>
-        <span class="hc-go" aria-hidden="true">Mở Vẽ CAD ↗</span>
-      </a>
       <a class="help-card" href="huong-dan.html">
         <span class="hc-ico" aria-hidden="true">📖</span>
         <span class="hc-text"><strong>Lần đầu sử dụng?</strong><span class="hc-sub">Xem hướng dẫn từng bước có hình minh họa — cách đăng nhập, chấm công, duyệt bảng công.</span></span>
@@ -407,11 +401,6 @@
     <span class="hc-text"><strong>Hướng dẫn sử dụng</strong><span class="hc-sub" id="helpCardSub">Từng bước, có hình minh họa cho Fitter, Giám sát (Site Sup) và Quản lý dự án.</span></span>
     <span class="hc-go" aria-hidden="true">Mở hướng dẫn →</span>
   </a>
-  <a class="help-card cad-card" href="https://xaxa9ztb.github.io/cadCarfVi/" target="_blank" rel="noopener">
-    <span class="hc-ico" aria-hidden="true">📐</span>
-    <span class="hc-text"><strong>Vẽ CAD</strong><span class="hc-sub">Vẽ và xem bản vẽ CAD (DWG / DXF) ngay trên trình duyệt, mở ở tab mới. Không lưu dữ liệu lên hệ thống.</span></span>
-    <span class="hc-go" aria-hidden="true">Mở Vẽ CAD ↗</span>
-  </a>
   <div class="note note-warn" id="deniedNote" role="status" hidden></div>
 
   <section class="sync" id="syncCard" aria-labelledby="syncTitle">
@@ -490,6 +479,7 @@
   const params = new URLSearchParams(location.search);
 
   const ICONS = {
+    cad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4"/><path d="M4 20h16M4 20V4"/><path d="M8 20a4 4 0 0 0-4-4" opacity=".7"/><circle cx="20" cy="4" r="1.6"/><path d="M12 20v-2M16 20v-2M4 12h2M4 8h2" opacity=".6"/></svg>',
     tracking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
     timesheet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 15l2.3 2.3L15.5 13"/></svg>',
     tiendotm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5V4"/><path d="M9 12.5l2 2 4-4"/><path d="M9 17.5h6" opacity=".5"/></svg>',
@@ -507,7 +497,7 @@
     materials: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v2"/><path d="M3 13h18M10.5 13v2h3v-2"/></svg>',
   };
   // màu biểu tượng từng chức năng (biểu tượng trắng trên nền màu, tương phản ≥ 3:1)
-  const COLORS = { tracking: '#2563eb', timesheet: '#059669', tiendotm: '#7c3aed', projectplan: '#ea580c', approvals: '#0891b2', tsadmin: '#4f46e5', tsupload: '#0d9488', leave: '#e11d48', handover: '#0d9488', ffplus: '#db2777', materials: '#b45309', bracket: '#4d7c0f', incentive: '#a16207', mybonus: '#a16207', admin: '#334155' };
+  const COLORS = { cad: '#0e7490', tracking: '#2563eb', timesheet: '#059669', tiendotm: '#7c3aed', projectplan: '#ea580c', approvals: '#0891b2', tsadmin: '#4f46e5', tsupload: '#0d9488', leave: '#e11d48', handover: '#0d9488', ffplus: '#db2777', materials: '#b45309', bracket: '#4d7c0f', incentive: '#a16207', mybonus: '#a16207', admin: '#334155' };
   const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="11" width="15" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>';
 
   // Nội dung hiển thị của từng chức năng (tên / đường dẫn / quyền nằm ở Session.TOOLS)
@@ -582,6 +572,11 @@
     { title: 'Quản trị', ids: ['admin', ...(Session.SERVER ? ['incentive'] : [])], adminOnly: true },   // chỉ hiện với quản trị viên
   ];
   const ORDER = GROUPS.filter(g => !g.adminOnly).flatMap(g => g.ids);
+  // Vẽ CAD: chức năng chính nhưng chỉ là đường link tới bản web CADVie (repo xaxa9ztb/cadCarfVi) —
+  // không cần đăng nhập, không lưu dữ liệu; mở tab mới
+  const CAD = { url: 'https://xaxa9ztb.github.io/cadCarfVi/', name: 'Vẽ CAD', desc: 'Vẽ và xem bản vẽ CAD (DWG / DXF) ngay trên trình duyệt, không cần đăng nhập',
+    full: 'Mở CADVie — phần mềm vẽ CAD bản web — ở tab mới. Không cần đăng nhập, không lưu dữ liệu lên hệ thống.' };
+  const cadIcon = () => `<span class="app-icon" style="--c:${COLORS.cad}" aria-hidden="true">${ICONS.cad}</span>`;
 
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // chữ cái đầu của TÊN (từ cuối), bỏ phần trong ngoặc — "Quản trị viên (Demo)" → "V", không phải "("
@@ -679,7 +674,7 @@
     }
     const next = params.get('next');
     // các chức năng dạng biểu tượng: bấm chọn → đăng nhập xong mở thẳng chức năng đó
-    $('introList').innerHTML = ORDER.map(id => {
+    $('introList').innerHTML = `<li><a class="intro-app" href="${CAD.url}" target="_blank" rel="noopener" title="${esc(CAD.full)}">${cadIcon()}<b>${CAD.name}</b><small>Không cần đăng nhập</small></a></li>` + ORDER.map(id => {
       const t = Session.TOOLS[id], c = CARDS[id];
       const who = t.rolesLabel ? `<small>${esc(t.rolesLabel.replace('Quản lý dự án', 'QLDA').replace(' và ', ' · '))}</small>` : '<small>Mọi nhân viên</small>';
       const icon = `<span class="app-icon" style="--c:${COLORS[id]}" aria-hidden="true">${ICONS[id]}</span>`;
@@ -725,7 +720,8 @@
       const label = Session.TOOLS[g.ids[0]].rolesLabel;
       const sameRoles = label && g.ids.every(id => Session.TOOLS[id].rolesLabel === label);
       const head = `<div class="group-head"><h2>${esc(g.title)}</h2>${sameRoles && allowed.length ? `<span class="tag">Dành cho ${esc(label)}</span>` : ''}</div>`;
-      const cards = allowed.length ? `<ul class="tools">${allowed.map(id => card(id, sameRoles)).join('')}</ul>` : '';
+      const cadCard = g === GROUPS[0] ? `<li><a class="tool" href="${CAD.url}" target="_blank" rel="noopener" title="${esc(CAD.full)}">${cadIcon()}<h3>${CAD.name}</h3><p>${esc(CAD.desc)}</p></a></li>` : '';
+      const cards = allowed.length || cadCard ? `<ul class="tools">${cadCard}${allowed.map(id => card(id, sameRoles)).join('')}</ul>` : '';
       return `<section class="group" aria-label="${esc(g.title)}">${head}${cards}${locked.length ? lockedPanel(locked) : ''}</section>`;
     }).join('');
     loadApprovalBadge();
