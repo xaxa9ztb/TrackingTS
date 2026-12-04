@@ -456,7 +456,7 @@
 <footer>
   <div class="wrap">
     <span>Mỗi chức năng lưu dữ liệu riêng. Dữ liệu Timesheet cá nhân chỉ nằm trên trình duyệt của bạn.</span>
-    <span><a href="huong-dan.html"><strong>📖 Hướng dẫn sử dụng</strong></a> · <a href="huong-dan-timesheet.html">Timesheet (training)</a> · <a href="docs/Training-Timesheet-Fitter-GiamSat.pptx" download>Slide training Timesheet</a> · <a href="huong-dan-ho-so-du-an.html">Hồ sơ Dự án</a> (<a href="docs/Huong-dan-Ho-so-Du-an.pdf" target="_blank" rel="noopener">PDF</a> · <a href="docs/Training-Ho-so-Du-an.pptx" download>slide</a>) · <a href="docs/Huong-dan-su-dung-nguoi-dung.pdf" target="_blank" rel="noopener">Thống kê giờ công (PDF)</a></span>
+    <span><a href="huong-dan.html"><strong>📖 Hướng dẫn sử dụng</strong></a> · <a href="huong-dan-timesheet.html">Timesheet (training)</a> · <a href="docs/Training-Timesheet-Fitter-GiamSat.pptx" download>Slide training Timesheet</a> · <a href="huong-dan-ho-so-du-an.html">Hồ sơ Dự án</a> (<a href="docs/Huong-dan-Ho-so-Du-an.pdf" target="_blank" rel="noopener">PDF</a> · <a href="docs/Training-Ho-so-Du-an.pptx" download>slide</a>) · <a href="docs/Huong-dan-su-dung-nguoi-dung.pdf" target="_blank" rel="noopener">Hướng dẫn sử dụng (PDF)</a></span>
     <button type="button" class="demo-link" id="btnDemo" hidden>🧪 Chạy thử (Demo)</button>
   </div>
 </footer>
@@ -501,15 +501,15 @@
     },
     timesheet: {
       desc: 'Chấm công hằng ngày, tự tính giờ thường & OT, xuất bảng công',
-      full: 'Chấm công hằng ngày, tự tính giờ thường và tăng ca theo Luật Lao động, xuất bảng công Excel, báo cáo và gửi mail cho giám sát. Lưu trên máy của bạn.',
+      full: 'Chấm công hằng ngày, tự tính giờ thường và tăng ca theo Luật Lao động, tự chấm ngày nghỉ lễ, xuất bảng công Excel, báo cáo và gửi mail cho giám sát, nộp bảng công để duyệt. Lưu trên máy chủ; mất sóng vẫn chấm được, có mạng lại tự gửi.',
     },
     tiendotm: {
       desc: 'Tiến độ & nghiệm thu, công văn – biên bản, hồ sơ pháp lý, bìa & trang ký bản vẽ',
-      full: 'Hồ sơ của từng dự án: bảng tiến độ, bộ hồ sơ chất lượng (nghiệm thu), nhật ký thi công; công văn và biên bản cùng một khuôn của nhà thầu; bộ hồ sơ pháp lý; bìa và trang ký duyệt bản vẽ (PDF A3). Thông tin đã nhập được lưu theo dự án để lần sau mở lại.',
+      full: 'Hồ sơ của từng dự án: bảng tiến độ (Gantt), bộ hồ sơ chất lượng (nghiệm thu), nhật ký thi công; công văn, biên bản, RFA / RFI, báo giá phát sinh cùng một khuôn của nhà thầu, xem trước và sửa tay trước khi xuất, tiếng Việt hoặc song ngữ Việt – Anh; bộ hồ sơ pháp lý; bìa và trang ký duyệt bản vẽ (PDF A3). Thông tin đã nhập được lưu theo dự án trên máy chủ.',
     },
     bracket: {
       desc: 'Đo SF2 / SG từng vị trí, tự so dung sai Z & Omega Bracket, đề xuất xử lý, xuất Excel',
-      full: 'Phiếu khảo sát bracket hố thang trước khi đặt hàng: nhập SF2 (Z Bracket) và SG (Omega Bracket) đo thực tế tại từng vị trí, app tự so với dung sai bracket đã đặt, đề xuất đệm bản mã / đục tỉa / đổi bracket / chỉnh sửa hố thang và xuất phiếu Excel. Lưu trên máy của bạn.',
+      full: 'Phiếu khảo sát bracket hố thang trước khi đặt hàng: nhập SF2 (Z Bracket) và SG (Omega Bracket) đo thực tế tại từng vị trí, app tự so với dung sai bracket đã đặt, đề xuất đệm bản mã / đục tỉa / đổi bracket / chỉnh sửa hố thang, xuất báo cáo PDF / phiếu Excel; tra nhanh dung sai và ID đặt hàng. Phiếu lưu trên hệ thống, mọi người cùng xem.',
     },
     // ---- đang phát triển: `scope` hiện trong hộp thông báo khi bấm vào ----
     handover: {
@@ -521,8 +521,8 @@
       scope: ['Tổng hợp tài liệu FF+ theo từng dự án', 'Công cụ kiểm tra hồ sơ đủ / thiếu', 'Cảnh báo tài liệu còn thiếu trước khi nộp'],
     },
     projectplan: {
-      desc: 'Điều phối fitter & lịch trình hàng về, nhận hố, bàn giao',
-      full: 'Điều phối fitter theo ngày và lịch trình các dự án: hàng về, bàn giao hố, nhận hố, lắp đặt, bàn giao. Nhập / xuất Excel theo mẫu đang dùng. Dữ liệu dùng chung cho cả đội, lưu trên máy chủ.',
+      desc: 'Điều phối fitter, lịch trình dự án, phân tích & Subcon RFQ',
+      full: 'Điều phối fitter theo ngày và lịch trình các dự án: hàng về, bàn giao hố, nhận hố, lắp đặt, bàn giao; lọc theo mốc và khoảng thời gian, xuất Excel đúng bảng đang xem; baseline và sai lệch; so kế hoạch với chấm công; phân tích nguồn lực, báo cáo tuần; Subcon RFQ. Dữ liệu dùng chung cho cả đội, lưu trên máy chủ.',
     },
     leave: {
       desc: 'Xin nghỉ phép / nghỉ ốm; quản lý trực tiếp duyệt, tự ghi vào Timesheet',
