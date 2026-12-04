@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi" class="ni" data-app="tscheck">
+<head>
+<!-- Link cũ (GitHub Pages) đã ngừng: chuyển sang bản chính trên Cloudflare, giữ nguyên trang đang mở -->
+<script>if(/\.github\.io$/i.test(location.hostname))location.replace('https://nihan-ts.pages.dev'+(location.pathname.replace(/^\/TrackingTS(?=\/|$)/i,'')||'/')+location.search+location.hash);</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Kiểm tra bảng công — Bộ công cụ dự án</title>
+<meta name="theme-color" content="#0f1b2d">
+<link rel="icon" type="image/png" href="../../icons/favicon-64.png">
+<link rel="stylesheet" href="../../css/ni.css?v=4">
+<link rel="stylesheet" href="../accounts/style.css?v=8">
+<link rel="stylesheet" href="../approvals/style.css?v=9">
+<link rel="stylesheet" href="../tsadmin/style.css?v=9">
+<link rel="stylesheet" href="../tsupload/style.css?v=10">
+<link rel="stylesheet" href="style.css?v=1">
+<!-- Trang công khai: KHÔNG gọi Session.guard (không cần đăng nhập), KHÔNG gọi API — file chỉ đọc trên trình duyệt -->
+</head>
+<body>
+<script src="../toolset-nav.js?v=39" data-app="tscheck" data-tool="Kiểm tra bảng công" data-help="huong-dan-timesheet.html#nhap"></script>
+
+<header class="ac-top">
+  <div class="ac-wrap">
+    <h1>Kiểm tra bảng công <span class="ac-badge">Không cần đăng nhập</span></h1>
+    <p class="ac-sub">Tải file Excel bảng chấm công (mẫu Schindler) lên để kiểm tra định dạng và quy tắc trước khi nộp — có gợi ý sửa và tải về file đã chuẩn hoá.</p>
+    <p class="ck-privacy">🔒 File chỉ được đọc ngay trên trình duyệt của bạn. Hệ thống <b>không lưu</b> và <b>không gửi</b> file hay dữ liệu chấm công đi đâu; đóng trang là mất.</p>
+    <details class="ni-howto"><summary>Kiểm tra những gì?</summary><div>
+      <b>Định dạng:</b> đúng mẫu bảng chấm công 2026 (cột "Số giờ trực Standby"; file mẫu cũ vẫn đọc được và được chuyển sang mẫu mới), họ tên ô E3, mã nhân viên ô E4, tháng ở ô MONTH, các dòng từ dòng 10, ngày đọc được.<br>
+      <b>Quy định:</b> ngày nằm trong kỳ lương (16 tháng trước → 15 tháng này), có giờ vào / ra, giờ nghỉ hợp lý, mỗi dòng đúng một dấu "x" mã công việc, việc dự án có Work Number (WBS) và tên dự án thống nhất, nghỉ phép ghi PAID LEAVE / UNPAID LEAVE, không trùng giờ / trùng dòng, ca không quá 16 giờ.<br>
+      <b>Giờ công:</b> tính lại giờ thường và OT1–OT7 theo Bộ luật Lao động và lịch làm việc đã chọn (ngày lễ, Chủ nhật, ca đêm…) rồi so với số giờ ghi trong file.<br>
+      <b>Chưa kiểm tra được</b> (vì không đăng nhập): mã nhân viên có trong danh sách nhân viên hay không, WBS có trong danh sách dự án hay không — phần này được kiểm tra khi giám sát / Admin nhập bảng công vào hệ thống.</div></details>
+  </div>
+</header>
+
+<main class="ac-wrap">
+  <section class="ac-card" id="secPick">
+    <h2>1. Chọn file Excel</h2>
+    <p class="ac-note">Mỗi file = bảng chấm công của <b>một nhân viên</b> (.xlsx, sheet <i>New TS</i>). Chọn được nhiều file một lúc.</p>
+    <label class="ck-drop" id="drop"><input type="file" id="fFiles" accept=".xlsx" multiple><span>📂 Chọn file hoặc kéo thả file vào đây</span></label>
+    <span id="pickMsg" class="ac-note"></span>
+  </section>
+
+  <div id="cards"></div>
+</main>
+
+<div class="ac-toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="../timesheet/labor.js?v=40"></script>
+<script src="../timesheet/tsexcel.js?v=6"></script>
+<script src="check.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

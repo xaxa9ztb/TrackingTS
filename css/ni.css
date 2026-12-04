@@ -61,6 +61,7 @@
 [data-app=approvals] { --ni-app: #0891b2; }
 [data-app=tsadmin] { --ni-app: #4f46e5; }
 [data-app=tsupload] { --ni-app: #0d9488; }
+[data-app=tscheck] { --ni-app: #0369a1; }
 [data-app=leave] { --ni-app: #e11d48; }
 [data-app=admin], [data-app=accounts] { --ni-app: #334155; }
 [data-app=swat] { --ni-app: #b45309; }

@@ -218,6 +218,7 @@
   .intro-app .app-icon svg { width: 26px; height: 26px; }
   .intro-app b { font-size: 12.5px; line-height: 1.3; font-weight: 600; }
   .intro-app small { font-size: 10.5px; color: var(--muted); }
+  a.intro-app { text-decoration: none; color: inherit; }
   .intro-app.soon { cursor: default; border-style: dashed; background: #fcfcfd; }
   .intro-app.soon .app-icon { background: #e5e7eb; color: #6b7280; box-shadow: none; }
 
@@ -565,6 +566,14 @@
   ];
   const ORDER = GROUPS.filter(g => !g.adminOnly).flatMap(g => g.ids);
 
+  // Kiểm tra bảng công: trang công khai (tools/tscheck/) — không cần đăng nhập, file chỉ đọc trên trình duyệt, hệ thống không lưu gì
+  const TSCHECK = { url: 'tools/tscheck/', name: 'Kiểm tra bảng công', color: '#0369a1',
+    desc: 'Tải file Excel bảng chấm công lên để kiểm tra định dạng, quy tắc và nhận gợi ý sửa — không cần đăng nhập, không lưu dữ liệu',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v5h5"/><path d="M19 8l-5-5"/><path d="M8.5 12h6M8.5 16h3"/><circle cx="17" cy="17" r="3"/><path d="M19.2 19.2L21 21"/></svg>' };
+  const tsCheckIcon = () => `<span class="app-icon" style="--c:${TSCHECK.color}" aria-hidden="true">${TSCHECK.icon}</span>`;
+  const tsCheckTile = () => `<li><a class="intro-app" href="${TSCHECK.url}" title="${esc(TSCHECK.desc)}">${tsCheckIcon()}<b>${TSCHECK.name}</b><small>Không cần đăng nhập</small></a></li>`;
+  const tsCheckCard = () => `<li><a class="tool" href="${TSCHECK.url}" title="${esc(TSCHECK.desc)}">${tsCheckIcon()}<h3>${TSCHECK.name}</h3><p>${esc(TSCHECK.desc)}</p></a></li>`;
+
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // chữ cái đầu của TÊN (từ cuối), bỏ phần trong ngoặc — "Quản trị viên (Demo)" → "V", không phải "("
   const initial = (name) => { const w = String(name || '').replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).pop() || '?'; return w.charAt(0).toUpperCase(); };
@@ -669,6 +678,7 @@
         ? `<li><button type="button" class="intro-app" data-tool="${id}" aria-pressed="${next === id}" title="${esc(c.full || c.desc)}">${icon}<b>${esc(t.name)}</b>${who}</button></li>`
         : `<li><div class="intro-app soon" data-tool="${id}" title="${esc(c.desc)}">${icon}<b>${esc(t.name)}</b><small>Đang phát triển</small></div></li>`;
     }).join('');
+    $('introList').insertAdjacentHTML('afterbegin', tsCheckTile());
     if (Session.ready(next)) {
       $('nextNote').textContent = `Vui lòng đăng nhập để mở “${Session.TOOLS[next].name}”.`;
       $('nextNote').hidden = false;
@@ -710,6 +720,7 @@
       const cards = allowed.length ? `<ul class="tools">${allowed.map(id => card(id, sameRoles)).join('')}</ul>` : '';
       return `<section class="group" aria-label="${esc(g.title)}">${head}${cards}${locked.length ? lockedPanel(locked) : ''}</section>`;
     }).join('');
+    const firstTools = $('toolList').querySelector('ul.tools'); if (firstTools) firstTools.insertAdjacentHTML('afterbegin', tsCheckCard());
     loadApprovalBadge();
   }
 
