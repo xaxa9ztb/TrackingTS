@@ -192,17 +192,17 @@
       </a>
       <a class="role" href="#giamsat" style="--c: var(--c-sup)">
         <b><span class="ic" aria-hidden="true">🦺</span>Giám sát (Site Sup)</b>
-        <ul><li>Duyệt / trả lại bảng công của fitter</li><li>Lập hồ sơ chất lượng, biên bản</li><li>Xem lịch trình dự án của mình</li></ul>
+        <ul><li>Duyệt / trả lại bảng công của fitter</li><li>Hồ sơ Dự án: công văn, biên bản, nghiệm thu</li><li>Xem lịch trình dự án của mình</li></ul>
         <span class="go">Xem hướng dẫn Giám sát →</span>
       </a>
       <a class="role" href="#quanly" style="--c: var(--c-pm)">
         <b><span class="ic" aria-hidden="true">📋</span>Quản lý dự án</b>
-        <ul><li>Duyệt bảng công cấp 2</li><li>Điều phối fitter (kéo thả)</li><li>So kế hoạch với chấm công thực tế</li></ul>
+        <ul><li>Duyệt bảng công cấp 2</li><li>Điều phối fitter, lịch trình dự án (xuất Excel)</li><li>Phân tích, báo cáo tuần, Subcon RFQ</li></ul>
         <span class="go">Xem hướng dẫn Quản lý →</span>
       </a>
       <a class="role" href="#quantri" style="--c: var(--c-admin)">
         <b><span class="ic" aria-hidden="true">🛡️</span>Quản trị viên</b>
-        <ul><li>Nhân viên, dự án, tài khoản</li><li>Nạp bảng công Excel hằng tháng</li><li>Phân quyền, gắn email</li></ul>
+        <ul><li>Nhân viên, dự án, tài khoản, phân quyền</li><li>Nạp bảng công Excel hằng tháng</li><li>Sao lưu dữ liệu, Incentive</li></ul>
         <span class="go">Xem hướng dẫn Quản trị →</span>
       </a>
     </div>
@@ -229,14 +229,14 @@
             <li><a href="#ts-baocao">Báo cáo ngày, gửi mail</a></li>
             <li><a href="#ts-nop">Nộp bảng công</a></li>
             <li><a href="#ts-tralai">Khi bị trả lại</a></li>
-            <li><a href="#ts-ot">Nhiều ngày, OT, nghỉ phép</a></li>
+            <li><a href="#ts-ot">Nhiều ngày, OT, nghỉ phép, ngày lễ</a></li>
           </ol></li>
         <li class="grp"><a href="#giamsat"><span class="sw" style="--c: var(--c-sup)"></span>3. Giám sát (Site Sup)</a>
           <ol>
             <li><a href="#gs-trangchu">Trang chủ giám sát</a></li>
             <li><a href="#gs-duyet">Duyệt bảng công</a></li>
             <li><a href="#gs-lichtrinh">Lịch trình dự án</a></li>
-            <li><a href="#gs-hoso">Hồ sơ chất lượng</a></li>
+            <li><a href="#gs-hoso">Hồ sơ Dự án</a></li>
             <li><a href="#gs-thongke">Thống kê giờ công</a></li>
           </ol></li>
         <li class="grp"><a href="#quanly"><span class="sw" style="--c: var(--c-pm)"></span>4. Quản lý dự án</a>
@@ -247,9 +247,18 @@
             <li><a href="#ql-thucte">Thực tế &amp; bám kế hoạch</a></li>
             <li><a href="#ql-phantich">Phân tích (nguồn lực, cảnh báo, PPC, báo cáo tuần)</a></li>
             <li><a href="#ql-rfq">Subcon RFQ (yêu cầu báo giá nhà thầu phụ)</a></li>
-            <li><a href="#ql-tiendo">Bảng tiến độ thi công</a></li>
+            <li><a href="#ql-tiendo">Bảng tiến độ thi công (Hồ sơ Dự án)</a></li>
           </ol></li>
-        <li class="grp"><a href="#quantri"><span class="sw" style="--c: var(--c-admin)"></span>5. Quản trị viên</a></li>
+        <li class="grp"><a href="#quantri"><span class="sw" style="--c: var(--c-admin)"></span>5. Quản trị viên</a>
+          <ol>
+            <li><a href="#ad-dangky">Duyệt đăng ký tài khoản</a></li>
+            <li><a href="#ad-moi">Admin dự án, xử lý cuối, xuất HR</a></li>
+            <li><a href="#ad-nap">Nạp bảng công Excel</a></li>
+            <li><a href="#ad-taikhoan">Tài khoản &amp; phân quyền</a></li>
+            <li><a href="#ad-saoluu">Sao lưu &amp; khôi phục</a></li>
+          </ol></li>
+        <li class="grp"><a href="#incentive"><span class="sw" style="--c: #a16207"></span>Incentive — Thưởng lắp đặt (Admin)</a></li>
+        <li class="grp"><a href="#thuong"><span class="sw" style="--c: #a16207"></span>Thưởng của tôi</a></li>
         <li class="grp"><a href="#bracket"><span class="sw" style="--c: #4d7c0f"></span>Khảo sát Bracket hố thang</a></li>
         <li class="grp"><a href="#hoidap"><span class="sw" style="--c: #9ca3af"></span>6. Hỏi đáp &amp; sự cố</a></li>
       </ol>
@@ -296,12 +305,13 @@
         </ol>
         <table class="tbl">
           <tr><th>Vai trò</th><th>Chức năng dùng được</th></tr>
-          <tr><td>Fitter / Nhân viên</td><td>Timesheet cá nhân, Thống kê giờ công</td></tr>
-          <tr><td>Giám sát (Site Sup)</td><td>+ Duyệt bảng công, Hồ sơ chất lượng, Quản lý dự án</td></tr>
-          <tr><td>Quản lý dự án</td><td>+ Duyệt bảng công (cấp 2), Quản lý dự án đầy đủ</td></tr>
-          <tr><td>Quản trị viên</td><td>Tất cả + mục <b>Quản trị</b></td></tr>
+          <tr><td>Mọi nhân viên (Fitter…)</td><td>Thống kê giờ công dự án, Timesheet cá nhân, Nghỉ phép / ốm, Thưởng của tôi, Khảo sát Bracket hố thang</td></tr>
+          <tr><td>Giám sát (Site Sup)</td><td>+ Hồ sơ Dự án, Quản lý dự án, Duyệt bảng công (cấp 1), Nhập bảng công từ Excel</td></tr>
+          <tr><td>Quản lý dự án</td><td>Như Site Sup; duyệt bảng công <b>cấp 2</b></td></tr>
+          <tr><td>Admin dự án</td><td>+ Duyệt (xử lý cuối), Nhập bảng công từ Excel, <b>Quản lý bảng công</b> (xem / sửa mọi bảng công, xuất HR)</td></tr>
+          <tr><td>Quản trị viên</td><td>Tất cả + nhóm <b>Quản trị</b> (Quản trị, Incentive — Thưởng lắp đặt)</td></tr>
         </table>
-        <p>Vai trò được xác định theo <b>chức danh</b> trong dữ liệu nhân sự. Thấy sai chức năng → báo quản trị viên.</p>
+        <p>Vai trò được xác định theo <b>chức danh</b> trong dữ liệu nhân sự; quản trị viên chỉnh tay hoặc cho <b>kiêm nhiệm</b> nhiều vai trò (mục <a href="#ad-taikhoan">5.4</a>). Thấy sai chức năng → báo quản trị viên. Các thẻ ghi <i>Đang phát triển</i> (Hồ sơ bàn giao NI – EI, Hồ sơ FF+, Điều phối công cụ dụng cụ, vật tư) chưa dùng được.</p>
         <div class="note tip">📖 Cần xem lại tài liệu này? Bấm nút <b>Hướng dẫn sử dụng</b> ở thanh trên cùng trang chủ, hoặc nút <b>📖 Hướng dẫn</b> trên thanh đen của từng chức năng — mở thẳng phần dành cho chức năng đó.</div>
       </div>
     </div>
@@ -449,12 +459,13 @@
       <li><b>Lý do</b> của người duyệt hiện ngay bên cạnh — đọc kỹ để sửa đúng chỗ.</li>
       <li>Sửa các dòng cần sửa, rồi bấm <span class="btnlike pri">Nộp bảng công</span> lại.</li>
     </ol>
-      <h3 id="ts-ot">2.7. Chấm nhiều ngày, OT, nghỉ phép, thu nhập dự kiến</h3>
+      <h3 id="ts-ot">2.7. Chấm nhiều ngày, OT, nghỉ phép, ngày lễ, thu nhập dự kiến</h3>
     <ol class="steps">
       <li><b>Nhiều ngày liên tiếp:</b> trong cửa sổ Thêm chấm công, tick <b>Chấm nhiều ngày liên tiếp</b> rồi trên <b>lịch</b> chạm <b>ngày bắt đầu</b> và <b>ngày kết thúc</b> — app tạo mỗi ngày một dòng (có tuỳ chọn bỏ qua Chủ nhật, ngày lễ).</li>
       <li><b>Dự án chưa có trong danh sách:</b> tự gõ tên dự án / WBS được; app nhớ riêng cho bạn để chọn lại. Dự án / WBS ngoài danh sách chung do Admin dự án duyệt.</li>
       <li><b>OT:</b> dòng có tăng ca hiện huy hiệu chờ duyệt. OT chưa duyệt <b>không chặn nộp</b> bảng công, chỉ có email nhắc. Quên chấm công thì cuối ngày có email nhắc.</li>
       <li><b>Nghỉ phép / ốm:</b> xin ở trang <b>Nghỉ phép / ốm</b> (thẻ trên trang chủ). Hạn nộp: ốm trước 2 giờ; nghỉ 1 ngày trước 24 giờ; 1–3 ngày trước 3 ngày; dài hơn trước 1 tuần. Trên đơn chạm ngày bắt đầu rồi ngày kết thúc trên lịch. Quản lý trực tiếp duyệt, duyệt xong tự ghi vào bảng công.</li>
+      <li><b>Ngày nghỉ lễ tự chấm:</b> ngày lễ theo quy định Việt Nam (Tết Dương lịch, Tết Âm lịch, Giỗ Tổ, 30/4, 1/5, Quốc khánh, Ngày Văn hóa Việt Nam 24/11) và ngày nghỉ bù rơi vào ngày làm việc được app <b>tự thêm sẵn</b> một dòng <i>Nghỉ lễ</i> (mã <b>6010</b>, WBS <b>PAID LEAVE</b>, 8 giờ; sáng T7: 4 giờ). Đi làm ngày lễ thì sửa dòng đó thành công việc thực tế (giờ tự tính OT ngày lễ) hoặc xoá đi rồi chấm lại — app không tự thêm lại.</li>
       <li><b>Thu nhập dự kiến:</b> nhập lương cơ bản một lần; app cộng OT + phụ cấp xăng xe. Chỉ lưu trên máy của bạn, <b>không</b> gửi lên máy chủ hay email.</li>
     </ol>
     <p>Chi tiết có hình: <a href="huong-dan-timesheet.html#ot-nghi">Hướng dẫn Timesheet — mục 7</a>. Giám sát chỉ chấm OT (xin trước khi làm, gửi thẳng Quản lý dự án).</p>
@@ -511,70 +522,65 @@
     <p>Bấm tên dự án để mở chi tiết: ngày hàng về, giao hố, nhận hố, bàn giao, ghi chú. Chi tiết các thao tác xem mục <a href="#ql-lichtrinh">4.3</a>.</p>
 
     <h3 id="gs-hoso">3.4. Hồ sơ Dự án</h3>
-    <p class="note" style="margin-top:0">📖 Tài liệu chi tiết riêng cho chức năng này: <a href="huong-dan-ho-so-du-an.html"><b>Hướng dẫn sử dụng Hồ sơ Dự án</b></a> (công văn, hồ sơ pháp lý, bìa bản vẽ, lưu hồ sơ…).</p>
-    <p>Hồ sơ của từng dự án gồm 4 chức năng: <b>Tiến độ &amp; nghiệm thu</b> (bảng tiến độ, bộ hồ sơ chất lượng, nhật ký thi công), <b>Công văn, biên bản</b>, <b>Hồ sơ pháp lý</b> và <b>Bìa &amp; trang ký bản vẽ</b>. Mọi thông tin đã nhập được <b>lưu theo dự án</b> — lần sau mở lại không phải nhập lại.</p>
-    <h4>Danh sách hồ sơ dự án</h4>
-    <figure class="shot"><img src="docs/huong-dan/hs-list.jpg" alt="Danh sách hồ sơ dự án đã nhập" loading="lazy" width="1280" height="860"><figcaption>Bảng hồ sơ dự án đã nhập — tìm nhanh, mở lại để làm tiếp</figcaption></figure>
-    <ol class="legend">
-      <li>Mở chức năng → bảng <b>Hồ sơ dự án đã nhập</b> (tên, WBS, chủ đầu tư, hợp đồng, lần cập nhật, người cập nhật). Gõ vào ô tìm kiếm để lọc nhanh, bấm <span class="btnlike">Mở</span> để làm tiếp.</li>
-      <li><span class="btnlike">＋ Tạo hồ sơ dự án mới</span> → nhập hợp đồng như bước 1 bên dưới.</li>
-      <li>Thanh <b>Hồ sơ</b> ở đầu trang: <span class="btnlike">💾 Lưu</span> bất kỳ lúc nào; app cũng tự lưu mỗi 5 phút khi có thay đổi và sau mỗi lần xuất tài liệu. Thay đổi chưa lưu luôn được giữ nháp trên máy (mất mạng vẫn không mất).</li>
-      <li>File hợp đồng, bản vẽ PDF, file Word mẫu <b>không</b> tải lên máy chủ — chỉ lưu thông tin đã nhập và danh mục bản vẽ.</li>
-    </ol>
-    <h4>Bước 1 — Nhập hợp đồng</h4>
-    <figure class="shot"><img src="docs/huong-dan/hs-start.jpg" alt="Nhập hợp đồng" loading="lazy" width="1280" height="860"><figcaption>Màn hình đầu</figcaption></figure>
-    <ol class="legend">
-      <li><b>Chọn dự án từ danh sách chung</b> — gõ tên / WBS để điền sẵn tên dự án, chủ đầu tư, thiết bị.</li>
-      <li><b>Kéo thả file hợp đồng</b> (PDF, Word, Excel hoặc ảnh) — app tự đọc / quét để lấy số hợp đồng, ngày ký, các bên… (xử lý ngay trên máy, không gửi file đi đâu).</li>
-      <li>Hoặc <span class="btnlike">Bỏ qua — nhập tay</span>.</li>
-    </ol>
-    <h4>Bước 2 — Chọn chức năng</h4>
-    <figure class="shot"><img src="docs/huong-dan/hs-choose.jpg" alt="Chọn chức năng" loading="lazy" width="1280" height="860"><figcaption>4 chức năng dùng chung dữ liệu hợp đồng và thông tin dự án</figcaption></figure>
-    <ol class="legend">
-      <li><b>Tiến độ &amp; nghiệm thu</b> — <i>Lập bảng tiến độ thi công</i> (Gantt theo tuần, xuất Excel / PDF A3, xem mục <a href="#ql-tiendo">4.5</a>), <i>Hồ sơ chất lượng</i> (bộ hồ sơ nghiệm thu Word), <i>Nhật ký thi công</i>.</li>
-      <li><b>Công văn, biên bản</b> — 10 công văn (thông báo hàng về lần 1/lần 2, tồn tại giếng thang trước khi hàng về / trước kiểm định, mời kiểm định, thời hạn bảo hành – bảo trì, tính thời gian bảo hành, bảo quản tài sản khi tạm dừng, kết quả nghiệm thu, bàn giao thang máy) và các biên bản (cote cửa tầng, huấn luyện &amp; bàn giao chìa khoá, hàng về, bàn giao thang). Tất cả dùng chung một khuôn công văn của nhà thầu: logo, địa chỉ chân trang, khối Kính gửi – V/v – Tham chiếu hợp đồng, khối ký và nơi nhận.</li>
-      <li><b>Hồ sơ pháp lý</b> — nhập nhân sự công trường (BCH, PCCC) và máy móc → xuất .zip: bìa, danh mục, QĐ Ban chỉ huy, trách nhiệm quyền hạn, chữ ký mẫu, đội PCCC, sơ đồ tổ chức, danh sách máy móc. Kế hoạch an toàn: tải file Word mẫu lên để đổi tên công trình.</li>
-      <li><b>Bìa &amp; trang ký bản vẽ</b> — tải bản vẽ PDF → tự lập danh mục (số hiệu, tên, khổ giấy) → tải bìa + trang “Duyệt bản vẽ thi công” A3, hoặc bộ bản vẽ đã ghép sẵn bìa.</li>
-      <li>Mục <b>Thông tin dự án dùng chung</b> (cuối màn hình chọn chức năng): chủ đầu tư, Ban QLDA, TVGS, hợp đồng, người ký, người liên hệ — tự lấy từ hợp đồng, sửa được.</li>
-    </ol>
-    <figure class="shot"><img src="docs/huong-dan/hs-letters.jpg" alt="Công văn, biên bản" loading="lazy" width="1280" height="860"><figcaption>Công văn, biên bản — chọn mẫu bên trái, điền ô riêng bên phải rồi xuất Word</figcaption></figure>
-    <h4>Bước 3 — Điền thông tin hồ sơ chất lượng</h4>
-    <p>Điền lần lượt các mục A → F. Ô để trống sẽ in dấu chấm để điền tay sau.</p>
+    <p class="note" style="margin-top:0">📖 Tài liệu chi tiết riêng cho chức năng này: <a href="huong-dan-ho-so-du-an.html"><b>Hướng dẫn sử dụng Hồ sơ Dự án</b></a> (<a href="docs/Huong-dan-Ho-so-Du-an.pdf" target="_blank" rel="noopener">PDF</a>) · tài liệu theo trình tự thi công cho giám sát: <a href="training-giam-sat-ho-so-du-an.html"><b>Training giám sát — Hồ sơ Dự án</b></a>.</p>
+    <p>Nhập thông tin dự án <b>một lần</b> → xuất tiến độ, hồ sơ nghiệm thu, nhật ký, công văn – biên bản, hồ sơ pháp lý và bìa bản vẽ. Hồ sơ <b>lưu trên máy chủ theo dự án</b> (mỗi WBS một hồ sơ): mọi Quản lý dự án / Site Sup cùng thấy, đổi máy vẫn mở lại được.</p>
+    <h4>Mở / tạo hồ sơ</h4>
+    <figure class="shot"><img src="docs/huong-dan/hsda-list.jpg" alt="Danh sách hồ sơ dự án đã nhập" loading="lazy" width="1280" height="860"><figcaption>Bảng hồ sơ dự án đã nhập — tìm nhanh, mở lại để làm tiếp (dữ liệu mẫu)</figcaption></figure>
+    <ul>
+      <li>Mở chức năng → bảng <b>Hồ sơ dự án đã nhập</b>. Gõ vào ô <b>Tìm dự án</b> (tên, WBS, chủ đầu tư, số HĐ) rồi bấm <span class="btnlike">Mở</span>.</li>
+      <li><span class="btnlike">＋ Tạo hồ sơ dự án mới</span> → <b>kéo thả file hợp đồng</b> (PDF, Word, Excel hoặc ảnh — app tự đọc ngay trên máy, không gửi file đi) để lấy chủ đầu tư (<i>Bên Mua / Bên Giao thầu / Bên A</i>), số và ngày hợp đồng, thiết bị…; hoặc <span class="btnlike">Bỏ qua — nhập tay</span>.</li>
+      <li>Quyền: Admin, Quản lý dự án, Admin dự án sửa mọi hồ sơ; <b>Site Sup</b> sửa hồ sơ mình tạo, hồ sơ người khác <b>chỉ xem</b> (vẫn xuất được) — Admin bấm <span class="btnlike">Quyền sửa</span> để cấp.</li>
+    </ul>
+    <h4>Thanh tab và Tổng quan</h4>
+    <figure class="shot"><img src="docs/huong-dan/hsda-choose.jpg" alt="Tổng quan hồ sơ dự án" loading="lazy" width="1280" height="996"><figcaption>Tổng quan: mức độ đầy đủ, tình trạng từng chức năng, lộ trình hồ sơ theo giai đoạn (dữ liệu mẫu)</figcaption></figure>
+    <ul>
+      <li><b>Thanh tab</b> luôn ở đầu trang: <i>Tổng quan · Thông tin dự án · Tiến độ · Hồ sơ chất lượng · Nhật ký · Công văn, biên bản · Hồ sơ pháp lý · Bìa &amp; ký bản vẽ</i>. Chuyển tab là tự lưu.</li>
+      <li><b>Tổng quan</b>: số mục hồ sơ đã làm, thanh <b>Đã điền x/12 thông tin chính</b> (bấm mục còn thiếu để nhảy tới ô đó), tình trạng từng chức năng và <b>Lộ trình hồ sơ</b> 5 giai đoạn (khởi động hợp đồng → đặt hàng &amp; hàng về → thi công → kiểm định &amp; nghiệm thu → bàn giao &amp; bảo hành) — mục đã làm có <b>✓ ngày xuất</b>.</li>
+      <li><b>Thông tin dự án</b> là <b>nguồn duy nhất</b> cho mọi văn bản: công trình, chủ đầu tư &amp; các bên (Ban QLDA, TVGS), hợp đồng, nhà thầu &amp; người ký, người liên hệ. <b>Tên dự án</b> và <b>Tên công trình</b> là 2 ô riêng — dự án có nhiều công trình (VD khu đô thị nhiều toà) thì ghi cả hai, văn bản ghi <i>“công trình … thuộc dự án …”</i>; chỉ 1 công trình thì để trống Tên dự án. Ô có <b>🔗</b> ở các tab khác lấy từ đây — bấm để về ô gốc sửa.</li>
+      <li>Mục <b>Văn bản</b> trên thanh đầu trang: <b>Tiếng Việt</b> hoặc <b>Song ngữ Việt – Anh</b> — áp dụng cho mọi văn bản xuất ra của dự án (file có đuôi <i>“ - VN-EN”</i>).</li>
+      <li><span class="btnlike">💾 Lưu</span> bất kỳ lúc nào; app tự lưu mỗi 5 phút, khi chuyển tab và sau mỗi lần xuất. Mất mạng vẫn giữ <b>nháp trên máy</b>. File hợp đồng, bản vẽ PDF, file Word mẫu <b>không</b> tải lên máy chủ.</li>
+    </ul>
+    <h4>Các chức năng</h4>
+    <table class="tbl">
+      <tr><th>Tab</th><th>Làm gì</th></tr>
+      <tr><td><b>Tiến độ</b></td><td>3 bước: mốc &amp; người ký → dữ liệu &amp; thời gian → <b>chỉnh trên Gantt</b> (kéo thả, thêm / xoá dòng, màu theo loại, nhiều bảng theo thang / cụm / toà) → xuất <b>Excel</b> hoặc in <b>PDF A3</b>. Xem mục <a href="#ql-tiendo">4.5</a>.</td></tr>
+      <tr><td><b>Hồ sơ chất lượng</b></td><td>Điền mục A → E (dòng <b>Đến mục</b> ở đầu trang để nhảy nhanh) → <span class="btnlike red">⬇ Xuất bộ hồ sơ chất lượng (.docx)</span>. Nút <b>👁 Xem trước &amp; sửa tay từng phần</b> để sửa câu chữ từng biên bản trước khi xuất.</td></tr>
+      <tr><td><b>Nhật ký</b></td><td>Bìa, trang thông tin, bảng cán bộ và các trang nhật ký hằng ngày (điền sẵn ngày).</td></tr>
+      <tr><td><b>Công văn, biên bản</b></td><td><b>21 văn bản</b> xếp thành thẻ theo giai đoạn: RFA, RFI, báo giá phát sinh, thông báo đặt hàng thiết bị, thư xác nhận ngày giao vật tư, thông báo hàng về lần 1 / lần 2, tồn tại giếng thang (trước hàng về / trước lắp đặt / trước kiểm định), tạm dừng thi công, bảo quản tài sản, mời kiểm định, kết quả nghiệm thu, bàn giao, bảo hành – bảo trì, BB cote cửa tầng, BB huấn luyện &amp; chìa khoá, <b>BB xác nhận thiết bị đến công trường</b>, <b>BB bàn giao thang máy</b>. Mọi văn bản có <b>xem trước &amp; sửa tay từng đoạn</b> trước khi xuất Word.</td></tr>
+      <tr><td><b>Hồ sơ pháp lý</b></td><td>Nhân sự công trường (BCH, PCCC) và máy móc → .zip 8 văn bản (bìa, danh mục, QĐ Ban chỉ huy, trách nhiệm, chữ ký mẫu, đội PCCC, sơ đồ tổ chức, máy móc); xem trước &amp; sửa tay được. Kế hoạch an toàn: tải file Word cũ lên để đổi tên công trình.</td></tr>
+      <tr><td><b>Bìa &amp; ký bản vẽ</b></td><td>Bản vẽ thi công / hoàn công: tải PDF (nhiều file) → tự lập danh mục theo khung tên → bìa + trang ký A3, hoặc bộ bản vẽ đã ghép sẵn.</td></tr>
+    </table>
+    <figure class="shot"><img src="docs/huong-dan/hsda-letters.jpg" alt="Công văn, biên bản xếp thành thẻ theo giai đoạn" loading="lazy" width="1280" height="860"><figcaption>Công văn, biên bản — thẻ theo giai đoạn dự án, tìm nhanh hoặc lọc Công văn / Biên bản / Phiếu (dữ liệu mẫu)</figcaption></figure>
+    <h4>Hồ sơ chất lượng — các mục cần điền</h4>
+    <p>Ô để trống sẽ in dấu chấm để điền tay sau.</p>
     <figure class="shot"><img src="docs/huong-dan/hs-contract.jpg" alt="Mục hợp đồng và tài liệu căn cứ" loading="lazy" width="1280" height="860"><figcaption>Mục C — Hợp đồng &amp; tài liệu căn cứ</figcaption></figure>
     <ol class="legend">
       <li><b>Hợp đồng có phụ lục</b> — chỉ tick khi thật sự có phụ lục; không tick thì toàn bộ hồ sơ <b>không nhắc tới phụ lục</b>.</li>
-      <li>Số và ngày ký hợp đồng.</li>
+      <li>Số và ngày ký hợp đồng (lấy từ tab Thông tin dự án).</li>
       <li>Mã hiệu bản vẽ thi công được duyệt.</li>
     </ol>
     <figure class="shot"><img src="docs/huong-dan/hs-chungtu.jpg" alt="Chứng từ hàng hóa" loading="lazy" width="1280" height="860"><figcaption>Mục C2 — Chứng từ hàng hóa (C/O, C/Q, Packing List, HBL)</figcaption></figure>
     <ol class="legend">
       <li><b>Loại file</b> — để “Tự nhận diện” hoặc chọn đúng loại nếu đẩy từng loại.</li>
-      <li><span class="btnlike">⬆ Đẩy file lên để quét số…</span> — chọn một hay nhiều file PDF / ảnh; app tự đọc <b>số và ngày</b> chứng từ, xuất xứ, số kiện.</li>
+      <li><span class="btnlike">⬆ Đẩy file lên để quét số…</span> — chọn một hay nhiều file PDF / ảnh; app tự đọc <b>số và ngày</b> chứng từ, xuất xứ, số kiện. Các số này cũng dùng cho <b>BB xác nhận thiết bị đến công trường</b>.</li>
       <li>Kết quả điền vào bảng — <b>luôn đối chiếu với bản gốc</b> (máy có thể đọc nhầm ký tự). Có thể gõ tay trực tiếp.</li>
     </ol>
-    <figure class="shot"><img src="docs/huong-dan/hs-elevs.jpg" alt="Danh sách thang và đợt nghiệm thu" loading="lazy" width="1280" height="860"><figcaption>Mục D — Danh sách thang &amp; đợt nghiệm thu</figcaption></figure>
+    <figure class="shot"><img src="docs/huong-dan/hs-elevs.jpg" alt="Danh sách thang và đợt nghiệm thu" loading="lazy" width="1280" height="860"><figcaption>Mục D, D2 — Danh sách thang &amp; đợt nghiệm thu</figcaption></figure>
     <ol class="legend">
       <li>Khai báo <b>toàn bộ thang</b> của dự án: tên, loại, model, tải, tốc độ, số điểm dừng…</li>
-      <li><b>Đợt nghiệm thu</b>: mỗi đợt chọn các bước (vật liệu đầu vào, lắp đặt tĩnh, chạy thử…, hoàn thành) và thang thuộc bước đó.</li>
+      <li><b>Đợt nghiệm thu</b>: mỗi đợt chọn các bước (vật liệu đầu vào, lắp đặt tĩnh, chạy thử…, hoàn thành) và thang thuộc bước đó. Phần hoàn thành có thêm <b>Biên bản bàn giao bộ phận / hạng mục cho đơn vị vận hành</b> (số <i>…/BGVH/đợt</i>).</li>
     </ol>
     <figure class="shot"><img src="docs/huong-dan/hs-extras.jpg" alt="Hạng mục khác" loading="lazy" width="1280" height="860"><figcaption>Mục D3 — Hạng mục khác / phát sinh</figcaption></figure>
     <ol class="legend">
       <li><span class="btnlike">+ Đà thép</span>, <span class="btnlike">+ Điều hòa…</span>, <span class="btnlike">+ Nội thất cabin</span> — thêm hạng mục có sẵn diễn giải. <b>Chỉ khi có hạng mục</b> thì đà thép / phát sinh mới vào biên bản lắp đặt tĩnh và các <b>biên bản kiểm tra</b>.</li>
       <li><span class="btnlike">+ Thêm hạng mục khác</span> — tự đặt tên, đơn vị, số lượng.</li>
     </ol>
-    <figure class="shot"><img src="docs/huong-dan/hs-docs.jpg" alt="Tài liệu bổ sung" loading="lazy" width="1280" height="860"><figcaption>Mục F — Tài liệu bổ sung (xuất riêng từng file)</figcaption></figure>
-    <ol class="legend">
-      <li><b>Biên bản xác nhận thiết bị đến công trường</b> — lấy số HBL, Packing List, C/O, C/Q, số kiện ở mục C2.</li>
-      <li><b>Biên bản bàn giao thang máy</b> (song ngữ) — mỗi thang một file; nhiều thang tải về file .zip. BB hàng về và BB bàn giao đều có nút <b>👁 Xem trước &amp; sửa tay</b> để sửa từng đoạn trước khi xuất.</li>
-      <li><b>Nhật ký thi công</b> — bìa, trang thông tin, bảng cán bộ và số trang nhật ký hằng ngày (điền sẵn ngày).</li>
-    </ol>
-    <h4>Bước 4 — Xuất bộ hồ sơ</h4>
     <figure class="shot"><img src="docs/huong-dan/hs-export.jpg" alt="Xuất bộ hồ sơ" loading="lazy" width="1280" height="860"><figcaption>Mục E — Kiểu in và nút xuất</figcaption></figure>
     <ol class="legend">
       <li><b>Chế độ in</b>: 1 mặt (đánh số trang theo từng biên bản) hoặc 2 mặt (tự chèn trang trắng).</li>
-      <li><span class="btnlike red">⬇ Xuất bộ hồ sơ chất lượng (.docx)</span> → mở bằng Word, kiểm tra rồi in.</li>
+      <li><span class="btnlike red">⬇ Xuất bộ hồ sơ chất lượng (.docx)</span> → mở bằng Word, kiểm tra rồi in. Cần sửa câu chữ: <b>👁 Xem trước &amp; sửa tay từng phần</b> → chọn phần (bìa, căn cứ &amp; danh mục, từng phiếu / biên bản…) → bấm vào đoạn để sửa; phần đã sửa có dấu <b>✎</b>.</li>
     </ol>
-    <div class="note tip"><p>Dữ liệu hồ sơ nằm trên trình duyệt của bạn. Lần sau mở lại vẫn còn; đổi máy thì phải nhập lại (hoặc chọn dự án từ danh sách chung để điền nhanh).</p></div>
+    <div class="note info"><p><b>BB xác nhận thiết bị đến công trường</b> và <b>BB bàn giao thang máy</b> (mỗi thang một file; nhiều thang tải về .zip) nay nằm ở tab <b>Công văn, biên bản</b> (khung <i>Biên bản theo dữ liệu Hồ sơ chất lượng</i>), lấy số chứng từ ở mục C2 và danh sách thang ở mục D. BB bàn giao chỉ có tiếng Anh khi chọn <b>Song ngữ</b>.</p></div>
 
     <h3 id="gs-thongke">3.5. Thống kê giờ công dự án</h3>
     <figure class="shot"><img src="docs/huong-dan/tracking-dashboard.jpg" alt="Tổng quan thống kê giờ công" loading="lazy" width="1280" height="800"><figcaption>Tổng quan giờ công theo dự án</figcaption></figure>
@@ -586,8 +592,18 @@
       <li>Tab <b>Bảng công</b> — xem từng dòng giờ công (gồm cả Excel nạp hằng tháng và bảng công đã duyệt).</li>
       <li>Tab <b>SWAT</b> — tính SWAT Hour, so sánh với giờ thực tế (chỉ tính giờ NI Technician, không tính giờ giám sát và mã 1194), xuất báo cáo.</li>
     </ol>
+    <h4>Tab Tổng quan — đọc số liệu một dự án</h4>
+    <ul>
+      <li><b>Tỉ lệ giờ công</b> (biểu đồ tròn) và <b>bảng nhân viên</b>: Normal / OT1 / OT2 / OT3 / Tổng / tỉ lệ % của từng người; <b>Thống kê theo Activities</b> theo mã công việc.</li>
+      <li>Hai <b>đồng hồ</b>: <i>Giờ chấm / INS Time Total</i> và <i>Giờ chấm / Swat Hour Target</i> (chỉ hiện khi dự án đã ghi Swat Target). Dưới đồng hồ: <b style="color:#0a7a3a">còn lại Xh</b> là còn quỹ giờ, <b style="color:#c0261a">overrun Xh</b> là đã vượt định mức. Nút <b>↗ Chuyển tới bảng SWAT</b> mở tab SWAT với dự án đang xem.</li>
+    </ul>
+    <h4>Tab SWAT — giờ định mức và thưởng</h4>
+    <ul>
+      <li>Chọn <b>Tên công trình</b> (gõ không dấu cũng được) → thông số tự điền; xem <b>kết quả tính giờ</b>, 14 bước lắp đặt, <b>Scorecard</b> và dự kiến tiền thưởng theo người.</li>
+      <li><b>⬇ Xuất Excel</b> (2 sheet Installation Hours và SWAT SCORE CARD), <b>📄 Xem form / Xuất PDF</b>; dự án đã ghi Swat Target có thêm <b>📊 Báo cáo tổng quan</b> (in / lưu PDF).</li>
+      <li>Chỉ Admin: <b>⤓ Ghi Swat Target</b> (lưu Swat Hour Target và thông số cho dự án, đánh dấu “đã xác nhận”) và <b>📑 Báo cáo hàng loạt</b> (gộp nhiều dự án đã ghi target vào một tài liệu để in PDF). Admin sửa nhân viên, dự án, nạp bảng công ở <b>Quản trị dữ liệu →</b> (phần <a href="#quantri">5</a>).</li>
+    </ul>
     <figure class="shot"><img src="docs/huong-dan/tracking-range.jpg" alt="Chọn khoảng thời gian trên lịch" loading="lazy" width="1280" height="800"><figcaption>Khoảng thời gian: bấm nút lịch, chạm ngày đầu rồi ngày cuối — chỉ chọn được ngày có dữ liệu của dự án</figcaption></figure>
-    <p>Hướng dẫn chi tiết các biểu đồ, báo cáo PDF / Excel: <a href="docs/Huong-dan-su-dung-nguoi-dung.pdf" target="_blank" rel="noopener">Hướng dẫn Thống kê giờ công (PDF)</a>.</p>
   </section>
 
   <!-- =============================== 4. QUẢN LÝ DỰ ÁN =============================== -->
@@ -652,6 +668,15 @@
     </ol>
     <div class="note tip"><p><b>Tự điền thông số thang:</b> khi dự án có <b>WBS</b> trùng với dự án chung, loại thang, số điểm dừng, tải trọng, hành trình, số lượng, giám sát được <b>tự điền vào ô còn trống</b>. Thêm dự án mới mà gõ tên giống dự án chung, app gợi ý “<i>Có phải dự án … ?</i>” — bấm để liên kết. Lọc nhanh bằng ô <b>Mốc</b> (xuất xưởng, hàng về, XD giao hố, team nhận hố… bàn giao) + <b>tình trạng</b> (đến hạn 7 / 30 ngày, trong tháng, đã qua chưa xác nhận, đã xong, chưa có ngày). Dự án liên kết với dữ liệu dự án chung hiện <b>tóm tắt nhanh</b>: Project Number, số thang, số điểm dừng, loại thang, tải trọng (gộp các thang cùng Project Number); khi thêm dự án có thể chọn cả dự án <i>“PN … — tên (n thang)”</i> — tên dự án và số lượng thang tự điền.</p></div>
 
+    <h4>Xuất Excel bảng Lịch trình đang xem</h4>
+    <p>Bấm <span class="btnlike">⬇ Xuất Excel</span> trên thanh công cụ Lịch trình dự án để tải <b>đúng bảng đang xem</b>: các dự án theo bộ lọc hiện tại (trạng thái, giám sát, mốc, thời gian, tìm kiếm) và theo thứ tự sắp xếp hiện tại.</p>
+    <ul>
+      <li>Đầu file có dòng mô tả <b>bộ lọc đã dùng</b> (mốc, khoảng thời gian…), số dự án và ngày xuất — người nhận biết danh sách lấy theo điều kiện gì.</li>
+      <li>Cột giống dạng <b>Bảng</b> trên app. Mỗi mốc là <b>ô ngày thật</b> (sắp xếp, lọc được trong Excel), tô màu như trên app: xanh đã xong, đỏ quá hạn, vàng trong 7 ngày tới, cam cần kiểm tra ngày. Ghi chú của mốc thành <b>chú thích ô</b>.</li>
+      <li>Có cột nhân sự (kế hoạch + fitter được phân công), % hoàn thành, cảnh báo; hàng tiêu đề có sẵn <b>bộ lọc Excel</b>.</li>
+    </ul>
+    <p>Ví dụ: chọn <i>Mốc = Team nhận hố, Thời gian = Quý 1/2027</i> rồi bấm Xuất Excel → file danh sách dự án dự kiến lắp trong Quý 1/2027, xếp theo ngày nhận hố, để gửi họp kế hoạch.</p>
+
     <h4>Baseline và sai lệch so với kế hoạch gốc</h4>
     <ol class="steps">
       <li><b>Baseline chốt riêng cho từng dự án</b>, vào lúc kế hoạch của dự án đó được duyệt. Tab <b>Lịch trình dự án</b> → <b>Sai lệch</b> → bấm <span class="btnlike">📌 Chốt</span> ở dòng dự án (hoặc mở dự án → <b>Lưu &amp; chốt baseline</b>). App lưu <b>ngày các mốc</b> và <b>phân công chính thức</b> của dự án lúc đó thành bản <b>BL0</b>.</li>
@@ -675,7 +700,6 @@
     <figure class="shot"><img src="docs/huong-dan/pp-suggest.jpg" alt="Gợi ý fitter trong hộp phân công" loading="lazy" width="1366" height="900"><figcaption>Hộp phân công: chọn dự án + khoảng ngày → app gợi ý fitter</figcaption></figure>
     <p>Chọn dự án và khoảng ngày, app gợi ý tối đa 4 fitter công ty: ưu tiên người <b>trống nhiều ngày</b> trong khoảng đó, <b>đã lắp cùng loại thang</b> (theo chấm công + dòng sản phẩm của dự án chung), có kinh nghiệm <b>dự án tỉnh</b>, đã làm chính dự án này; trừ ngày <b>nghỉ phép</b> (bản máy chủ). Bấm tên để chọn.</p>
 
-        <p><span class="btnlike">⬇ Xuất Excel</span> (thanh công cụ Lịch trình dự án): xuất <b>đúng bảng đang xem</b> — các dự án theo bộ lọc (trạng thái, giám sát, mốc, thời gian, tìm kiếm) và thứ tự sắp xếp hiện tại. File có dòng mô tả bộ lọc, mỗi mốc là ô ngày thật tô màu như trên app (xanh đã xong, đỏ quá hạn, vàng trong 7 ngày), ghi chú mốc là chú thích ô, có bộ lọc Excel ở hàng tiêu đề.</p>
 <h3 id="ql-thucte">4.4. Thực tế &amp; bám kế hoạch</h3>
     <p>So <b>kế hoạch điều phối</b> với <b>chấm công thực tế</b> (bảng Theo dõi giờ công) để biết fitter có làm đúng dự án như kế hoạch không và đánh giá chất lượng lên kế hoạch của giám sát.</p>
     <figure class="shot"><img src="docs/huong-dan/pp-actual.jpg" alt="So sánh kế hoạch với thực tế" loading="lazy" width="1280" height="800"><figcaption>So sánh với kế hoạch (theo tháng)</figcaption></figure>
@@ -718,8 +742,14 @@
     <p>RFQ lưu cùng kho dữ liệu chung của Quản lý dự án (Quản lý dự án / Site Sup cùng xem, sửa).</p>
 
     <h3 id="ql-tiendo">4.5. Bảng tiến độ thi công</h3>
-    <figure class="shot"><img src="docs/huong-dan/hs-schedule.jpg" alt="Lập bảng tiến độ" loading="lazy" width="1280" height="860"><figcaption>Hồ sơ chất lượng → <b>Lập bảng tiến độ thi công</b></figcaption></figure>
-    <p>Nhập mốc ngày bắt đầu, chọn cách tính ngày (ngày làm việc / lịch), sửa danh sách bước và số ngày, các thành phần ký duyệt → <b>xuất Excel hoặc PDF khổ A3 ngang</b>. Ngày lễ Việt Nam được tự trừ. Nút <b>✉ Thư xác nhận hàng về →</b> ở bảng tiến độ chuyển sang mục <b>Công văn, biên bản</b> để soạn thư xác nhận hàng về và nội dung email gửi khách hàng (ngày lấy từ bảng tiến độ).</p>
+    <p>Bảng tiến độ của từng hợp đồng lập ở <b>Hồ sơ Dự án → tab Tiến độ</b>, gồm 3 bước:</p>
+    <ol class="steps">
+      <li><b>Thiết lập mốc &amp; người ký</b> — mốc khởi tính (VD <i>Xác nhận bản vẽ thi công</i>, <i>Thanh toán tạm ứng</i>) và ngày, cách tính ngày (ngày làm việc / ngày lịch), thành phần ký duyệt. Ngày lễ Việt Nam (kể cả nghỉ bù, Ngày Văn hóa VN 24/11) tự trừ.</li>
+      <li><b>Dữ liệu &amp; thời gian</b> — thời gian sản xuất, vận chuyển, các bước lắp đặt (thêm / bớt được), điều kiện và nghĩa vụ Bên Mua ảnh hưởng tiến độ.</li>
+      <li><b>Chỉnh Gantt &amp; xuất file</b> — kéo thanh để dời ngày, kéo mép phải để đổi thời lượng, việc nối tiếp tự dời theo; thêm / xoá / đổi thứ tự dòng, Hoàn tác; phóng to theo ngày / tuần / tháng; màu theo loại công việc. Có thể thêm <b>nhiều bảng</b> theo thang / cụm / toà bên cạnh bảng <b>Tổng thể hợp đồng</b>. Xuất <b>Excel</b> hoặc in <b>PDF khổ A3 ngang</b> đúng như trên Gantt. Trên điện thoại Gantt kéo ngang được.</li>
+    </ol>
+    <figure class="shot"><img src="docs/huong-dan/hsda-gantt.jpg" alt="Trình chỉnh tiến độ Gantt" loading="lazy" width="1276" height="800"><figcaption>Tiến độ → bước 3: chỉnh trên Gantt (dữ liệu mẫu)</figcaption></figure>
+    <p>Nút <b>✉ Thư xác nhận hàng về →</b> chuyển sang tab <b>Công văn, biên bản</b> để soạn thư xác nhận ngày giao vật tư và email gửi khách hàng (ngày lấy từ bảng tiến độ). Chi tiết từng thao tác trên Gantt: <a href="huong-dan-ho-so-du-an.html#tien-do">Hướng dẫn Hồ sơ Dự án — Tiến độ</a>.</p>
   </section>
 
   <!-- =============================== 5. QUẢN TRỊ =============================== -->
@@ -728,25 +758,26 @@
     <p class="for">Chỉ tài khoản quản trị mới thấy thẻ “Quản trị”.</p>
     <figure class="shot"><img src="docs/huong-dan/hub-admin.jpg" alt="Trang chủ quản trị viên" loading="lazy" width="1280" height="800"><figcaption>Trang chủ của quản trị viên</figcaption></figure>
     <ol class="legend">
-      <li>Thẻ <b>Quản trị</b> — dữ liệu nhân viên, dự án, bảng công, tài khoản.</li>
+      <li>Nhóm <b>Quản trị</b> — thẻ <b>Quản trị</b> (nhân viên, dự án, bảng công, tài khoản, sao lưu) và <b>Incentive — Thưởng lắp đặt</b>; thẻ Quản trị hiện nhãn <i>“N đăng ký mới”</i> khi có người xin tài khoản.</li>
       <li><b>Chạy thử (Demo)</b> — dùng để hướng dẫn người mới mà không đụng dữ liệu thật.</li>
     </ol>
     <figure class="shot"><img src="docs/huong-dan/admin-tabs.jpg" alt="Trang Quản trị" loading="lazy" width="1280" height="800"><figcaption>Trang Quản trị</figcaption></figure>
     <ol class="legend">
       <li><b>Nhân viên</b> — EE Data: thêm, sửa, xoá nhân viên; chức danh quyết định vai trò.</li>
-      <li><b>Dự án</b> — danh sách dự án, WBS, thông số thang, Swat Target Hour.</li>
+      <li><b>Dự án</b> — danh sách dự án, WBS, thông số thang, Swat Target Hour; <b>sửa ngay trên dòng</b> (kể cả thông số kỹ thuật).</li>
       <li><b>Bảng công</b> — bảng Theo dõi giờ công: tìm, lọc, tìm dòng trùng lặp, sửa / xoá.</li>
-      <li><b>Tài khoản &amp; phân quyền</b> — gắn email đăng nhập, chỉnh vai trò, khoá tài khoản, phân công Site Sup / Quản lý dự án cho dự án, nhật ký thay đổi, gửi email thử.</li>
+      <li><b>Tài khoản &amp; phân quyền</b> — gắn email đăng nhập, chỉnh vai trò, khoá tài khoản, phân công Site Sup / Quản lý dự án cho dự án, duyệt đăng ký, nhật ký thay đổi, gửi email thử.</li>
+      <li><b>Sao lưu &amp; khôi phục</b> — sao lưu toàn bộ dữ liệu về máy / Google Drive, khôi phục (mục <a href="#ad-saoluu">5.5</a>).</li>
       <li><span class="btnlike pri">Cập nhật Data</span> — nạp từ Excel: <b>Bổ sung Dự án (Yan_COM)</b> và <b>Bổ sung Nhân viên (EE Data)</b> — nạp thẳng file <i>HRMS EE DATA</i> của HR, app đọc <b>theo tên cột</b> nên thứ tự cột khác nhau vẫn không lệch; sau khi nạp có dòng báo đã nhận những cột nào — được lưu thẳng lên máy chủ (bật <i>Ghi đè dòng trùng</i> để cập nhật dòng đã có; email, vai trò, khoá tài khoản không bị ghi đè); <b>Bổ sung Bảng công</b> hằng tháng — nạp xong bấm <b>Lưu lên máy chủ</b>.</li>
     </ol>
-    <h3 id="ad-dangky">5.0a. Duyệt yêu cầu đăng ký tài khoản</h3>
+    <h3 id="ad-dangky">5.1. Duyệt yêu cầu đăng ký tài khoản</h3>
     <ol class="steps">
       <li>Người lạ đăng nhập bằng email <b>chưa có tài khoản</b> sẽ gửi <b>họ tên + mã NV</b> ở trang chủ. Mọi admin nhận email <i>“[Đăng ký] Họ tên (mã NV) xin cấp tài khoản”</i>; thẻ <b>Quản trị</b> ở trang chủ hiện <i>“N đăng ký mới”</i>.</li>
       <li>Mở <b>Tài khoản &amp; phân quyền</b> → mục <b>Yêu cầu đăng ký</b> (nút trong email mở thẳng mục này). Cột <i>Đối chiếu</i> cho biết mã NV có trong dữ liệu không, tên có khớp không, đã gắn email khác chưa.</li>
       <li><span class="btnlike pri">Duyệt</span> — email được gắn vào nhân viên đó (sửa ô mã NV nếu họ ghi sai) và người đăng ký nhận email báo. Mã NV chưa có trong dữ liệu: thêm nhân viên trước (Quản trị → Nhân viên) rồi duyệt.</li>
       <li><span class="btnlike">Không duyệt…</span> — nhập lý do; người đăng ký nhận email và thấy lý do ở trang chủ, có thể sửa rồi gửi lại.</li>
     </ol>
-    <h3 id="ad-moi">5.0. Vai trò Admin dự án, xử lý cuối, sửa và xuất HR</h3>
+    <h3 id="ad-moi">5.2. Vai trò Admin dự án, xử lý cuối, sửa và xuất HR</h3>
     <ol class="steps">
       <li><b>Admin dự án</b> (vai trò mới, chọn ở Tài khoản &amp; phân quyền): xử lý bước cuối, xem / sửa mọi bảng công, nhập hộ, xuất HR, phân công Site Sup / Quản lý dự án — nhưng không quản lý tài khoản.</li>
       <li><b>Xử lý cuối:</b> ở Duyệt bảng công, bảng công đã qua Site Sup + Quản lý dự án đến <b>Admin</b> (hoạt động ngoài dự án do Admin duyệt) → <b>Process</b> → hệ thống gửi email kèm Excel (<i>TEN.xlsx</i>, <i>Pc Xang - TEN - thang M YYYY.xlsx</i>, <i>Pc Xe - …</i>). Thư lỗi: nút <b>Gửi lại thư kèm file</b>.</li>
@@ -754,14 +785,14 @@
       <li><b>Nộp hộ bảng công từ Excel:</b> giám sát, Quản lý dự án, Admin tải Excel lên, chỉnh theo đúng định dạng / quy tắc / dữ liệu dự án rồi nộp; chạy duyệt từ đầu, kể cả fitter không có tài khoản.</li>
     </ol>
     <p>Chi tiết có hình: <a href="huong-dan-timesheet.html#admin">Hướng dẫn Timesheet — mục 9</a>.</p>
-    <h3>5.1. Nạp bảng công Excel hằng tháng</h3>
+    <h3 id="ad-nap">5.3. Nạp bảng công Excel hằng tháng</h3>
     <figure class="shot mid"><img src="docs/huong-dan/admin-import.jpg" alt="Hộp Cập nhật Database" loading="lazy" width="1280" height="800"><figcaption>Cập nhật Data</figcaption></figure>
     <ol class="steps">
       <li>Bấm <span class="btnlike pri">Cập nhật Data</span> → mục <b>1. Bổ sung Bảng công</b> → <b>Chọn files</b> (mỗi nhân viên 1 file / tháng, cột như sheet TS All). Dòng trùng tự bỏ qua.</li>
       <li>Kiểm tra số dòng ở thanh trạng thái, rồi bấm <span class="btnlike pri">Lưu lên máy chủ</span>.</li>
     </ol>
     <div class="note key"><p><b>Hai nguồn bảng công chạy song song:</b> (1) file Excel quản trị nạp hằng tháng; (2) bảng công nhân viên tự chấm, <b>tự chuyển sang khi Admin xử lý (Process)</b>. Nạp lại Excel <b>không làm mất</b> các dòng đã duyệt (trừ ngày mà file Excel đã có dòng của người đó).</p></div>
-    <h3>5.2. Tài khoản &amp; phân quyền</h3>
+    <h3 id="ad-taikhoan">5.4. Tài khoản &amp; phân quyền</h3>
     <figure class="shot"><img src="docs/huong-dan/admin-accounts.jpg" alt="Tài khoản và phân quyền" loading="lazy" width="1280" height="800"><figcaption>Tab Tài khoản &amp; phân quyền</figcaption></figure>
     <ol class="steps">
       <li><b>Gắn email</b> cho từng nhân viên (gõ tên / mã NV để tìm), hoặc <b>dán danh sách</b> mã NV + email từ Excel.</li>
@@ -770,7 +801,7 @@
       <li>Người nghỉ việc: <b>khoá tài khoản</b> (không xoá) để giữ lịch sử.</li>
     </ol>
 
-    <h3 id="ad-saoluu">5.3. Sao lưu &amp; khôi phục dữ liệu</h3>
+    <h3 id="ad-saoluu">5.5. Sao lưu &amp; khôi phục dữ liệu</h3>
     <p>Tab <b>Sao lưu &amp; khôi phục</b> (chỉ Admin) sao lưu <b>toàn bộ dữ liệu</b> của Bộ công cụ: nhân viên, dự án, bảng công, duyệt, OT / nghỉ phép, hồ sơ dự án, khảo sát bracket, incentive, tài khoản, nhật ký.</p>
     <ol class="steps">
       <li><b>Tải bản sao lưu về máy</b>: tạo file <code>trackingts-backup-….json.gz</code> trên máy tính. File chứa dữ liệu cá nhân — cất nơi an toàn.</li>
@@ -884,6 +915,8 @@
     <details class="faq"><summary>Không nhận được mã đăng nhập?</summary><p>Xem thư mục Spam / Quảng cáo; kiểm tra gõ đúng email; đợi 1 phút rồi bấm gửi lại. Vẫn không được → báo quản trị viên.</p></details>
     <details class="faq"><summary>Site Sup / Quản lý không nhận được bảng công tôi nộp?</summary><p>Người duyệt được xác định theo <b>dự án (WBS)</b> trên các dòng chấm công. Kiểm tra dòng chấm công đã ghi đúng dự án và WBS; báo quản trị viên kiểm tra phân công Site Sup / Quản lý dự án cho dự án đó.</p></details>
     <details class="faq"><summary>Chế độ Demo có làm mất dữ liệu thật không?</summary><p>Không. Demo dùng cơ sở dữ liệu riêng và tách riêng dữ liệu trên trình duyệt. Email demo chỉ gửi về chính bạn (tiêu đề <b>[DEMO]</b>), không tới giám sát / quản lý thật. Bấm <b>Thoát demo</b> là về đúng tài khoản và dữ liệu thật.</p></details>
+    <details class="faq"><summary>Lịch có sẵn dòng “Nghỉ lễ” mà hôm đó tôi đi làm?</summary><p>App tự thêm dòng Nghỉ lễ (mã 6010, PAID LEAVE) cho ngày lễ / nghỉ bù. Đi làm thì bấm ✏️ sửa dòng đó thành công việc thực tế (giờ tự tính OT ngày lễ) hoặc xoá đi rồi chấm lại — app không tự thêm lại.</p></details>
+    <details class="faq"><summary>Giao diện vẫn là bản cũ sau khi app được cập nhật?</summary><p>Đóng hẳn app rồi mở lại; trên máy tính nhấn <b>Ctrl + F5</b> (Mac: Cmd + Shift + R) một lần để tải bản mới.</p></details>
     <details class="faq"><summary>Muốn in tài liệu hướng dẫn này?</summary><p>Bấm <b>🖨 In / Lưu PDF</b> ở góc trên, chọn máy in hoặc “Lưu dưới dạng PDF”. Mỗi phần in bắt đầu từ trang mới.</p></details>
   </section>
 
@@ -891,7 +924,7 @@
 </div>
 
 <footer class="ft">
-  Bộ công cụ dự án — tài liệu hướng dẫn người dùng · cập nhật 10/2026 · ảnh minh hoạ dùng dữ liệu mẫu.
+  Bộ công cụ dự án — tài liệu hướng dẫn người dùng · cập nhật 12/2026 · ảnh minh hoạ dùng dữ liệu mẫu.
   Cần hỗ trợ: liên hệ quản trị viên của phòng.
 </footer>
 

@@ -1,5 +1,8 @@
 # Hướng dẫn sử dụng — Phần mềm Thống Kê Giờ Công Dự Án (TrackingTS)
 
+> ⚠️ **Tài liệu cũ (Phase 1) — không còn đúng với app hiện tại.** App nay đăng nhập bằng mã gửi qua email, dữ liệu lưu trên máy chủ, các thao tác quản trị (nhân viên, dự án, nạp Excel, sao lưu) nằm ở trang **Quản trị**, và Thống kê giờ công có các tab *Tổng quan · Dự án theo tháng · Bảng công · SWAT*.
+> Tài liệu đang dùng: **`huong-dan.html`** (Hướng dẫn sử dụng Bộ công cụ, bản PDF: `docs/Huong-dan-su-dung-nguoi-dung.pdf`), `huong-dan-timesheet.html`, `huong-dan-ho-so-du-an.html`, `training-giam-sat-ho-so-du-an.html`. File này chỉ giữ lại để tham khảo.
+
 > Phiên bản: **Phase 1**
 > Đối tượng: quản lý dự án (PM/PE), giám sát công trình, bộ phận NI của Schindler Vietnam.
 
