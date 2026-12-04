@@ -66,6 +66,13 @@
     border: 1px solid var(--ni-bar-line); border-radius: 6px; min-height: 32px; padding: 0 12px; white-space: nowrap; }
   .help-top:hover, .help-top:focus-visible { background: var(--ni-bar-hover); outline: none; }
   .help-top ~ .user { margin-left: 0; }
+  /* Vẽ CAD: mở bản web CADVie ở tab mới — không cần đăng nhập, không lưu dữ liệu */
+  .cad-top { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--ni-bar-ink); text-decoration: none; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--ni-bar-line); border-radius: 6px; min-height: 32px; padding: 0 12px; white-space: nowrap; }
+  .cad-top:hover, .cad-top:focus-visible { background: var(--ni-bar-hover); outline: none; }
+  .cad-top + .help-top { margin-left: 0; }
+  .cad-card { border-left-color: #0e7490; }
+  .cad-card .hc-go { color: #0e7490; }
   .help-card { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; padding: 14px 18px; border-radius: 12px; text-decoration: none; color: inherit;
     background: var(--ni-surface); border: 1px solid var(--ni-line); border-left: 4px solid var(--ni-action); }
   .help-card:hover, .help-card:focus-visible { border-color: var(--ni-action); outline: none; box-shadow: 0 0 0 3px var(--ni-focus); }
@@ -75,7 +82,7 @@
   .help-card span.hc-sub { font-size: 13px; color: var(--ni-ink-2); }
   .help-card .hc-go { margin-left: auto; flex: none; font-weight: 600; font-size: 13px; color: var(--ni-action); white-space: nowrap; }
   .login-intro .help-card { margin: 18px 0 0; }
-  @media (max-width: 520px) { .help-top .ht-long { display: none; } .help-card .hc-go { display: none; } }
+  @media (max-width: 520px) { .help-top .ht-long { display: none; } .cad-top, .help-top { padding: 0 9px; } .help-card .hc-go { display: none; } }
   .net-off { font-size: 12px; font-weight: 600; color: #fde68a; background: #3f2d0a; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 
   /* ---- cài ứng dụng (PWA) ---- */
@@ -289,6 +296,7 @@
     <span class="divider" aria-hidden="true"></span>
     <span class="product">Bộ công cụ dự án</span>
     <span class="net-off" id="netOff" role="status" hidden>📴 Ngoại tuyến</span>
+    <a class="cad-top" href="https://xaxa9ztb.github.io/cadCarfVi/" target="_blank" rel="noopener" title="Vẽ CAD trên trình duyệt (CADVie) — không cần đăng nhập, mở tab mới">📐 <span>Vẽ CAD</span></a>
     <a class="help-top" id="helpTop" href="huong-dan.html" title="Hướng dẫn sử dụng có hình minh họa cho Fitter, Giám sát, Quản lý">📖 <span>Hướng dẫn<span class="ht-long"> sử dụng</span></span></a>
     <div class="user" id="userBox" hidden>
       <span class="avatar" id="userAvatar" aria-hidden="true"></span>
@@ -309,6 +317,11 @@
       <p>Đăng nhập một lần, sau đó chọn chức năng phù hợp với công việc của bạn.</p>
       <p class="intro-apps-label" id="introLabel">Các chức năng — chọn một chức năng rồi đăng nhập để mở ngay:</p>
       <ul class="intro-apps" id="introList" aria-labelledby="introLabel"></ul>
+      <a class="help-card cad-card" href="https://xaxa9ztb.github.io/cadCarfVi/" target="_blank" rel="noopener">
+        <span class="hc-ico" aria-hidden="true">📐</span>
+        <span class="hc-text"><strong>Vẽ CAD</strong><span class="hc-sub">Vẽ và xem bản vẽ CAD (DWG / DXF) ngay trên trình duyệt — <b>không cần đăng nhập</b>, không lưu dữ liệu lên hệ thống.</span></span>
+        <span class="hc-go" aria-hidden="true">Mở Vẽ CAD ↗</span>
+      </a>
       <a class="help-card" href="huong-dan.html">
         <span class="hc-ico" aria-hidden="true">📖</span>
         <span class="hc-text"><strong>Lần đầu sử dụng?</strong><span class="hc-sub">Xem hướng dẫn từng bước có hình minh họa — cách đăng nhập, chấm công, duyệt bảng công.</span></span>
@@ -394,6 +407,11 @@
     <span class="hc-text"><strong>Hướng dẫn sử dụng</strong><span class="hc-sub" id="helpCardSub">Từng bước, có hình minh họa cho Fitter, Giám sát (Site Sup) và Quản lý dự án.</span></span>
     <span class="hc-go" aria-hidden="true">Mở hướng dẫn →</span>
   </a>
+  <a class="help-card cad-card" href="https://xaxa9ztb.github.io/cadCarfVi/" target="_blank" rel="noopener">
+    <span class="hc-ico" aria-hidden="true">📐</span>
+    <span class="hc-text"><strong>Vẽ CAD</strong><span class="hc-sub">Vẽ và xem bản vẽ CAD (DWG / DXF) ngay trên trình duyệt, mở ở tab mới. Không lưu dữ liệu lên hệ thống.</span></span>
+    <span class="hc-go" aria-hidden="true">Mở Vẽ CAD ↗</span>
+  </a>
   <div class="note note-warn" id="deniedNote" role="status" hidden></div>
 
   <section class="sync" id="syncCard" aria-labelledby="syncTitle">
@@ -456,7 +474,7 @@
 <footer>
   <div class="wrap">
     <span>Mỗi chức năng lưu dữ liệu riêng. Dữ liệu Timesheet cá nhân chỉ nằm trên trình duyệt của bạn.</span>
-    <span><a href="huong-dan.html"><strong>📖 Hướng dẫn sử dụng</strong></a> · <a href="huong-dan-timesheet.html">Timesheet (training)</a> · <a href="docs/Training-Timesheet-Fitter-GiamSat.pptx" download>Slide training Timesheet</a> · <a href="huong-dan-ho-so-du-an.html">Hồ sơ Dự án</a> (<a href="docs/Huong-dan-Ho-so-Du-an.pdf" target="_blank" rel="noopener">PDF</a> · <a href="docs/Training-Ho-so-Du-an.pptx" download>slide</a>) · <a href="docs/Huong-dan-su-dung-nguoi-dung.pdf" target="_blank" rel="noopener">Hướng dẫn sử dụng (PDF)</a></span>
+    <span><a href="https://xaxa9ztb.github.io/cadCarfVi/" target="_blank" rel="noopener"><strong>📐 Vẽ CAD</strong></a> · <a href="huong-dan.html"><strong>📖 Hướng dẫn sử dụng</strong></a> · <a href="huong-dan-timesheet.html">Timesheet (training)</a> · <a href="docs/Training-Timesheet-Fitter-GiamSat.pptx" download>Slide training Timesheet</a> · <a href="huong-dan-ho-so-du-an.html">Hồ sơ Dự án</a> (<a href="docs/Huong-dan-Ho-so-Du-an.pdf" target="_blank" rel="noopener">PDF</a> · <a href="docs/Training-Ho-so-Du-an.pptx" download>slide</a>) · <a href="docs/Huong-dan-su-dung-nguoi-dung.pdf" target="_blank" rel="noopener">Hướng dẫn sử dụng (PDF)</a></span>
     <button type="button" class="demo-link" id="btnDemo" hidden>🧪 Chạy thử (Demo)</button>
   </div>
 </footer>
