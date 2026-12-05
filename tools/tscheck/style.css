@@ -1,0 +1,18 @@
+/* Kiểm tra bảng công (trang công khai) — dựa trên style của Nhập bảng công từ Excel (tsupload) */
+.ck-privacy { margin: 8px 0 0; font-size: 13.5px; color: var(--ni-ink-2, #374151); background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 8px 12px; }
+.ck-drop { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; min-height: 84px; padding: 14px; margin: 8px 0 4px;
+  border: 2px dashed var(--ni-line, #d1d5db); border-radius: 12px; background: var(--ni-surface, #fff); cursor: pointer; font-weight: 600; color: var(--ni-ink-2, #374151); }
+.ck-drop:hover, .ck-drop.on { border-color: var(--ni-app, #0369a1); background: #f0f9ff; }
+.ck-h2 { margin: 14px 0 6px; }
+.ck-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 12px; margin: 6px 0 10px; }
+.ck-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; font-weight: 600; color: var(--ni-ink-2, #374151); }
+.ck-fields input, .ck-fields select { padding: 6px 8px; border: 1px solid var(--line, #d1d5db); border-radius: 6px; font-size: 14px; font-weight: 400; }
+.ck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
+.ck-actions label { display: inline-flex; align-items: center; gap: 4px; }
+.ap-flag.ck-info { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
+.ap-flag .up-fix { margin-left: 4px; border: 1px solid #bfd3fe; background: #eef4ff; color: #1d4ed8; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.ck-rn { color: var(--ni-ink-3, #6b7280); font-size: 12px; text-align: right; }
+.ta-edit tr.del td { opacity: .55; text-decoration: line-through; } .ta-edit tr.del td .wrn { text-decoration: none; }
+.ck-drop { position: relative; }
+.ck-drop input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ck-drop:focus-within { outline: 3px solid var(--ni-focus, #93c5fd); outline-offset: 2px; }

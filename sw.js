@@ -7,7 +7,7 @@
 //  - Google Drive / đăng nhập Google: KHÔNG lưu đệm (dữ liệu đã có IndexedDB lo).
 //
 // Khi đổi danh sách file bên dưới hoặc cách lưu đệm: tăng VERSION.
-const VERSION = 'v198';
+const VERSION = 'v200';
 const SHELL = `toolset-shell-${VERSION}`;
 const CDN = 'toolset-cdn-v1';
 const HTML_TIMEOUT = 4000;
@@ -22,6 +22,7 @@ const SHELL_FILES = [
   './tools/toolset-nav.js', './tools/swat-hour/index.html', './tools/accounts/index.html', './tools/accounts/app.js', './tools/accounts/style.css', './tools/backup/index.html', './tools/backup/app.js', './tools/backup/style.css',
   './tools/timesheet/', './tools/timesheet/index.html', './tools/timesheet/labor.js', './tools/timesheet/tssync.js', './tools/timesheet/allowance.js', './tools/timesheet/otleave.js', './tools/timesheet/tsexcel.js', './tools/timesheet/income.js', './tools/timesheet/app.js',
   './tools/timesheet/tailwind.css', './tools/timesheet/ts-template.xlsx', './tools/timesheet/phucap-xe-template.xlsx',
+  './tools/tscheck/', './tools/tscheck/index.html', './tools/tscheck/check.js', './tools/tscheck/app.js', './tools/tscheck/style.css', './tools/tsupload/style.css', './tools/tsadmin/style.css', './tools/approvals/style.css',
   './tools/tiendotm/', './tools/tiendotm/index.html',
   './tools/bracket/', './tools/bracket/index.html', './tools/bracket/bracket.js', './tools/bracket/app.js', './tools/bracket/style.css', './tools/bracket/report.js', './tools/bracket/report.css', './tools/bracket/bracket-template.xlsx',
   './tools/projectplan/', './tools/projectplan/index.html', './tools/projectplan/app.js', './tools/projectplan/pmio.js', './tools/projectplan/insights.js', './tools/projectplan/actual.js', './tools/projectplan/rfq.js', './tools/projectplan/style.css',
