@@ -357,8 +357,9 @@
       <div class="note note-info" id="nextNote" hidden></div>
 
       <div id="serverLogin" hidden>
-        <h2>Đang đăng nhập…</h2>
+        <h2 id="serverLoginTitle">Đang đăng nhập…</h2>
         <p class="sub" id="serverLoginMsg" role="status" aria-live="polite">Đang kiểm tra tài khoản của bạn.</p>
+        <button class="btn-primary" type="button" id="serverSignIn" hidden>Đăng nhập</button>
         <button class="btn-primary" type="button" id="serverRetry" hidden>Thử lại</button>
         <button type="button" class="link" id="serverLogout" hidden>Đăng xuất / dùng email khác</button>
       </div>
@@ -632,8 +633,9 @@
   async function serverBoot() {
     if (booting) return;
     booting = true;
-    const msg = $('serverLoginMsg'), retry = $('serverRetry'), out = $('serverLogout');
-    retry.hidden = true; out.hidden = true; msg.textContent = 'Đang kiểm tra tài khoản của bạn.';
+    const msg = $('serverLoginMsg'), retry = $('serverRetry'), out = $('serverLogout'), signIn = $('serverSignIn');
+    retry.hidden = true; out.hidden = true; signIn.hidden = true; msg.textContent = 'Đang kiểm tra tài khoản của bạn.';
+    $('serverLoginTitle').textContent = 'Đang đăng nhập…';
     const r = await Session.boot();
     booting = false;
     if (r.status === 'ok') {
@@ -642,8 +644,14 @@
       return;
     }
     if (r.status === 'register') { showRegister(r.email); return; }
+    if (r.status === 'login') {
+      // chưa có phiên Cloudflare Access (trang chủ mở công khai): mời đăng nhập bằng email công ty
+      $('serverLoginTitle').textContent = 'Đăng nhập';
+      msg.textContent = 'Đăng nhập bằng email công ty: hệ thống gửi mã 6 số về hộp thư của bạn.';
+      signIn.hidden = false;
+      return;
+    }
     msg.textContent = r.status === 'denied' ? r.error
-      : r.status === 'login' ? 'Phiên đăng nhập đã hết hạn. Bấm “Thử lại” để đăng nhập lại.'
       : r.status === 'offline' ? 'Không có kết nối mạng. Kiểm tra mạng rồi bấm “Thử lại”.'
       : (r.error || 'Chưa đăng nhập được. Bấm “Thử lại”.');
     retry.hidden = r.status === 'denied';
@@ -701,6 +709,7 @@
   $('regRecheck').addEventListener('click', () => location.reload());
   $('regLogout').addEventListener('click', () => Session.logout());
   $('serverRetry').addEventListener('click', () => { if (Session.SERVER) location.reload(); });
+  $('serverSignIn').addEventListener('click', () => Session.goLogin(true));
   $('serverLogout').addEventListener('click', () => Session.logout());
 
   function renderLogin() {
