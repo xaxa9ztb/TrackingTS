@@ -195,6 +195,18 @@ Khi chưa bật Access, API **từ chối mọi yêu cầu** (chỉ `/api/health
    → vào `tools/accounts/` → chọn file sao lưu .json (Thống kê giờ công → Cập nhật Data → ⬇ Tải bản sao lưu) →
    **Đưa lên máy chủ** → gắn email cho từng người → phân công Site Sup / Quản lý dự án cho dự án.
 
+### Mở trang chủ công khai (tuỳ chọn)
+Để người chưa đăng nhập cũng thấy màn hình trước đăng nhập và dùng 2 chức năng miễn phí (Kiểm tra bảng công, Vẽ CAD),
+**đừng** đổi policy của ứng dụng Access đang có sang *Bypass* (máy chủ sẽ không còn nhận được danh tính → không ai đăng nhập được).
+Làm thế này (dữ liệu vẫn chỉ đi qua `/api`, mà `/api` vẫn do Access bảo vệ và máy chủ kiểm tra chữ ký JWT cho từng yêu cầu):
+1. Mở ứng dụng Access `trackingts` đang có → *Destinations / Public hostnames*: sửa đường dẫn thành `<tên>.pages.dev` + path `api`,
+   rồi **thêm** một dòng `<tên>.pages.dev` + path `login`. Giữ nguyên policy *Allow → Everyone* và **giữ nguyên AUD** (không tạo ứng dụng mới,
+   nếu tạo mới thì phải cập nhật `ACCESS_AUD`).
+2. **Add an application → Self-hosted** mới, tên `trackingts-public`, domain `<tên>.pages.dev` (không path), policy *Action* **Bypass**,
+   *Include* **Everyone**. Đường dẫn cụ thể hơn (`/api`, `/login`) luôn thắng nên vẫn cần đăng nhập ở đó.
+3. Kiểm tra (cửa sổ ẩn danh): trang chủ hiện ngay, nút **Đăng nhập** → mã gửi qua email → quay lại đúng trang; mở `<tên>.pages.dev/api/me`
+   khi chưa đăng nhập → bị chuyển sang trang đăng nhập Cloudflare (không trả dữ liệu).
+
 ### Email tự động (Brevo)
 Gói miễn phí của Brevo gửi tối đa 300 thư mỗi ngày — dư cho nhóm dưới 20 người.
 1. Tạo tài khoản **brevo.com**, *Senders, Domains & Dedicated IPs → Senders → Add a sender*: tên `Bộ công cụ dự án`, email là một Gmail riêng (vd. `nihan.timesheet@gmail.com`), xác nhận qua mã gửi vào Gmail đó.

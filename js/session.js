@@ -155,7 +155,7 @@ const Session = (() => {
   }
 
   // ---- chế độ máy chủ: hỏi /api/me ----
-  // Trả { status, me?, error? }: 'ok' | 'login' (phiên Cloudflare Access hết hạn) | 'register' (email lạ — cần đăng ký) | 'denied' (bị khoá) | 'offline' | 'error'
+  // Trả { status, me?, error? }: 'ok' | 'login' (chưa có / hết phiên Cloudflare Access) | 'register' (email lạ — cần đăng ký) | 'denied' (bị khoá) | 'offline' | 'error'
   async function fetchMe() {
     let resp;
     try { resp = await fetch('/api/me', { credentials: 'same-origin', redirect: 'manual', cache: 'no-store' }); }
@@ -173,15 +173,30 @@ const Session = (() => {
   // Đăng nhập tự động: danh tính do Cloudflare Access xác thực, máy chủ cho biết là ai và vai trò gì
   async function boot() {
     const r = await fetchMe();
-    if (r.status === 'ok') save(fromMe(r.me), true);
+    if (r.status === 'ok') { save(fromMe(r.me), true); loginDone(); }
     return r;
+  }
+  // Trang chủ mở công khai, Cloudflare Access chỉ bảo vệ /api và /login: muốn đăng nhập thì mở /login
+  // (Access hỏi email + mã), xong quay lại đúng trang đang mở. Chống quay vòng: trong 1 phút chỉ chuyển 1 lần.
+  const LOGIN_TRY = 'ts_login_try';
+  function loginDone() { try { sessionStorage.removeItem(LOGIN_TRY); } catch (e) { /* ignore */ } }
+  function goLogin(force) {
+    if (!SERVER_MODE) return false;
+    let last = 0;
+    try { last = Number(sessionStorage.getItem(LOGIN_TRY)) || 0; } catch (e) { /* ignore */ }
+    if (!force && Date.now() - last < 60e3) return false;
+    try { sessionStorage.setItem(LOGIN_TRY, String(Date.now())); } catch (e) { /* ignore */ }
+    location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search + location.hash);
+    return true;
   }
   async function revalidateServer() {
     const s = current();
     if (!s) return null;
     const r = await fetchMe();
     if (r.status === 'denied' || r.status === 'register') { clear(); return 'removed'; }       // khoá tài khoản / gỡ email → thoát ngay
-    if (r.status !== 'ok') return null;                              // mất mạng / hết phiên Access: giữ nguyên, lần sau hỏi lại
+    if (r.status === 'login') { goLogin(); return null; }            // hết phiên Access: mở /login để đăng nhập lại rồi quay về trang này
+    if (r.status !== 'ok') return null;                              // mất mạng: giữ nguyên, lần sau hỏi lại
+    loginDone();
     const n = fromMe(r.me);
     const changed = n.name !== s.name || n.position !== s.position || n.admin !== s.admin || JSON.stringify(n.roles) !== JSON.stringify(s.roles || []);
     if (changed) { update(n); return 'updated'; }
@@ -233,5 +248,5 @@ const Session = (() => {
     return true;
   }
 
-  return { SERVER: SERVER_MODE, TOOLS, ready, current, save, clear, logout, roles, roleLabel, canAccess, guard, revalidate, boot, watch, url, homeUrl, norm };
+  return { SERVER: SERVER_MODE, TOOLS, ready, current, save, clear, logout, roles, roleLabel, canAccess, guard, revalidate, boot, goLogin, watch, url, homeUrl, norm };
 })();
