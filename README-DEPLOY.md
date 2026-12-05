@@ -202,8 +202,9 @@ Làm thế này (dữ liệu vẫn chỉ đi qua `/api`, mà `/api` vẫn do Acc
 1. Mở ứng dụng Access `trackingts` đang có → *Destinations / Public hostnames*: sửa đường dẫn thành `<tên>.pages.dev` + path `api`,
    rồi **thêm** một dòng `<tên>.pages.dev` + path `login`. Giữ nguyên policy *Allow → Everyone* và **giữ nguyên AUD** (không tạo ứng dụng mới,
    nếu tạo mới thì phải cập nhật `ACCESS_AUD`).
-2. **Add an application → Self-hosted** mới, tên `trackingts-public`, domain `<tên>.pages.dev` (không path), policy *Action* **Bypass**,
-   *Include* **Everyone**. Đường dẫn cụ thể hơn (`/api`, `/login`) luôn thắng nên vẫn cần đăng nhập ở đó.
+2. Không cần tạo thêm ứng dụng *Bypass*: đường dẫn không thuộc ứng dụng Access nào thì Cloudflare không chặn.
+   (Nếu muốn ghi rõ: tạo ứng dụng `trackingts-public`, domain `<tên>.pages.dev` không path, policy **Bypass → Everyone**;
+   đường dẫn cụ thể hơn `/api`, `/login` vẫn thắng.)
 3. Kiểm tra (cửa sổ ẩn danh): trang chủ hiện ngay, nút **Đăng nhập** → mã gửi qua email → quay lại đúng trang; mở `<tên>.pages.dev/api/me`
    khi chưa đăng nhập → bị chuyển sang trang đăng nhập Cloudflare (không trả dữ liệu).
 
